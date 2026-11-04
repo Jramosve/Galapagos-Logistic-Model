@@ -17,7 +17,7 @@ Perímetro: abierto. Hipótesis de partida: sistema completo, coherente con el R
 
 ## Datos de partida (propuesta ALG–D&O; contrastar con datos primarios)
 - Población residente: ~30.000 (Santa Cruz ~60%, San Cristóbal ~29%, Isabela ~11%, Floreana 100–150).
-- Visitantes 2025: 290.404 (DPNG, 2026). Estancia media: 6 noches (indicación de ALG, 04/11/2026; supuesto pendiente de separar tierra y crucero).
+- Visitantes 2025: 290.404 (DPNG, 2026). Estancia media: 6 noches, igual en tierra y a bordo (supuesto de ALG, 04/11/2026). Alojamiento declarado (encuesta enero–junio 2022): 64% en tierra, 33% a bordo, 3% en casas de familiares o amigos.
 - Carga de entrada 2025: ~87.000 t (Santa Cruz 51.860; San Cristóbal 27.586; Isabela 7.433; Floreana 165). OIM 2021 estimaba ~77.000 t. Tratar las 87.000 t como estimación, no como dato verificado. Decisión 04/11/2026: se asumen 87.000 t/año como base del modelo.
 
 ## Decisiones de modelización tomadas
