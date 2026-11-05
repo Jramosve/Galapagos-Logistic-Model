@@ -1,60 +1,255 @@
-"""B1 Demanda — STUB.
+"""B1 Demanda — Monte Carlo en tres capas (CLAUDE.md, spec v0.2).
 
-Reparte la base anual por isla (cifras 2025 de la propuesta) y por categoría
-(composición ABG 2019), plana por mes y año y sin incertidumbre. Lo que aún no
-tiene dato queda en NaN: salidas, m³, visitantes por isla, residentes temporales.
-Sustituir por el modelo de drivers y el Monte Carlo de tres capas.
+t[sim, año, mes, isla, cat] = T0 · mix_c · d_c · I_g(c)(sim, año, mes) · s_c,mes / 12 · ε(sim, año, mes, c) · r_i,c
+
+- T0: base anual (dem.cargo.in.2025.total). mix_c: composición calibrada
+  (dem.cargo.mix.share.*) o, si no existe, la de 2019 (dem.cargo.mix2019.share.*).
+- I_g: índice del driver de la categoría, igual a 1 en el año base (calibración
+  por construcción, por categoría):
+  · consumo = (R0·w_res·G_res + V·n/365·Σ s_seg·w_seg) / E0, con visitantes
+    limitados por el techo del régimen y eventos sobre visitantes o consumo;
+  · construcción y agropecuario = (1 + g)^t, con sus eventos.
+- Capa 1 (drivers): crecimientos muestreados por simulación (dem.growth.*);
+  Dirichlet sobre composición (d_c) y reparto por isla (r_i,c) si hay α;
+  block bootstrap de residuos mensuales (ε) si hay históricos y longitud de bloque.
+- Capa 2 (régimen): techo de visitantes por régimen, fijado o aleatorio.
+- Capa 3 (eventos): Poisson por año, duración en meses e impacto relativo.
+
+Cada capa sin parámetros se desactiva y queda anotada en `notes`. Nada se
+rellena: salidas sin coeficiente y m³ sin densidad quedan en NaN.
 """
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
+from gls.config.categories import load_categories
 from gls.config.registry import Registry
 from gls.config.vocab import DESTINATION_ISLANDS, DIRECTIONS, VISITOR_SEGMENTS
 from gls.contracts import DemandCube, new_cube
+from gls.stats import sample
 
-from .population import MIX_PREFIX, equivalent_population, residents_by_island
+from .calibration import residuals as hist_residuals
+from .population import DAYS_PER_YEAR, LODGING_PREFIX, residents_by_island
 
 MONTHS = list(range(1, 13))
 SEGMENTS = ("residents", *VISITOR_SEGMENTS, "temporary")
+GROUP_OF_DRIVER = {"consumo": "consumo", "construccion": "construccion", "agropecuario": "agropecuario"}
 
 
+# --------------------------------------------------------------------------- inputs
 def horizon_years(reg: Registry) -> list[int]:
     base = int(reg.get("dem.base_year"))
     end = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
     return list(range(base, end + 1))
 
 
-def run(reg: Registry, n_sims: int, seed: int) -> DemandCube:
+def base_mix(reg: Registry) -> tuple[list[str], np.ndarray, str]:
+    for prefix in ("dem.cargo.mix.share.", "dem.cargo.mix2019.share."):
+        ps = reg.select(prefix)
+        if ps:
+            return [p.category for p in ps], np.array([p.base for p in ps], dtype=float), prefix
+    raise KeyError("Sin composición base (dem.cargo.mix.share.* ni dem.cargo.mix2019.share.*)")
+
+
+def island_split(reg: Registry, cats: list[str], notes: list[str]) -> np.ndarray:
+    """[isla, categoría]. Por categoría si está en el libro; si no, el reparto de la carga total por isla."""
+    tot = np.array([reg.get(f"dem.cargo.in.2025.{i}") for i in DESTINATION_ISLANDS], dtype=float)
+    tot = tot / tot.sum()
+    out = np.empty((len(DESTINATION_ISLANDS), len(cats)))
+    fallback = []
+    for k, c in enumerate(cats):
+        ids = [f"dem.island_split.{c}.share.{i}" for i in DESTINATION_ISLANDS]
+        if all(x in reg for x in ids):
+            out[:, k] = [reg.get(x) for x in ids]
+        else:
+            out[:, k] = tot
+            fallback.append(c)
+    if fallback:
+        notes.append(f"Reparto por isla de la carga total (sin reparto por categoría) en: {', '.join(fallback)}")
+    return out
+
+
+def seasonality(reg: Registry, cats: list[str], notes: list[str]) -> np.ndarray:
+    """[categoría, 12], media 1."""
+    out = np.ones((len(cats), 12))
+    flat = []
+    for k, c in enumerate(cats):
+        ids = [f"dem.season.{c}.m{m:02d}" for m in MONTHS]
+        if all(x in reg for x in ids):
+            v = np.array([reg.get(x) for x in ids], dtype=float)
+            out[k] = v / v.mean()
+        else:
+            flat.append(c)
+    if flat:
+        notes.append(f"Estacionalidad plana (sin perfil en el libro) en: {', '.join(flat)}")
+    return out
+
+
+# --------------------------------------------------------------------------- capas
+def _regime(reg: Registry, regime: str, rng, n: int, notes: list[str]) -> tuple[np.ndarray, np.ndarray, list[str]]:
+    ids = [p.id.rsplit(".", 1)[1] for p in reg.select("dem.regime.share.")]
+    if not ids:
+        raise KeyError("Sin regímenes en el libro de demanda (hoja regimenes)")
+    if regime == "aleatorio":
+        probs = np.array([reg.get(f"dem.regime.share.{r}") for r in ids])
+        pick = rng.choice(len(ids), size=n, p=probs / probs.sum())
+    elif regime in ids:
+        pick = np.full(n, ids.index(regime))
+    else:
+        raise KeyError(f"Régimen '{regime}' no definido; disponibles: {ids} o 'aleatorio'")
+    cap = np.array([reg.get(f"dem.regime.{r}.visitor_cap") if f"dem.regime.{r}.visitor_cap" in reg else np.inf for r in ids])
+    start = np.array([reg.get(f"dem.regime.{r}.start_year") if f"dem.regime.{r}.start_year" in reg else np.inf for r in ids])
+    notes.append(f"Régimen: {regime}" + (f" ({', '.join(ids)})" if regime == "aleatorio" else ""))
+    return cap[pick], start[pick], [ids[i] for i in pick]
+
+
+def _events(reg: Registry, rng, n: int, years: list[int], notes: list[str]) -> dict[str, np.ndarray]:
+    """Multiplicadores [sim, año·mes] por grupo."""
+    L = len(years) * 12
+    mult = {g: np.ones((n, L)) for g in ("consumo", "visitantes", "construccion", "agropecuario", "all")}
+    ids = sorted({p.id.split(".")[2] for p in reg.select("dem.event.")})
+    if not ids:
+        notes.append("Sin eventos extraordinarios (hoja eventos vacía)")
+        return mult
+    for e in ids:
+        rate, dur = reg.get(f"dem.event.{e}.rate"), int(reg.get(f"dem.event.{e}.duration"))
+        impact, group = reg.get(f"dem.event.{e}.impact"), reg.param(f"dem.event.{e}.rate").category
+        first = int(reg.get(f"dem.event.{e}.start_year")) if f"dem.event.{e}.start_year" in reg else years[0] + 1
+        active = np.array([y >= first for y in years])
+        counts = rng.poisson(rate, size=(n, len(years))) * active
+        for s, y in zip(*np.nonzero(counts)):
+            for _ in range(counts[s, y]):
+                m0 = y * 12 + rng.integers(12)
+                mult[group][s, m0:m0 + dur] *= 1 + impact
+    notes.append(f"Eventos activos: {', '.join(ids)}")
+    return mult
+
+
+def _bootstrap(reg: Registry, history: pd.DataFrame | None, cats: list[str], rng, n: int, L: int,
+               notes: list[str]) -> np.ndarray | None:
+    if "dem.mc.bootstrap.block_months" not in reg:
+        notes.append("Bootstrap de residuos desactivado (sin longitud de bloque)")
+        return None
+    if history is None:
+        notes.append("Bootstrap de residuos desactivado (sin históricos en el escenario)")
+        return None
+    r = hist_residuals(history, cats).to_numpy()            # [T, C]
+    b = int(reg.get("dem.mc.bootstrap.block_months"))
+    if len(r) < b:
+        notes.append(f"Bootstrap desactivado: {len(r)} meses de residuos < bloque de {b}")
+        return None
+    e = np.exp(r)
+    e = e / e.mean(axis=0, keepdims=True)                   # media 1 por categoría
+    nb = -(-L // b)
+    starts = rng.integers(0, len(r) - b + 1, size=(n, nb))
+    idx = (starts[:, :, None] + np.arange(b)).reshape(n, -1)[:, :L]
+    notes.append(f"Bootstrap de residuos: {len(r)} meses, bloques de {b}")
+    return e[idx]                                           # [n, L, C]
+
+
+# --------------------------------------------------------------------------- motor
+def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = None,
+        regime: str = "actual") -> DemandCube:
+    rng = np.random.default_rng(seed)
+    notes: list[str] = []
     years = horizon_years(reg)
-    cats = [p.category for p in reg.select(MIX_PREFIX)]
-    mix = np.array([p.base for p in reg.select(MIX_PREFIX)])
-    isl = np.array([reg.get(f"dem.cargo.in.2025.{i}") for i in DESTINATION_ISLANDS])
+    Y, I, n = len(years), len(DESTINATION_ISLANDS), n_sims
+    tt = np.arange(Y)
+    cats, mix, mix_src = base_mix(reg)
+    C = len(cats)
+    if mix_src.startswith("dem.cargo.mix2019"):
+        notes.append("Composición 2019 de OIM (peso bruto) sobre la base anual: base de pesaje pendiente")
+    drivers = load_categories()
+    group = [drivers[c]["driver"] for c in cats]
+    T0 = reg.get("dem.cargo.in.2025.total")
+    split = island_split(reg, cats, notes)
+    season = seasonality(reg, cats, notes)
 
-    t = np.full((len(years), 12, len(DESTINATION_ISLANDS), len(cats), len(DIRECTIONS)), np.nan, dtype=np.float32)
-    t[..., 0] = (isl[:, None] * mix[None, :] / 12.0)[None, None]
-    coords = {"sim": list(range(n_sims)), "year": years, "month": MONTHS, "island": list(DESTINATION_ISLANDS),
+    # capa 1: drivers
+    g = {k: sample(reg.param(f"dem.growth.{k}"), rng, n) for k in ("residents", "visitors", "construction", "agro")}
+    G = {k: (1 + v[:, None]) ** tt[None, :] for k, v in g.items()}  # [n, Y]
+
+    # capa 2: régimen (techo de visitantes)
+    cap, start, picked = _regime(reg, regime, rng, n, notes)
+    V0 = reg.get("dem.visitors.total.2025")
+    yrs = np.array(years)[None, :]
+    v_fac = np.where(yrs >= start[:, None], np.minimum(G["visitors"], cap[:, None] / V0), G["visitors"])
+
+    # consumo: componentes del año base
+    R0 = reg.get("dem.pop.res.total") + (reg.get("dem.pop.temp.total") if "dem.pop.temp.total" in reg else 0.0)
+    w = {s: reg.get(f"dem.int.rel.{s}") for s in ("residents", *VISITOR_SEGMENTS)}
+    shares = {p.id[len(LODGING_PREFIX):]: p.base for p in reg.select(LODGING_PREFIX)}
+    r_comp = R0 * w["residents"]
+    v_comp = V0 * reg.get("dem.visitors.stay_nights") / DAYS_PER_YEAR * sum(shares[s] * w[s] for s in VISITOR_SEGMENTS)
+    E0 = r_comp + v_comp
+
+    # capa 3: eventos
+    ev = _events(reg, rng, n, years, notes)
+    L = Y * 12
+    rep = lambda a: np.repeat(a, 12, axis=1)  # [n, Y] → [n, Y·12]
+    idx = {
+        "consumo": (r_comp * rep(G["residents"]) + v_comp * rep(v_fac) * ev["visitantes"]) / E0 * ev["consumo"],
+        "construccion": rep(G["construction"]) * ev["construccion"],
+        "agropecuario": rep(G["agro"]) * ev["agropecuario"],
+    }
+    idx = {k: v * ev["all"] for k, v in idx.items()}
+
+    # Dirichlet
+    if "dem.mc.dirichlet.alpha_mix" in reg:
+        a = reg.get("dem.mc.dirichlet.alpha_mix")
+        d_mult = rng.dirichlet(a * mix, size=n) / mix
+        notes.append(f"Dirichlet sobre composición, α = {a:g}")
+    else:
+        d_mult = np.ones((n, C))
+        notes.append("Dirichlet sobre composición desactivado (sin α)")
+    split_s = np.broadcast_to(split, (n, I, C)).copy()
+    if "dem.mc.dirichlet.alpha_island" in reg:
+        a = reg.get("dem.mc.dirichlet.alpha_island")
+        for k in range(C):
+            pos = split[:, k] > 0
+            split_s[:, pos, k] = rng.dirichlet(a * split[pos, k], size=n)
+        notes.append(f"Dirichlet sobre reparto por isla, α = {a:g}")
+    else:
+        notes.append("Dirichlet sobre reparto por isla desactivado (sin α)")
+
+    noise = _bootstrap(reg, history, cats, rng, n, L, notes)
+
+    # ensamblado
+    t_arch = np.empty((n, L, C), dtype=np.float32)
+    seas = np.tile(season, (1, Y))                           # [C, L]
+    for k, c in enumerate(cats):
+        t_arch[:, :, k] = T0 * mix[k] * d_mult[:, k:k + 1] * idx[group[k]] * seas[k][None, :] / 12
+    if noise is not None:
+        t_arch *= noise
+    t_arch = t_arch.reshape(n, Y, 12, C)
+    t_in = t_arch[:, :, :, None, :] * split_s[:, None, None, :, :]          # [n, Y, 12, I, C]
+
+    out_coef = np.array([reg.get(f"dem.out_coef.{c}") if f"dem.out_coef.{c}" in reg else np.nan for c in cats])
+    dens = np.array([reg.get(f"dem.density.{c}") if f"dem.density.{c}" in reg else np.nan for c in cats])
+    if np.isnan(out_coef).any():
+        notes.append("Salidas en NaN para categorías sin coeficiente: "
+                     + ", ".join(c for c, v in zip(cats, out_coef) if np.isnan(v)))
+    if np.isnan(dens).any():
+        notes.append("m³ en NaN para categorías sin densidad: " + ", ".join(c for c, v in zip(cats, dens) if np.isnan(v)))
+    t = np.stack([t_in, (t_in * out_coef).astype(np.float32)], axis=-1)
+    m3 = None if np.isnan(dens).all() else (t / dens[None, None, None, None, :, None]).astype(np.float32)
+
+    coords = {"sim": list(range(n)), "year": years, "month": MONTHS, "island": list(DESTINATION_ISLANDS),
               "category": cats, "direction": list(DIRECTIONS)}
-    dims = DemandCube.D
-    t_cube = new_cube(dims, coords, "t/month", values=np.broadcast_to(t, (n_sims, *t.shape)))
-    m3_cube = new_cube(dims, coords, "m3/month")  # densidades pendientes
+    t_cube = new_cube(DemandCube.D, coords, "t/month", values=t)
+    m3_cube = new_cube(DemandCube.D, coords, "m3/month", values=m3)
 
+    # PopEq: residentes por isla con su crecimiento; visitantes por isla pendientes (NaN)
     res = residents_by_island(reg)
-    pe = np.full((len(years), 12, len(DESTINATION_ISLANDS), len(SEGMENTS)), np.nan, dtype=np.float32)
-    pe[..., 0] = np.array([res[i] for i in DESTINATION_ISLANDS])
+    pe = np.full((n, Y, 12, I, len(SEGMENTS)), np.nan, dtype=np.float32)
+    pe[..., 0] = (np.array([res[i] for i in DESTINATION_ISLANDS])[None, None, None, :]
+                  * G["residents"][:, :, None, None])
+    if "dem.pop.temp.total" not in reg:
+        notes.append("Residentes temporales sin dato (dem.pop.temp.total): excluidos")
+    notes.append("Visitantes por isla en NaN en PopEq (falta pernoctación por isla)")
     pcoords = {"sim": coords["sim"], "year": years, "month": MONTHS, "island": list(DESTINATION_ISLANDS),
                "segment": list(SEGMENTS)}
-    pop_cube = new_cube(("sim", "year", "month", "island", "segment"), pcoords, "persons",
-                        values=np.broadcast_to(pe, (n_sims, *pe.shape)))
+    pop = new_cube(("sim", "year", "month", "island", "segment"), pcoords, "persons", values=pe)
 
-    ep = equivalent_population(reg)
-    notes = [
-        "STUB: base 2025 constante en todo el horizonte (hipótesis de crecimiento pendiente)",
-        "STUB: perfil mensual plano (solo hay factor punta 2019, no la serie)",
-        "STUB: misma composición 2019 en todas las islas",
-        "Salidas y m³ en NaN (coeficientes y densidades pendientes)",
-        "Visitantes por isla en NaN (falta pernoctación por isla; total archipiélago "
-        f"{ep.visitor_equivalent:,.0f} hab. eq.)",
-        *ep.warnings,
-    ]
-    return DemandCube(fields={"t": t_cube, "m3": m3_cube, "pop_eq": pop_cube}, stub=True, notes=notes)
+    return DemandCube(fields={"t": t_cube, "m3": m3_cube, "pop_eq": pop}, stub=False, notes=notes, regimes=picked)

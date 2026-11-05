@@ -78,11 +78,25 @@ def _check(res: RunResult, where: str, obj) -> None:
     res.interface_issues += [f"{where}: {i}" for i in issues]
 
 
+def run_demand(sc: Scenario, reg: Registry | None = None) -> DemandCube:
+    """Solo B1 (con los históricos del escenario si los hay)."""
+    reg = reg or sc.resolved_registry()
+    history = None
+    hp = sc.history_path()
+    if hp is not None:
+        from gls.config.history import load_history
+
+        history, h_issues = load_history(hp)
+        if h_issues:
+            raise ValueError(f"Históricos no válidos ({hp}): {h_issues}")
+    return demand.run(reg, sc.simulation.n_sims, sc.simulation.seed, history=history, regime=sc.policy_regime)
+
+
 def run(sc: Scenario) -> RunResult:
     reg = sc.resolved_registry()
-    n, seed = sc.simulation.n_sims, sc.simulation.seed
+    n = sc.simulation.n_sims
 
-    dem = demand.run(reg, n, seed)
+    dem = run_demand(sc, reg)
     res = RunResult(scenario=sc.name, n_sims=n, demand=dem)
     _check(res, "B1→", dem)
     base_year_t = dict(zip(dem.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(dem)[:, 0, :], axis=0)))

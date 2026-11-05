@@ -26,7 +26,7 @@ def test_chain_runs_all_alternatives(rr):
 
 def test_demand_reproduces_base_and_horizon(rr):
     ann = annual_inbound_by_island(rr.demand)
-    assert ann[:, 0, :].sum(axis=1) == pytest.approx(87044, rel=1e-5)
+    assert ann[:, 0, :].sum(axis=1) == pytest.approx(87000, rel=1e-5)
     years = rr.demand.fields["t"].coords["year"]
     assert years[0] == 2025 and years[-1] == 2027 + 35 - 1
 
@@ -40,7 +40,7 @@ def test_unknowns_are_nan_not_zero(rr):
 def test_design_uses_capacity_percentile(rr):
     d = rr.designs["B"]
     assert d.design_percentile == 90
-    assert sum(d.design_demand_t_year.values()) == pytest.approx(87044, rel=1e-5)
+    assert sum(d.design_demand_t_year.values()) == pytest.approx(87000, rel=1e-5)
 
 
 def test_checks_1_to_3_pass(rr):

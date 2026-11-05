@@ -106,6 +106,7 @@ class DemandCube(CubeBundle):
         "pop_eq": (("sim", "year", "month", "island", "segment"), "persons"),
     }
     notes: list[str] = field(default_factory=list)
+    regimes: list[str] = field(default_factory=list)  # régimen de política de cada simulación
 
 
 # --------------------------------------------------------------------------- B2

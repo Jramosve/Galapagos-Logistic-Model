@@ -1,0 +1,203 @@
+"""B1: motor de Monte Carlo, libro de parámetros y calibración.
+
+Todos los valores de estos tests son SINTÉTICOS (solo para probar el mecanismo).
+"""
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+
+from gls.checks import Status, has_failures, run_all
+from gls.config import load_categories, load_scenario
+from gls.config.demand_workbook import WORKBOOK_PATH
+from gls.config.history import load_history
+from gls.demand import calibrate
+from gls.evaluation.demand_report import fans
+from gls.orchestrator import annual_inbound_by_island, run_demand
+
+CATS = list(load_categories())
+META = dict(source="SINTÉTICO (test)", year=2026, status="supuesto", editable_by="cliente")
+
+
+def make_wb(tmp_path, edits: dict) -> str:
+    sheets = pd.read_excel(WORKBOOK_PATH, sheet_name=None, dtype=object)
+    for name, fn in edits.items():
+        sheets[name] = fn(sheets[name].copy())
+    p = tmp_path / "wb.xlsx"
+    with pd.ExcelWriter(p, engine="openpyxl") as xw:
+        for n, df in sheets.items():
+            df.to_excel(xw, sheet_name=n, index=False)
+    return str(p)
+
+
+def make_sc(tmp_path, n=200, **changes):
+    data = yaml.safe_load((WORKBOOK_PATH.parents[1] / "scenarios" / "base.yaml").read_text(encoding="utf-8"))
+    data["simulation"]["n_sims"] = n
+    data.update(changes)
+    p = tmp_path / "sc.yaml"
+    p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
+    return load_scenario(p)
+
+
+def set_param(pid, **vals):
+    def fn(df):
+        mask = df["id"] == pid
+        if not mask.any():
+            df = pd.concat([df, pd.DataFrame([{"id": pid, "unit": "ratio", "island": "all", "category": "all",
+                                               "distribution": "fixed", **META}])], ignore_index=True)
+            mask = df["id"] == pid
+        for k, v in {**META, **vals}.items():
+            df.loc[mask, k] = v
+        return df
+    return fn
+
+
+def chain(*fns):
+    def f(df):
+        for g in fns:
+            df = g(df)
+        return df
+    return f
+
+
+def totals(d):
+    return annual_inbound_by_island(d).sum(axis=2)  # [sim, year]
+
+
+def test_base_is_flat_and_calibrated(tmp_path):
+    d = run_demand(make_sc(tmp_path, n=20))
+    tot = totals(d)
+    assert tot == pytest.approx(87000, rel=1e-5)
+    assert not d.stub
+
+
+def test_growth_uncertainty(tmp_path):
+    wb = make_wb(tmp_path, {"parametros": set_param("dem.growth.residents", base=0.02, low=0.0, high=0.04,
+                                                     distribution="triangular")})
+    d = run_demand(make_sc(tmp_path, demand_workbook=wb))
+    tot = totals(d)
+    assert tot[:, 0] == pytest.approx(87000, rel=1e-5)          # año base calibrado
+    assert tot[:, -1].std() > 0 and tot[:, -1].mean() > 87000
+    # construcción no depende de la población
+    cem = d.fields["t"].sel(direction="in", category="cemento")
+    assert np.allclose(cem[:, -1].sum(axis=(1, 2)), cem[:, 0].sum(axis=(1, 2)))
+
+
+def test_visitor_cap_regime(tmp_path):
+    grow = set_param("dem.growth.visitors", base=0.05)
+    cap = lambda df: pd.DataFrame([{"id": "actual", "probability": 0.5, **META},
+                                   {"id": "techo", "probability": 0.5, "visitor_cap": 300000, "start_year": 2027, **META}])
+    wb = make_wb(tmp_path, {"parametros": grow, "regimenes": cap})
+    free = run_demand(make_sc(tmp_path, n=50, demand_workbook=wb, policy_regime="actual"))
+    capped = run_demand(make_sc(tmp_path, n=50, demand_workbook=wb, policy_regime="techo"))
+    mixed = run_demand(make_sc(tmp_path, n=200, demand_workbook=wb, policy_regime="aleatorio"))
+    assert totals(capped)[:, -1].mean() < totals(free)[:, -1].mean()
+    assert {"actual", "techo"} == set(mixed.regimes)
+
+
+def test_events_reduce_demand(tmp_path):
+    ev = lambda df: pd.DataFrame([{"id": "choque", "group": "visitantes", "rate_per_year": 0.5, "duration_months": 12,
+                                   "impact": -0.6, **META}])
+    wb = make_wb(tmp_path, {"eventos": ev})
+    d = run_demand(make_sc(tmp_path, demand_workbook=wb))
+    tot = totals(d)
+    assert tot[:, 0] == pytest.approx(87000, rel=1e-5)          # eventos desde el año siguiente al base
+    assert tot[:, 1:].mean() < 87000 and tot[:, -1].min() < 87000
+
+
+def test_dirichlet_and_calibration_check(tmp_path):
+    p = chain(set_param("dem.mc.dirichlet.alpha_mix", base=200), set_param("dem.mc.dirichlet.alpha_island", base=300))
+    wb = make_wb(tmp_path, {"parametros": p})
+    sc = make_sc(tmp_path, n=300, demand_workbook=wb)
+    d = run_demand(sc)
+    viv = d.fields["t"].sel(direction="in", category="viveres")[:, 0].sum(axis=(1, 2))
+    assert viv.std() > 0
+    res = run_all(sc)
+    assert next(r for r in res if r.check.startswith("5.")).status is Status.PASS
+
+
+def test_seasonality_outputs_and_density(tmp_path):
+    prof = [1.0] * 11 + [1.35]
+    est = lambda df: df.assign(**{f"m{m:02d}": prof[m - 1] for m in range(1, 13)}, **META)
+    cat = lambda df: df.assign(density_t_m3=0.5, out_coef=0.1, **META)
+    wb = make_wb(tmp_path, {"estacionalidad": est, "categorias": cat})
+    d = run_demand(make_sc(tmp_path, n=10, demand_workbook=wb))
+    t, m3 = d.fields["t"], d.fields["m3"]
+    mon = t.sel(direction="in")[0, 0].sum(axis=(1, 2))
+    assert mon[11] / mon.mean() == pytest.approx(1.35 / np.mean(prof), rel=1e-5)
+    assert np.allclose(t.sel(direction="out"), 0.1 * t.sel(direction="in"))
+    assert np.allclose(m3.values, t.values / 0.5)
+    f = fans(d, [10, 50, 90])
+    assert {"entradas_total", "salidas_total", "factor_punta_mensual"} <= set(f)
+
+
+def test_partial_season_row_fails(tmp_path):
+    est = lambda df: df.assign(m01=1.2)
+    wb = make_wb(tmp_path, {"estacionalidad": est})
+    res = run_all(make_sc(tmp_path, n=10, demand_workbook=wb), execute_chain=False)
+    assert next(r for r in res if r.check == "demanda.libro_formato").failed
+
+
+def test_missing_source_in_workbook_fails(tmp_path):
+    wb = make_wb(tmp_path, {"parametros": set_param("dem.growth.agro", base=0.01, source=None)})
+    assert has_failures(run_all(make_sc(tmp_path, n=10, demand_workbook=wb), execute_chain=False))
+
+
+def test_unknown_regime_fails(tmp_path):
+    res = run_all(make_sc(tmp_path, n=10, policy_regime="no_existe"), execute_chain=False)
+    assert next(r for r in res if r.check == "demanda.regimen").failed
+
+
+# --------------------------------------------------------------------------- históricos
+def synthetic_history(years=(2021, 2022, 2023, 2024), seed=0):
+    rng = np.random.default_rng(seed)
+    prof = np.array([0.9, 0.85, 0.9, 0.95, 1.0, 1.0, 1.05, 1.0, 0.8, 1.0, 1.15, 1.4])
+    split = {"santa_cruz": 0.6, "san_cristobal": 0.3, "isabela": 0.09, "floreana": 0.01}
+    rows = []
+    for y in years:
+        for m in range(1, 13):
+            for c in CATS:
+                for i, s in split.items():
+                    rows.append(dict(year=y, month=m, island=i, category=c,
+                                     t=1000 * s * prof[m - 1] * rng.lognormal(0, 0.05), weight_basis="bruto",
+                                     source="SINTÉTICO"))
+    return pd.DataFrame(rows)
+
+
+def test_calibration_recovers_profile_and_split():
+    cal = calibrate(synthetic_history(), CATS)
+    assert cal.years == [2021, 2022, 2023, 2024]
+    assert cal.season.loc["viveres", "m12"] == pytest.approx(1.4 / np.mean([0.9, 0.85, 0.9, 0.95, 1.0, 1.0, 1.05, 1.0, 0.8, 1.0, 1.15, 1.4]), rel=0.05)
+    assert cal.island_split.loc["cemento", "santa_cruz"] == pytest.approx(0.6, rel=0.05)
+    assert cal.alpha_mix is not None and cal.alpha_mix > 0
+    assert cal.residuals.shape == (48, len(CATS))
+
+
+def test_bootstrap_with_history(tmp_path):
+    h = tmp_path / "hist.xlsx"
+    with pd.ExcelWriter(h, engine="openpyxl") as xw:
+        synthetic_history().to_excel(xw, sheet_name="carga", index=False)
+    df, issues = load_history(h)
+    assert not issues
+    wb = make_wb(tmp_path, {"parametros": set_param("dem.mc.bootstrap.block_months", base=6, unit="months")})
+    d = run_demand(make_sc(tmp_path, n=100, demand_workbook=wb, demand_history=str(h)))
+    mon = d.fields["t"].sel(direction="in").sum(axis=(3, 4))  # [sim, year, month]
+    assert mon[:, -1].std(axis=0).mean() > 0
+    assert any("Bootstrap de residuos: 48 meses" in n for n in d.notes)
+
+
+def test_history_validation(tmp_path):
+    bad = synthetic_history(years=(2024,)).assign(category="cemento_x")
+    h = tmp_path / "bad.xlsx"
+    with pd.ExcelWriter(h, engine="openpyxl") as xw:
+        bad.to_excel(xw, sheet_name="carga", index=False)
+    _, issues = load_history(h)
+    assert any("categorías desconocidas" in i for i in issues)
+
+
+def test_forecast_cli(tmp_path, monkeypatch, capsys):
+    import gls.reports as rep
+    monkeypatch.setattr(rep, "OUTPUTS", tmp_path)
+    sc = make_sc(tmp_path, n=20)
+    assert rep.main([str(tmp_path / "sc.yaml")]) == 0
+    assert (tmp_path / f"demanda_{sc.name}.xlsx").exists()

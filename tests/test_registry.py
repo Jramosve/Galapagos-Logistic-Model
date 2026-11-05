@@ -93,12 +93,18 @@ def test_missing_tolerance_fails_cleanly(registry_copy):
 
 def test_param_ids_used_in_src_exist_in_registry():
     """Todo id de parámetro citado en src/ existe en el registro (o es opcional y se trata como SKIP)."""
-    reg = load_registry()
-    optional = {"fin.dscr.covenant", "dem.pop.temp.total", "dem.growth.hypothesis"}  # opcionales: su ausencia da SKIP o advertencia
+    from gls.config import load_scenario
+
+    reg = load_scenario("base").base_registry()  # CSV + libro de demanda
+    # Opcionales: su ausencia desactiva una capa o da SKIP/advertencia.
+    optional = {"fin.dscr.covenant", "dem.pop.temp.total", "dem.mc.dirichlet.alpha_mix",
+                "dem.mc.dirichlet.alpha_island", "dem.mc.bootstrap.block_months"}
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario
-    missing = sorted(u for u in used - optional if u not in reg)
+    ids = [p.id for p in reg.params]
+    is_prefix = lambda u: any(i.startswith(u + ".") for i in ids)
+    missing = sorted(u for u in used - optional if u not in reg and not is_prefix(u))
     assert not missing, missing
 
 

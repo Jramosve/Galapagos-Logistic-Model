@@ -3,9 +3,9 @@
 Modelo del sistema logístico de abastecimiento de Galápagos (Bloque 1, Prefactibilidad y CNI).
 Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). Especificación: [`docs/model_spec.md`](docs/model_spec.md) v0.2 (arquitectura v5).
 
-## Estado: paso 0 de la spec v0.2
+## Estado: B1 Demanda en construcción (paso 0 de la spec v0.2 cerrado)
 - Contratos de datos (`src/gls/contracts.py`), orquestador (`src/gls/orchestrator.py`) y un stub por bloque B1–B7: la cadena completa corre con las 4 alternativas y 1.000 simulaciones.
-- B1 en stub parcial: reparte las 87.000 t por isla (propuesta) y categoría ABG (composición 2019), plana en el tiempo. B2–B6 devuelven sus contratos en NaN. B7 calcula los percentiles del gobierno.
+- B1 Demanda: Monte Carlo en tres capas parametrizado con `data/inputs/demand_parameters.xlsx` (ver `docs/demand_model.md`). Las capas sin parámetros están apagadas y avisadas. B2–B6 siguen en stub (NaN). B7 calcula percentiles y los abanicos de demanda.
 - Checks 1–3 (contratos, índice de simulación, percentiles solo en B7) y 4–9 (los que dependen de bloques en stub dan SKIP).
 
 Siguiente: sustituir los stubs en el orden B1 → B2 → B3 → B4 → B5 → B6 → B7.
@@ -15,6 +15,7 @@ Siguiente: sustituir los stubs en el orden B1 → B2 → B3 → B4 → B5 → B6
 pip install -e ".[dev]"
 python -m gls.checks base        # o gls-check base; sale con código 1 si hay algún FAIL
 python -m gls.orchestrator base  # o gls-run base; resumen de la cadena
+python -m gls.reports base       # o gls-forecast base; abanicos de demanda → outputs/demanda_base.xlsx
 pytest
 ```
 
@@ -22,7 +23,9 @@ pytest
 | Ruta | Contenido |
 |---|---|
 | `data/inputs/input_registry.csv` | Registro de parámetros (única fuente) |
+| `data/inputs/demand_parameters.xlsx` | Libro de parámetros de demanda (se fusiona con el registro) |
 | `data/inputs/categories.csv` | Categorías ABG y su driver de demanda |
+| `data/templates/historicos_carga_plantilla.xlsx` | Plantilla de históricos (el archivo relleno va a `data/raw/`) |
 | `data/inputs/islands.csv`, `vessel_catalog.csv`, `fleet_authorized_2026.csv` | Tablas de dimensiones con fuente y estado |
 | `data/scenarios/*.yaml` | Escenarios: alternativas, perímetro, régimen, percentiles, overrides |
 | `src/gls/config/` | Carga y validación del registro y los escenarios |

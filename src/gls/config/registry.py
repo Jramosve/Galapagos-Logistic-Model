@@ -80,6 +80,8 @@ class Registry:
         self.path = path
         self.columns = tuple(columns)
         self._by_id = {p.id: p for p in self.params}
+        self.load_issues: list[str] = []
+        self.sources: list[Path] = [path] if path else []
 
     # --- acceso ---
     def __contains__(self, pid: str) -> bool:
@@ -116,7 +118,9 @@ class Registry:
             p.model_copy(update={"base": float(overrides[p.id])}) if p.id in overrides else p
             for p in self.params
         ]
-        return Registry(new, self.path, self.columns)
+        out = Registry(new, self.path, self.columns)
+        out.load_issues, out.sources = list(self.load_issues), list(self.sources)
+        return out
 
     # --- semáforo ---
     def status_summary(self) -> dict[str, int]:

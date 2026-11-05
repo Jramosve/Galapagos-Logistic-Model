@@ -51,7 +51,8 @@ Perímetro: abierto; hipótesis de partida, sistema completo. Pendiente con el M
 
 ## Reglas de rigor
 - Cada cifra con fuente y año. Distinguir dato verificado, estimación (con método) y supuesto. Nunca rellenar huecos con cifras plausibles: lo desconocido es NaN o SKIP, nunca cero ni PASS.
-- Todo parámetro vive en `data/inputs/input_registry.csv` (con `editable_by` y `capex_method`). Cero hardcodes en `src/`.
+- Todo parámetro vive en el registro: `data/inputs/input_registry.csv` (con `editable_by` y `capex_method`) más el libro de demanda `data/inputs/demand_parameters.xlsx`, que se fusiona al cargar el escenario con los mismos metadatos y checks. Un id no puede estar en los dos. Cero hardcodes en `src/`.
+- Históricos y manifiestos del cliente solo en `data/raw/` (no versionado). Los resultados van a `outputs/` (no versionado).
 - Inputs, cálculos y outputs separados. Escenarios, sensibilidades y checks automáticos (`python -m gls.checks`).
 - Si cambia un input, indicar qué bloques y productos quedan afectados.
 - En cada decisión, dar recomendación, alternativa principal y trade-off.
@@ -64,3 +65,4 @@ Repositorio privado. No subir datos brutos del cliente ni documentos de la CAF o
 ## Documentación
 - `docs/model_spec.md`: especificación v0.2 (arquitectura v5).
 - `docs/context_update_2026-11-05.md`: acuerdos del chat de diseño del 05/11/2026 y peticiones abiertas.
+- `docs/demand_model.md`: método de B1, cómo rellenar el libro de demanda y los históricos.

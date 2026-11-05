@@ -7,6 +7,7 @@ import yaml
 from pydantic import BaseModel, Field
 
 from .paths import PROJECT_ROOT, SCENARIOS_DIR
+from .demand_workbook import load_demand_workbook
 from .registry import Registry, load_registry
 from .vocab import ALTERNATIVES
 
@@ -31,14 +32,34 @@ class Scenario(BaseModel):
     perimeter: str | None = None
     alternatives: list[str] = Field(default_factory=lambda: list(ALTERNATIVES))
     percentiles: Percentiles
+    demand_workbook: str | None = "data/inputs/demand_parameters.xlsx"
+    demand_history: str | None = None      # data/raw/... (no versionado); None = sin bootstrap
     overrides: dict[str, float] = Field(default_factory=dict)
 
+    @staticmethod
+    def _abs(p: str) -> Path:
+        q = Path(p)
+        return q if q.is_absolute() else PROJECT_ROOT / q
+
     def registry_path(self) -> Path:
-        p = Path(self.registry)
-        return p if p.is_absolute() else PROJECT_ROOT / p
+        return self._abs(self.registry)
+
+    def history_path(self) -> Path | None:
+        return self._abs(self.demand_history) if self.demand_history else None
 
     def base_registry(self) -> Registry:
-        return load_registry(self.registry_path())
+        """Registro CSV + libro de parámetros de demanda, fusionados en un único registro."""
+        reg = load_registry(self.registry_path())
+        if self.demand_workbook:
+            wb = self._abs(self.demand_workbook)
+            if not wb.exists():
+                reg.load_issues.append(f"No existe el libro de demanda {wb}")
+                return reg
+            params, issues = load_demand_workbook(wb)
+            reg = Registry(reg.params + params, reg.path, reg.columns)
+            reg.load_issues += issues
+            reg.sources.append(wb)
+        return reg
 
     def resolved_registry(self) -> Registry:
         return self.base_registry().with_overrides(self.overrides)

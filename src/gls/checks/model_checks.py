@@ -47,13 +47,14 @@ def check_calibration(reg: Registry, by_island: dict[str, float] | None = None,
         tgt, m = reg.get(f"dem.cargo.in.2025.{i}"), by_island.get(i, float("nan"))
         if not np.isfinite(m) or abs(m - tgt) / tgt > tol:
             issues.append(f"{i}: modelo {m:,.0f} t frente a {tgt:,.0f} t")
-    for p in reg.select("dem.cargo.mix2019.share."):
+    mix = reg.select("dem.cargo.mix.share.") or reg.select("dem.cargo.mix2019.share.")
+    for p in mix:
         tgt, m = total * p.base, (by_category or {}).get(p.category, float("nan"))
         if not np.isfinite(m) or abs(m - tgt) / tgt > tol:
             issues.append(f"{p.category}: modelo {m:,.0f} t frente a {tgt:,.0f} t")
     if issues:
         return CheckResult(name, Status.FAIL, f"{len(issues)} desviación(es) > {tol:.0%}", issues)
-    note = " (por construcción: B1 en stub)" if stub else ""
+    note = " (por construcción: B1 en stub)" if stub else " (media de las simulaciones)"
     return ok(name, f"Isla y categoría dentro de ±{tol:.0%}{note}")
 
 
@@ -107,20 +108,39 @@ def check_dscr(reg: Registry, dscr=None) -> CheckResult:
     return ok(name, f"DSCR mínimo {m:.2f} ≥ {cov:.2f}")
 
 
+def scenario_growth(reg: Registry) -> float | None:
+    """Crecimiento agregado del caso base del escenario: tasas base de dem.growth.* ponderadas por driver."""
+    need = [f"dem.growth.{k}" for k in ("residents", "visitors", "construction", "agro")]
+    if not all(x in reg for x in need):
+        return None
+    from gls.config.categories import load_categories
+
+    drivers = load_categories()
+    mix = reg.select("dem.cargo.mix.share.") or reg.select("dem.cargo.mix2019.share.")
+    w = {"consumo": 0.0, "construccion": 0.0, "agropecuario": 0.0}
+    for p in mix:
+        w[drivers[p.category]["driver"]] += p.base
+    R0 = reg.get("dem.pop.res.total")
+    V = reg.get("dem.visitors.total.2025") * reg.get("dem.visitors.stay_nights") / 365
+    g_cons = (R0 * reg.get("dem.growth.residents") + V * reg.get("dem.growth.visitors")) / (R0 + V)
+    return w["consumo"] * g_cons + w["construccion"] * reg.get("dem.growth.construction") + w["agropecuario"] * reg.get("dem.growth.agro")
+
+
 def check_implied_growth(reg: Registry) -> CheckResult:
     """Check 9: tasa implícita 2019–2025 frente a la hipótesis de crecimiento del escenario."""
     name = "9.crecimiento_implicito_2019_2025"
     t19, t25 = reg.get("dem.cargo.in.2019.total_oim"), reg.get("dem.cargo.in.2025.total")
     years = int(reg.get("dem.base_year")) - 2019
     g = (t25 / t19) ** (1 / years) - 1
-    msg = f"87.000 / 67.900 t ⇒ {g:.1%} anual ({t25 / t19 - 1:.0%} acumulado)"
-    if "dem.growth.hypothesis" not in reg:
-        return CheckResult(name, Status.WARN, msg + "; sin hipótesis de crecimiento en el escenario",
-                           ["Choca con la 'demanda plana' del acta del 26/10",
-                            "Comparación sesgada si 2019 es neto y 2025 bruto (base de pesaje pendiente)"])
-    h = reg.get("dem.growth.hypothesis")
-    status = Status.PASS if abs(h - g) <= reg.get("chk.tol.calibration") else Status.WARN
-    return CheckResult(name, status, msg + f"; hipótesis del escenario {h:.1%}")
+    msg = f"Histórico 2019–2025: {g:.1%} anual ({t25 / t19 - 1:.0%} acumulado)"
+    caveat = "Comparación sesgada si 2019 es neto y 2025 bruto (base de pesaje pendiente)"
+    h = scenario_growth(reg)
+    if h is None:
+        return CheckResult(name, Status.WARN, msg + "; sin hipótesis de crecimiento en el escenario", [caveat])
+    tol = reg.get("chk.tol.growth")
+    status = Status.PASS if abs(h - g) <= tol else Status.WARN
+    return CheckResult(name, status, msg + f"; escenario {h:.1%} anual (tol ±{tol:.0%})",
+                       [] if status is Status.PASS else [f"Diferencia de {abs(h - g):.1%} puntos: justificar la ruptura de tendencia", caveat])
 
 
 def run(reg: Registry, run_result=None) -> list[CheckResult]:

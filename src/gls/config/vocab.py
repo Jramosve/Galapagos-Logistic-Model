@@ -24,7 +24,7 @@ DISTRIBUTIONS_NEED_RANGE = frozenset({"triangular", "normal", "lognormal"})
 UNITS = frozenset({
     "persons", "visitors/year", "nights/year", "nights/visitor", "t/year", "t/month", "m3/year", "t/m3",
     "containers/month", "fraction", "ratio", "days", "hours", "year", "years", "count", "events/year",
-    "percentile", "nm", "m", "knots", "USD", "USD/t", "USD/year", "1/year",
+    "percentile", "months", "nm", "m", "knots", "USD", "USD/t", "USD/year", "1/year",
 })
 
 ISLANDS = frozenset({"all", "guayaquil", "santa_cruz", "san_cristobal", "isabela", "floreana"})
