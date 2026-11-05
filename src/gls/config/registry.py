@@ -19,7 +19,7 @@ from .vocab import SHARE_TOKEN
 COLUMNS = (
     "id", "module", "name", "description", "unit", "island", "category",
     "base", "low", "high", "distribution", "source", "year", "status",
-    "method", "pending_request", "updated", "notes",
+    "method", "editable_by", "capex_method", "pending_request", "updated", "notes",
 )
 
 
@@ -45,6 +45,8 @@ class Param(BaseModel):
     year: int | None = None
     status: str = ""
     method: str = ""
+    editable_by: str = ""
+    capex_method: str = ""
     pending_request: str = ""
     updated: str = ""
     notes: str = ""

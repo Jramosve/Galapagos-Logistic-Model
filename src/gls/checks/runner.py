@@ -1,22 +1,28 @@
-"""Ejecuta todos los checks sobre un escenario."""
+"""Ejecuta todos los checks sobre un escenario: registro, escenario, cadena (1–3) y modelo (4–9)."""
 from __future__ import annotations
 
 from gls.config.scenario import Scenario
 
-from . import model_checks, registry_checks, scenario_checks
+from . import chain_checks, model_checks, registry_checks, scenario_checks
 from .base import CheckResult, Status
 
 
-def run_all(sc: Scenario, products: dict | None = None) -> list[CheckResult]:
+def run_all(sc: Scenario, execute_chain: bool = True) -> list[CheckResult]:
     base = sc.base_registry()
     results = registry_checks.run(base)
+    if any(r.failed for r in results):
+        return results + [CheckResult("cadena", Status.SKIP, "No se ejecuta: el registro tiene errores")]
     try:
         resolved = sc.resolved_registry()
     except KeyError as e:
         return results + [CheckResult("escenario.overrides", Status.FAIL, str(e))]
     results += scenario_checks.run(sc, base, resolved)
-    results += model_checks.run(resolved, products)
-    return results
+    if not execute_chain or any(r.failed for r in results):
+        return results + model_checks.run(resolved)
+    from gls.orchestrator import run as orchestrate
+
+    rr = orchestrate(sc)
+    return results + chain_checks.run(rr) + model_checks.run(resolved, rr)
 
 
 def has_failures(results: list[CheckResult]) -> bool:

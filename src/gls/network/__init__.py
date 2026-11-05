@@ -1,1 +1,4 @@
-"""Módulo network — pendiente (hoja de ruta, docs/model_spec.md §7)."""
+"""B2 Alternativas y red."""
+from .block import run
+
+__all__ = ["run"]

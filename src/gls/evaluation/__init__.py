@@ -1,1 +1,4 @@
-"""Módulo evaluation — pendiente (hoja de ruta, docs/model_spec.md §7)."""
+"""B7 Comparación y decisión."""
+from .block import run
+
+__all__ = ["run"]

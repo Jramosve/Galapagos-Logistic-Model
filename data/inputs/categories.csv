@@ -1,0 +1,9 @@
+id,name_abg,driver,source,status,notes
+cemento,Cemento,construccion,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,Driver: indicadores adelantados (permisos GAD y obra pública). Nunca la población.
+ferreteria,Ferretería,construccion,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,Driver: indicadores adelantados (permisos GAD y obra pública). Nunca la población.
+viveres,Víveres,consumo,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,Población equivalente × intensidad por categoría y segmento.
+bebidas,Bebidas,consumo,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,
+legumbres,Legumbres,consumo,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,
+gas,Gas (GLP en cilindros),consumo,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,El GLP en cilindros viaja en la carga general. Solo los combustibles líquidos van en cadena aparte.
+otros,Otros,consumo,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,Categoría heterogénea: revisar con la serie ABG 2023–2025.
+balanceado,Balanceado,agropecuario,"OIM, LISS 01 (nov. 2021), Gráfico 1 (categorías ABG)",verificado,Driver agropecuario: supuesto pendiente.

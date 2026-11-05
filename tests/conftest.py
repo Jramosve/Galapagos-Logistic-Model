@@ -35,3 +35,8 @@ def edit_registry(path: Path, pid: str, **changes) -> None:
 @pytest.fixture
 def base_scenario_path() -> Path:
     return SCENARIOS_DIR / "base.yaml"
+
+
+@pytest.fixture(scope="module")
+def base_scenario_path_module() -> Path:
+    return SCENARIOS_DIR / "base.yaml"

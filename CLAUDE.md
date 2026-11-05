@@ -7,46 +7,60 @@ Eres asesor senior y modelizador del equipo ALG–D&O. Trabajas con Javi (Senior
 - Cliente: CAF y el MIT de Ecuador (Entidad Delegante a través de la SPTMF). Asesor: ALG (líder técnico, demanda, financiero) y Durán y Osorio (jurídico, contractual, Concurso).
 - Proyecto inscrito en el RNAPP (15/08/2025): "Diseño, Financiamiento, Construcción, Equipamiento, Operación y Mantenimiento de Terminales Comerciales Multipropósito para el Sistema Logístico de Abastecimiento de las Galápagos". Según el contexto del proyecto, el alcance incluye instalaciones portuarias y de bioseguridad en Guayaquil y Galápagos **y el servicio de transporte y logística a las islas**.
 - Fase: Bloque 1, Prefactibilidad y CNI. Entregable: Informe 02 en el mes 6. Nivel de detalle: discriminar alternativas y dimensionar con rangos defendibles; no precisión de factibilidad.
-- Jerarquía documental: SdP > propuesta técnica > resto.
+- Jerarquía documental: SdP > propuesta técnica > resto. Dentro del proyecto, `docs/context_update_*.md` más reciente > este archivo > `docs/model_spec.md` en caso de conflicto.
 
 ## Actores (verificado 2023–2026)
 1. Armadores: autorización anual de la SPTMF (Res. MTOP-SPTM-2020-0054-R). Cinco buques habilitados en abril de 2026: Isla de la Plata (Transnave), Fusión 3, RS Pioneer, Paola, Isabella.
-2. Operador Portuario de Galápagos (OPG): hoy Seporgalsa S.A., con permiso hasta el 31/12/2026. La Res. MIT-SPTM-2026-0119-R (RO 343, 07/08/2026) fija permisos de 5 años que caducan al adjudicarse la APP y prohíbe vincular el OPG con navieras.
+2. Operador Portuario de Galápagos (OPG): creado por la Res. MIT-SPTM-2026-0119-R (RO 343, 07/08/2026) bajo la SPTMF, con permisos de 5 años que caducan al adjudicarse la APP y separación vertical OPG–navieras. Hoy lo ejerce Seporgalsa S.A., con permiso hasta el 31/12/2026.
 3. Concesionario APP (futuro).
-Perímetro: abierto. Hipótesis de partida: sistema completo, coherente con el RNAPP. Pendiente con D&O su compatibilidad con la Res. 0119-R.
+Perímetro: abierto; hipótesis de partida, sistema completo. Pendiente con el MIT y D&O: si el concesionario absorbe las funciones del OPG (ingresos por tarifa) o cobra canon a un OPG separado, y la compatibilidad con la Res. 0119-R.
 
-## Datos de partida (propuesta ALG–D&O; contrastar con datos primarios)
-- Población residente: ~30.000 (Santa Cruz ~60%, San Cristóbal ~29%, Isabela ~11%, Floreana 100–150).
-- Visitantes 2025: 290.404 (DPNG, 2026). Estancia media: 6 noches, igual en tierra y a bordo (supuesto de ALG, 04/11/2026). Alojamiento declarado (encuesta enero–junio 2022): 64% en tierra, 33% a bordo, 3% en casas de familiares o amigos.
-- Carga de entrada 2025: ~87.000 t (Santa Cruz 51.860; San Cristóbal 27.586; Isabela 7.433; Floreana 165). OIM 2021 estimaba ~77.000 t. Tratar las 87.000 t como estimación, no como dato verificado. Decisión 04/11/2026: se asumen 87.000 t/año como base del modelo.
+## Datos de partida (contrastar con datos primarios)
+- Población residente: ~30.000 (propuesta). Reparto 60/29/11 entre Santa Cruz, San Cristóbal e Isabela; **Floreana aparte** (100–150, base 125). En el modelo, las 30.000 incluyen Floreana (pendiente de confirmar; efecto < 0,5%).
+- Visitantes 2025: 290.404 (DPNG, 2026). Estancia media 6 noches, **igual en tierra y a bordo** (supuesto ALG, 04/11/2026). Tres segmentos por alojamiento (encuesta enero–junio 2022, fuente por confirmar): 64% tierra, 33% a bordo, 3% casas de familiares o amigos.
+- Población equivalente propia ≈ 34.774 (30.000 + 4.774 visitantes equivalentes; sin residentes temporales). OIM: 5.550 de población flotante y 33.950 en total (LISS 01, conclusión B-4, p. 11), lo que implica 28.400 residentes. **Diferencia por explicar** (Documento Temático 09).
+- Carga de entrada: **se asumen 87.000 t/año como base** (decisión 04/11/2026; propuesta: Santa Cruz 51.860, San Cristóbal 27.586, Isabela 7.433, Floreana 165). **Base de pesaje (neto o bruto) pendiente.**
+- Serie OIM (LISS 01, nov. 2021, Gráfico 4, p. 40; MTOP/CGREG, peso neto): 2019 = 67.900 t; 2020 = 45.900 t (COVID). **Las 77.000 t son una proyección de OIM para 2025, no un dato**; proyección 2030/2035/2040 = 84.300 / 92.500 / 101.600, solo como referencia, no para calibrar. 87.000 frente a 67.900 supone +28% (~4,2% anual), lo que choca con la "demanda plana" del acta del 26/10.
+- Composición 2019 por categoría ABG (Gráfico 1, p. 11, peso bruto): cemento 24, víveres 16, ferretería 13, bebidas 12, balanceado 8, legumbres 7, gas 6, otros 15 (suma 101%; normalizado en el registro).
+- Estacionalidad 2019 (Gráfico 2, p. 11, contenedores): diciembre 553, septiembre 266; mes punta ≈ 11% del año; factor punta ≈ 1,35 (0,11 × 12 = 1,32).
+- Descarga actual: 12–15 días por buque (prensa 2023; estudio 2025), pendiente de verificar.
 
 ## Decisiones de modelización tomadas
-- **Núcleo:** demanda → red y flota → operación y capacidad (define el buque tipo y el CapEx de terminal) → financiero. El resto son módulos de apoyo.
+- **Arquitectura v5** (`docs/model_spec.md` v0.2): cuatro capas (inputs y decisiones → cálculo en bloques B1–B7 → resultados operativos, ambientales y financieros → decisión), un orquestador y contratos de datos. Ningún bloque importa a otro. Índice de simulación común. Dimensionamiento en dos fases. Percentiles solo en B7, salvo el dimensionamiento.
+- **Gobierno de inputs:** campo `editable_by` del registro. Escenario (cliente, editable): crecimiento, régimen de visitantes, alternativa, requisitos de contorno, perímetro. Input ALG (bloqueado, visible con fuente y estado): tarifas, costes unitarios de CapEx y OpEx de toda la cadena, densidades, factores de emisión, calibraciones. Calculado por ALG: partidas fijas por alternativa, que van directas a resultados financieros. Los datos de islas (distancias, calados, restricciones) y de las soluciones de abastecimiento los aporta Javi.
 - **Demanda:**
-  - Por tipología: construcción, alimentación seca, refrigerada y congelada, mercancía general, vehículos y maquinaria; combustibles y GLP en cadena aparte, con perímetro pendiente.
-  - Driver: población equivalente = residentes + pernoctaciones/365 + residentes temporales; cruceros como segmento propio. Construcción con indicadores adelantados (permisos, obra pública). Las obras de la propia APP se modelan aparte.
-  - Sin regresión PIB/TEU; el PIB solo como palanca de sensibilidad. Salida en t y m³ por categoría, isla y mes; las unidades (TEU, palés, chasis) se derivan en el módulo de red.
+  - Por categoría ABG, agrupadas por driver: consumo (víveres, bebidas, legumbres, gas, otros) = población equivalente × intensidad por categoría y segmento; construcción (cemento + ferretería, 37%) con indicadores adelantados (permisos de los GAD, obra pública), **nunca con la población**; balanceado con driver agropecuario (supuesto pendiente).
+  - **La intensidad se calibra por categoría, no sobre el total.** Las 2,50 t por habitante equivalente son solo un agregado.
+  - Visitantes: tres segmentos con la misma estancia y consumo propio por segmento; la carga de los cruceros se asigna al puerto donde se aprovisionan.
+  - **GLP en cilindros dentro de la carga general** (categoría gas, 6% en 2019). Solo los combustibles líquidos van en cadena aparte, con perímetro pendiente.
+  - Sin regresión PIB/TEU; el PIB solo como palanca de sensibilidad. Granularidad mensual. Salida en t y m³ por categoría, isla y mes; las unidades (TEU, palés, chasis) se derivan en B2.
   - Monte Carlo en tres capas: drivers con Dirichlet y block bootstrap, regímenes de política (techo de visitantes), eventos de Poisson.
-  - Salidas (vacíos, residuos, reciclables, chatarra) derivadas de las entradas mediante coeficientes, no por igualdad.
-  - Ayuda humanitaria de la Armada fuera del tráfico tarifado.
-- **Percentiles:** P50 para el caso base, el comparador público-privado y el Valor por Dinero; percentil bajo (P10–P25) para el caso de financiadores; percentil alto (P75–P90) para capacidad, con fases y disparadores de ampliación. Upside mediante banda de ingresos con reparto de excedentes.
-- **Red:** A situación actual mejorada (comparador), B multi-escala directa, C hub-and-spoke, D mixta. Se cruzan con unidad de carga (Lo-Lo, Ro-Ro/chasis, paletizada), buque, número de buques y frecuencia.
-- **Costes:** CapEx y OpEx imputados por actor (concesionario, armador, Estado, OPG, ABG).
+  - Salidas (vacíos, residuos, reciclables, chatarra) derivadas de las entradas mediante coeficientes, no por igualdad. Obras de la propia APP aparte de la tendencia. Ayuda humanitaria de la Armada fuera del tráfico tarifado.
+- **Percentiles** (`gov.pct.*`): P50 para el caso base, el comparador público-privado y el Valor por Dinero; P10–P25 para financiadores; P75–P90 para capacidad, por fases con disparadores. Upside mediante banda de ingresos con reparto de excedentes.
+- **Red:** A situación actual mejorada (comparador), B multi-escala directa, C hub-and-spoke, D mixta; cruzadas con unidad de carga (Lo-Lo, Ro-Ro/chasis, paletizada), buque, número de buques y frecuencia. El orquestador itera flota y frecuencia (B2 ↔ B3) hasta cumplir el contorno al menor coste del sistema.
 - **Operación:** tiempo de extremo a extremo como distribución por etapas (SimPy). Calados como supuesto hasta la batimetría del Bloque 2.
-- **Financiero:** dos lentes. Sistema (coste generalizado por t entregada, que selecciona la alternativa) y APP (tarifa, TIR, DSCR, brecha, comparador público-privado).
-- **Resiliencia:** indicador secundario dentro de operación, no es el núcleo. Mide P(intervalo entre llegadas > autonomía). Secos ≈ intervalo + 5–7 días (benchmark HI-EMA Hawái); perecederos con sensibilidad 7/10/14 días; disrupciones graves ~0,3 al año (estimación propia a partir de prensa 2014–2026).
+- **CapEx** (`capex_method`): paramétrico (coste unitario ALG × cantidad del modelo: patio, muelle, equipos, inspección, flota) más fijo por alternativa (abrigo, dragado inicial, accesos, rampa Ro-Ro, que es cero en Lo-Lo), sin solapamiento. Override opcional con estimación de ingeniería y check de contraste.
+  - Patio = (t/día × días de permanencia × factor punta) / (densidad × utilización máxima) × relación bruto/neto. La permanencia sale de B3.
+  - Muelle = eslora × **1,25** (no 0,8). Atraques según la ocupación simulada.
+  - CapEx y OpEx imputados por actor (concesionario, armador, Estado, OPG, ABG).
+- **Tarifa y perímetro:** el perímetro es un selector de escenario que reparte CapEx, OpEx e ingresos entre actores sin cambiar el coste del sistema. La tarifa ALG es un input bloqueado; la **tarifa de equilibrio** (TIR objetivo o DSCR mínimo) es un resultado. Brecha = tarifa de equilibrio − tarifa ALG, que equivale a la necesidad de pago público.
+- **Resultados:** operativos, financieros (lente sistema y lente APP; sin ROI) y ambientales (GEI y locales, huella y dragado, invasoras, derrame, residuos exportados). Valoración ambiental en tres capas: criterios excluyentes DPNG/ABG; monetización de CO₂ y contaminantes locales con precios sombra del MEF o la CAF (pendientes, no inventar); multicriterio.
+- **Resiliencia:** indicador secundario integrado en los requisitos de contorno (la autonomía es restricción del nivel de servicio). Mide P(intervalo entre llegadas > autonomía). Secos ≈ intervalo + 5–7 días (HI-EMA Hawái); perecederos 7/10/14 días; disrupciones graves ~0,3 al año (prensa 2014–2026).
+- **Horizonte:** por defecto 35 años desde 2027 (supuesto) hasta que D&O confirme el plazo. El cubo de demanda arranca en el año base 2025 para calibrar.
 - **Referencia teórica:** Snyder & Shen, *Fundamentals of Supply Chain Theory* (2019).
 
 ## Reglas de rigor
-- Cada cifra con fuente y año. Distinguir dato verificado, estimación (con método) y supuesto. Nunca rellenar huecos con cifras plausibles.
-- Todo parámetro vive en `data/inputs/input_registry.csv`. Cero hardcodes en `src/`.
-- Inputs, cálculos y outputs separados. Escenarios, sensibilidades y checks automáticos.
-- Si cambia un input, indicar qué módulos y productos quedan afectados.
+- Cada cifra con fuente y año. Distinguir dato verificado, estimación (con método) y supuesto. Nunca rellenar huecos con cifras plausibles: lo desconocido es NaN o SKIP, nunca cero ni PASS.
+- Todo parámetro vive en `data/inputs/input_registry.csv` (con `editable_by` y `capex_method`). Cero hardcodes en `src/`.
+- Inputs, cálculos y outputs separados. Escenarios, sensibilidades y checks automáticos (`python -m gls.checks`).
+- Si cambia un input, indicar qué bloques y productos quedan afectados.
 - En cada decisión, dar recomendación, alternativa principal y trade-off.
+- Cada bloque se entrega con módulo, tests unitarios, notebook de validación, página del dashboard y test de integración.
 - Al final de cada sesión, cerrar con un bloque "Para el registro del proyecto": decisiones, hipótesis y peticiones de información.
 
 ## Confidencialidad
 Repositorio privado. No subir datos brutos del cliente ni documentos de la CAF o el MIT hasta que ALG lo autorice; el registro guarda la referencia a la fuente, no el documento.
 
-## Especificación
-Ver `docs/model_spec.md`.
+## Documentación
+- `docs/model_spec.md`: especificación v0.2 (arquitectura v5).
+- `docs/context_update_2026-11-05.md`: acuerdos del chat de diseño del 05/11/2026 y peticiones abiertas.

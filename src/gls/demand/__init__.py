@@ -1,4 +1,8 @@
-"""Módulo de demanda. Paso 2 de la hoja de ruta; de momento solo el driver de población equivalente."""
-from .population import equivalent_population, intensity_per_equivalent_resident
+"""B1 Demanda."""
+from .block import run
+from .population import (
+    equivalent_population, intensity_by_driver, intensity_per_equivalent_resident, residents_by_island,
+)
 
-__all__ = ["equivalent_population", "intensity_per_equivalent_resident"]
+__all__ = ["run", "equivalent_population", "intensity_by_driver", "intensity_per_equivalent_resident",
+           "residents_by_island"]

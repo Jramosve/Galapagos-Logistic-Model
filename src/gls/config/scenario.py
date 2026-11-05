@@ -1,4 +1,4 @@
-"""Escenario = registro base + overrides + configuración de red + gobierno de percentiles."""
+"""Escenario = registro base + overrides + alternativas + perímetro + gobierno de percentiles."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -8,11 +8,7 @@ from pydantic import BaseModel, Field
 
 from .paths import PROJECT_ROOT, SCENARIOS_DIR
 from .registry import Registry, load_registry
-
-
-class Horizon(BaseModel):
-    base_year: int
-    end_year: int | None = None
+from .vocab import ALTERNATIVES
 
 
 class Simulation(BaseModel):
@@ -26,19 +22,15 @@ class Percentiles(BaseModel):
     capacity: float
 
 
-class Network(BaseModel):
-    configuration: str | None = None
-
-
 class Scenario(BaseModel):
     name: str
     description: str = ""
     registry: str
-    horizon: Horizon
     simulation: Simulation
     policy_regime: str
+    perimeter: str | None = None
+    alternatives: list[str] = Field(default_factory=lambda: list(ALTERNATIVES))
     percentiles: Percentiles
-    network: Network = Network()
     overrides: dict[str, float] = Field(default_factory=dict)
 
     def registry_path(self) -> Path:
@@ -49,16 +41,10 @@ class Scenario(BaseModel):
         return load_registry(self.registry_path())
 
     def resolved_registry(self) -> Registry:
-        """Registro con los overrides del escenario aplicados."""
         return self.base_registry().with_overrides(self.overrides)
 
 
-# Correspondencia entre el bloque `percentiles` del escenario y el registro.
-PERCENTILE_PARAMS = {
-    "base_case": "gov.pct.base_case",
-    "lenders": "gov.pct.lenders",
-    "capacity": "gov.pct.capacity",
-}
+PERCENTILE_PARAMS = {"base_case": "gov.pct.base_case", "lenders": "gov.pct.lenders", "capacity": "gov.pct.capacity"}
 
 
 def load_scenario(path: Path | str) -> Scenario:

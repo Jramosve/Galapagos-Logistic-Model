@@ -26,30 +26,33 @@ def test_datos_de_partida_loaded():
     assert reg.get("dem.visitors.total.2025") == 290404
     islands = ["santa_cruz", "san_cristobal", "isabela", "floreana"]
     assert sum(reg.get(f"dem.cargo.in.2025.{i}") for i in islands) == 87044
-    # Ningún dato de partida se marca como verificado sin contraste con fuente primaria.
-    assert all(p.status != "verificado" for p in reg.select("dem."))
+    # Las cifras 2025 de la propuesta no se marcan como verificadas.
+    assert all(p.status != "verificado" for p in reg.select("dem.cargo.in.2025."))
+    # La cifra OIM de 77.000 t es una proyección 2025, no un dato 2021.
+    assert "dem.cargo.in.2021.total_oim" not in reg
+    assert reg.param("dem.cargo.in.oim_proj.2025").status == "estimado"
 
 
 def test_missing_source_fails(registry_copy):
     edit_registry(registry_copy, "dem.visitors.total.2025", source="")
-    r = by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_y_estado"]
+    r = by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_estado_gobierno"]
     assert r.status is Status.FAIL and any("sin source" in i for i in r.items)
 
 
 def test_missing_status_fails(registry_copy):
     edit_registry(registry_copy, "dem.pop.res.total", status="")
-    r = by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_y_estado"]
+    r = by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_estado_gobierno"]
     assert r.status is Status.FAIL
 
 
 def test_invalid_status_fails(registry_copy):
     edit_registry(registry_copy, "dem.pop.res.total", status="probable")
-    assert by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_y_estado"].failed
+    assert by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_estado_gobierno"].failed
 
 
 def test_shares_must_sum_to_one(registry_copy):
     edit_registry(registry_copy, "dem.pop.res.share.isabela", base="0.15")
-    assert by_name(registry_checks.run(load_registry(registry_copy)))["4.repartos_suman_1"].failed
+    assert by_name(registry_checks.run(load_registry(registry_copy)))["4b.repartos_suman_1"].failed
 
 
 def test_total_vs_islands(registry_copy):
@@ -69,7 +72,7 @@ def test_triangular_needs_range(registry_copy):
 
 def test_unknown_unit_fails(registry_copy):
     edit_registry(registry_copy, "dem.pop.res.total", unit="people")
-    assert by_name(registry_checks.run(load_registry(registry_copy)))["registro.unidades"].failed
+    assert by_name(registry_checks.run(load_registry(registry_copy)))["4c.unidades_registro"].failed
 
 
 def test_module_prefix_mismatch_fails(registry_copy):
@@ -91,9 +94,27 @@ def test_missing_tolerance_fails_cleanly(registry_copy):
 def test_param_ids_used_in_src_exist_in_registry():
     """Todo id de parámetro citado en src/ existe en el registro (o es opcional y se trata como SKIP)."""
     reg = load_registry()
-    optional = {"fin.dscr.covenant", "dem.pop.temp.total"}  # opcionales: su ausencia da SKIP o advertencia
+    optional = {"fin.dscr.covenant", "dem.pop.temp.total", "dem.growth.hypothesis"}  # opcionales: su ausencia da SKIP o advertencia
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario
     missing = sorted(u for u in used - optional if u not in reg)
     assert not missing, missing
+
+
+def test_missing_editable_by_fails(registry_copy):
+    edit_registry(registry_copy, "dem.pop.res.total", editable_by="")
+    r = by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_estado_gobierno"]
+    assert r.failed and any("editable_by" in i for i in r.items)
+
+
+def test_capex_method_only_in_costs(registry_copy):
+    edit_registry(registry_copy, "dem.pop.res.total", capex_method="fijo")
+    assert by_name(registry_checks.run(load_registry(registry_copy)))["registro.fuente_estado_gobierno"].failed
+
+
+def test_mix2019_normalised():
+    reg = load_registry()
+    mix = {p.category: p.base for p in reg.select("dem.cargo.mix2019.share.")}
+    assert sum(mix.values()) == pytest.approx(1.0, abs=1e-9)
+    assert mix["cemento"] == pytest.approx(24 / 101, abs=1e-4)
