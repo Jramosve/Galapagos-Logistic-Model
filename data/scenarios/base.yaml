@@ -16,4 +16,6 @@ percentiles:             # validados contra gov.pct.* del registro
   lenders: 10
   capacity: 90
 
+demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
+
 overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*

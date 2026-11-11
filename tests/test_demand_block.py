@@ -19,8 +19,16 @@ CATS = list(load_categories())
 META = dict(source="SINTÉTICO (test)", year=2026, status="supuesto", editable_by="cliente")
 
 
+NEUTRAL = {}
+
+
+@pytest.fixture(autouse=True)
+def _neutral(neutral_wb):
+    NEUTRAL["path"] = neutral_wb
+
+
 def make_wb(tmp_path, edits: dict) -> str:
-    sheets = pd.read_excel(WORKBOOK_PATH, sheet_name=None, dtype=object)
+    sheets = pd.read_excel(NEUTRAL["path"], sheet_name=None, dtype=object)
     for name, fn in edits.items():
         sheets[name] = fn(sheets[name].copy())
     p = tmp_path / "wb.xlsx"
@@ -33,6 +41,8 @@ def make_wb(tmp_path, edits: dict) -> str:
 def make_sc(tmp_path, n=200, **changes):
     data = yaml.safe_load((WORKBOOK_PATH.parents[1] / "scenarios" / "base.yaml").read_text(encoding="utf-8"))
     data["simulation"]["n_sims"] = n
+    data["demand_workbook"] = str(NEUTRAL["path"])
+    data["demand_history"] = None
     data.update(changes)
     p = tmp_path / "sc.yaml"
     p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")

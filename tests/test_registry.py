@@ -22,12 +22,13 @@ def test_base_registry_passes_all_checks():
 
 def test_datos_de_partida_loaded():
     reg = load_registry()
-    assert reg.get("dem.pop.res.total") == 30000
+    assert reg.get("dem.pop.res.total") == 30265
     assert reg.get("dem.visitors.total.2025") == 290404
     islands = ["santa_cruz", "san_cristobal", "isabela", "floreana"]
     assert sum(reg.get(f"dem.cargo.in.2025.{i}") for i in islands) == 87044
     # Las cifras 2025 de la propuesta no se marcan como verificadas.
-    assert all(p.status != "verificado" for p in reg.select("dem.cargo.in.2025."))
+    assert all(p.status != "verificado" for p in reg.select("dem.cargo.in.2025.") if not p.id.endswith("_sptmf"))
+    assert reg.param("dem.cargo.in.2025.total_sptmf").status == "verificado"
     # La cifra OIM de 77.000 t es una proyección 2025, no un dato 2021.
     assert "dem.cargo.in.2021.total_oim" not in reg
     assert reg.param("dem.cargo.in.oim_proj.2025").status == "estimado"
@@ -98,7 +99,9 @@ def test_param_ids_used_in_src_exist_in_registry():
     reg = load_scenario("base").base_registry()  # CSV + libro de demanda
     # Opcionales: su ausencia desactiva una capa o da SKIP/advertencia.
     optional = {"fin.dscr.covenant", "dem.pop.temp.total", "dem.mc.dirichlet.alpha_mix",
-                "dem.mc.dirichlet.alpha_island", "dem.mc.bootstrap.block_months"}
+                "dem.mc.dirichlet.alpha_island", "dem.mc.bootstrap.block_months", "dem.growth.intensity",
+                "dem.mc.bootstrap.exclude_from", "dem.mc.bootstrap.exclude_to",
+                "dem.cargo.in.2019.total_sptmf", "dem.cargo.in.2025.total_sptmf"}
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario

@@ -9,7 +9,8 @@ t[sim, año, mes, isla, cat] = T0 · mix_c · d_c · I_g(c)(sim, año, mes) · s
   · consumo = (R0·w_res·G_res + V·n/365·Σ s_seg·w_seg) / E0, con visitantes
     limitados por el techo del régimen y eventos sobre visitantes o consumo;
   · construcción y agropecuario = (1 + g)^t, con sus eventos.
-- Capa 1 (drivers): crecimientos muestreados por simulación (dem.growth.*);
+- Capa 1 (drivers): crecimientos muestreados por simulación (dem.growth.*,
+  incluida la tendencia de la intensidad por habitante del consumo, dem.growth.intensity);
   Dirichlet sobre composición (d_c) y reparto por isla (r_i,c) si hay α;
   block bootstrap de residuos mensuales (ε) si hay históricos y longitud de bloque.
 - Capa 2 (régimen): techo de visitantes por régimen, fijado o aleatorio.
@@ -134,7 +135,14 @@ def _bootstrap(reg: Registry, history: pd.DataFrame | None, cats: list[str], rng
     if history is None:
         notes.append("Bootstrap de residuos desactivado (sin históricos en el escenario)")
         return None
-    r = hist_residuals(history, cats).to_numpy()            # [T, C]
+    excl = None
+    if "dem.mc.bootstrap.exclude_from" in reg and "dem.mc.bootstrap.exclude_to" in reg:
+        excl = (int(reg.get("dem.mc.bootstrap.exclude_from")), int(reg.get("dem.mc.bootstrap.exclude_to")))
+    res = hist_residuals(history, cats, excl)
+    r = res.to_numpy()                                      # [T, C] o [T, 1] si es agregado
+    if list(res.columns) == ["all"]:
+        r = np.repeat(r, len(cats), axis=1)                 # mismo ruido para todas las categorías
+        notes.append("Residuos agregados (sin desglose por categoría): mismo ruido mensual en todas las categorías")
     b = int(reg.get("dem.mc.bootstrap.block_months"))
     if len(r) < b:
         notes.append(f"Bootstrap desactivado: {len(r)} meses de residuos < bloque de {b}")
@@ -144,7 +152,7 @@ def _bootstrap(reg: Registry, history: pd.DataFrame | None, cats: list[str], rng
     nb = -(-L // b)
     starts = rng.integers(0, len(r) - b + 1, size=(n, nb))
     idx = (starts[:, :, None] + np.arange(b)).reshape(n, -1)[:, :L]
-    notes.append(f"Bootstrap de residuos: {len(r)} meses, bloques de {b}")
+    notes.append(f"Bootstrap de residuos: {len(r)} meses, bloques de {b}" + (f", sin {excl[0]}–{excl[1]}" if excl else ""))
     return e[idx]                                           # [n, L, C]
 
 
@@ -168,6 +176,8 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
 
     # capa 1: drivers
     g = {k: sample(reg.param(f"dem.growth.{k}"), rng, n) for k in ("residents", "visitors", "construction", "agro")}
+    g["intensity"] = (sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg
+                      else np.zeros(n))
     G = {k: (1 + v[:, None]) ** tt[None, :] for k, v in g.items()}  # [n, Y]
 
     # capa 2: régimen (techo de visitantes)
@@ -189,7 +199,8 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
     L = Y * 12
     rep = lambda a: np.repeat(a, 12, axis=1)  # [n, Y] → [n, Y·12]
     idx = {
-        "consumo": (r_comp * rep(G["residents"]) + v_comp * rep(v_fac) * ev["visitantes"]) / E0 * ev["consumo"],
+        "consumo": (r_comp * rep(G["residents"]) + v_comp * rep(v_fac) * ev["visitantes"]) / E0 * ev["consumo"]
+                   * rep(G["intensity"]),
         "construccion": rep(G["construction"]) * ev["construccion"],
         "agropecuario": rep(G["agro"]) * ev["agropecuario"],
     }

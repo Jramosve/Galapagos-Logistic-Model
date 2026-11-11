@@ -74,4 +74,6 @@ def check_layers(reg: Registry, has_history: bool) -> CheckResult:
 
 
 def run(sc: Scenario, reg: Registry) -> list[CheckResult]:
-    return [check_workbook_format(reg), check_values(reg), check_regime(sc, reg), check_layers(reg, sc.demand_history is not None)]
+    hp = sc.history_path()
+    return [check_workbook_format(reg), check_values(reg), check_regime(sc, reg),
+            check_layers(reg, hp is not None and hp.exists())]

@@ -52,6 +52,18 @@ gls-forecast base     # abanicos P10/P50/P90 por año, categoría e isla → out
 gls-check base        # incluye checks del libro, capas activas, calibración y crecimiento implícito
 ```
 
+## Bases cargadas (11/11/2026)
+Libro `Demand_Forecast.xlsx` de ALG (en `data/raw/`, no versionado):
+```bash
+python -m gls.config.sources.sptmf_workbook data/raw/Demand_Forecast.xlsx       # → historicos_sptmf.xlsx, escalas_sptmf.xlsx
+python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2021
+```
+- Serie mensual agregada 2012–2025 (+ ene–sep 2026): estacionalidad agregada y bootstrap con bloques de 2 meses (ACF), sin 2020–2021.
+- Población INEC: crecimiento 0,66 %/año (TCAC 2025–2035). Visitantes DPNG: triangular 1,1 / 3,7 / 4,8 %.
+- `dem.growth.intensity`: tendencia de las t de consumo por habitante equivalente (neutra hasta que ALG decida).
+- Validación: factor punta mensual simulado P50 1,36 / P90 1,55, frente a 1,35 (OIM 2019) y máximos SPTMF de 1,21–1,56.
+- Escalas por buque y mes (`escalas_sptmf.xlsx`): base para B2/B3 (t por escala, frecuencia).
+
 ## Pendiente para cerrar B1 (spec v0.2 §8)
 - Parser de manifiestos (pendiente de recibir un ejemplo) y mapeo de sus categorías a las ABG.
 - Asignación de la carga de cruceros al puerto de aprovisionamiento (hoy sigue el reparto por isla de la categoría).

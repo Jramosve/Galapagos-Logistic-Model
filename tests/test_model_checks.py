@@ -50,4 +50,4 @@ def test_sources_uses_and_dscr():
 
 def test_implied_growth_value():
     r = model_checks.check_implied_growth(REG)
-    assert "4.2%" in r.message
+    assert "4.7%" in r.message and "SPTMF" in r.message

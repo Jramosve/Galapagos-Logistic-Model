@@ -123,17 +123,23 @@ def scenario_growth(reg: Registry) -> float | None:
     R0 = reg.get("dem.pop.res.total")
     V = reg.get("dem.visitors.total.2025") * reg.get("dem.visitors.stay_nights") / 365
     g_cons = (R0 * reg.get("dem.growth.residents") + V * reg.get("dem.growth.visitors")) / (R0 + V)
+    g_int = reg.get("dem.growth.intensity") if "dem.growth.intensity" in reg else 0.0
+    g_cons = (1 + g_cons) * (1 + g_int) - 1
     return w["consumo"] * g_cons + w["construccion"] * reg.get("dem.growth.construction") + w["agropecuario"] * reg.get("dem.growth.agro")
 
 
 def check_implied_growth(reg: Registry) -> CheckResult:
     """Check 9: tasa implícita 2019–2025 frente a la hipótesis de crecimiento del escenario."""
     name = "9.crecimiento_implicito_2019_2025"
-    t19, t25 = reg.get("dem.cargo.in.2019.total_oim"), reg.get("dem.cargo.in.2025.total")
     years = int(reg.get("dem.base_year")) - 2019
+    if "dem.cargo.in.2019.total_sptmf" in reg and "dem.cargo.in.2025.total_sptmf" in reg:
+        t19, t25 = reg.get("dem.cargo.in.2019.total_sptmf"), reg.get("dem.cargo.in.2025.total_sptmf")
+        src, caveat = "SPTMF", "Misma fuente en los dos años (SPTMF); base de pesaje desconocida pero homogénea"
+    else:
+        t19, t25 = reg.get("dem.cargo.in.2019.total_oim"), reg.get("dem.cargo.in.2025.total")
+        src, caveat = "OIM/propuesta", "Comparación sesgada si 2019 es neto y 2025 bruto (base de pesaje pendiente)"
     g = (t25 / t19) ** (1 / years) - 1
-    msg = f"Histórico 2019–2025: {g:.1%} anual ({t25 / t19 - 1:.0%} acumulado)"
-    caveat = "Comparación sesgada si 2019 es neto y 2025 bruto (base de pesaje pendiente)"
+    msg = f"Histórico 2019–2025 ({src}): {g:.1%} anual ({t25 / t19 - 1:.0%} acumulado)"
     h = scenario_growth(reg)
     if h is None:
         return CheckResult(name, Status.WARN, msg + "; sin hipótesis de crecimiento en el escenario", [caveat])

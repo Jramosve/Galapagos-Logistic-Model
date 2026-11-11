@@ -81,15 +81,20 @@ def _check(res: RunResult, where: str, obj) -> None:
 def run_demand(sc: Scenario, reg: Registry | None = None) -> DemandCube:
     """Solo B1 (con los históricos del escenario si los hay)."""
     reg = reg or sc.resolved_registry()
-    history = None
+    history, note = None, None
     hp = sc.history_path()
-    if hp is not None:
+    if hp is not None and not hp.exists():
+        note = f"Históricos no disponibles en esta máquina ({sc.demand_history}; data/raw no se versiona): bootstrap desactivado"
+    elif hp is not None:
         from gls.config.history import load_history
 
         history, h_issues = load_history(hp)
         if h_issues:
             raise ValueError(f"Históricos no válidos ({hp}): {h_issues}")
-    return demand.run(reg, sc.simulation.n_sims, sc.simulation.seed, history=history, regime=sc.policy_regime)
+    d = demand.run(reg, sc.simulation.n_sims, sc.simulation.seed, history=history, regime=sc.policy_regime)
+    if note:
+        d.notes.insert(0, note)
+    return d
 
 
 def run(sc: Scenario) -> RunResult:
