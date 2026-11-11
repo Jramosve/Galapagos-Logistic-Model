@@ -38,6 +38,10 @@ def main(argv=None) -> int:
     print(f"Escenario {sc.name}: {sc.simulation.n_sims} simulaciones, régimen {sc.policy_regime}")
     print("Entradas totales (t/año):")
     print(tot.loc[sorted(set(show))].round(0).to_string())
+    f = fans(d, pcts)
+    if "turistas" in f:
+        print("Turistas (llegadas/año):")
+        print(f["turistas"].loc[sorted(set(show))].round(0).to_string())
     for n in d.notes:
         print("  ·", n)
     print(f"Resultados: {path}")

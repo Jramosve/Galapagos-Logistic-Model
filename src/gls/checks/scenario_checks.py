@@ -52,8 +52,10 @@ def check_open_decisions(sc: Scenario, reg: Registry) -> CheckResult:
     for pid in ("fin.horizon.start_year", "fin.horizon.years"):
         if reg.param(pid).status == "supuesto":
             warns.append(f"{pid} = {reg.get(pid):g} es un supuesto por defecto (D&O: plazo de la concesión)")
-    if "pesaje" in reg.param("dem.cargo.in.2025.total").notes.lower() and "pendiente" in reg.param("dem.cargo.in.2025.total").notes.lower():
-        warns.append("Base de pesaje (neto/bruto) de las 87.000 t pendiente")
+    if "pesaje" in reg.param("dem.cargo.in.2025.total").pending_request.lower():
+        warns.append("Base de pesaje (neto/bruto) de la carga base pendiente")
+    if any(p.status == "supuesto" for p in reg.select("dem.cargo.island.share.")):
+        warns.append("Reparto de la carga por isla provisional (input pendiente de incorporar)")
     return from_issues("escenario.decisiones_abiertas", warns, level=Status.WARN,
                        message=f"{len(warns)} decisión(es) abierta(s)")
 

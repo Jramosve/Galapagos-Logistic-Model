@@ -25,10 +25,11 @@ def test_datos_de_partida_loaded():
     assert reg.get("dem.pop.res.total") == 30265
     assert reg.get("dem.visitors.total.2025") == 290404
     islands = ["santa_cruz", "san_cristobal", "isabela", "floreana"]
-    assert sum(reg.get(f"dem.cargo.in.2025.{i}") for i in islands) == 87044
+    assert reg.get("dem.cargo.in.2025.total") == 87563
+    assert sum(reg.get(f"dem.cargo.island.share.{i}") for i in islands) == pytest.approx(1.0)
+    assert all(reg.param(f"dem.cargo.island.share.{i}").status == "supuesto" for i in islands)
     # Las cifras 2025 de la propuesta no se marcan como verificadas.
-    assert all(p.status != "verificado" for p in reg.select("dem.cargo.in.2025.") if not p.id.endswith("_sptmf"))
-    assert reg.param("dem.cargo.in.2025.total_sptmf").status == "verificado"
+    assert reg.param("dem.cargo.in.2025.total").status == "verificado"  # dato oficial SPTMF
     # La cifra OIM de 77.000 t es una proyección 2025, no un dato 2021.
     assert "dem.cargo.in.2021.total_oim" not in reg
     assert reg.param("dem.cargo.in.oim_proj.2025").status == "estimado"
@@ -56,9 +57,9 @@ def test_shares_must_sum_to_one(registry_copy):
     assert by_name(registry_checks.run(load_registry(registry_copy)))["4b.repartos_suman_1"].failed
 
 
-def test_total_vs_islands(registry_copy):
-    edit_registry(registry_copy, "dem.cargo.in.2025.total", base="77000")
-    assert by_name(registry_checks.run(load_registry(registry_copy)))["registro.total_vs_islas"].failed
+def test_island_shares_must_sum_to_one(registry_copy):
+    edit_registry(registry_copy, "dem.cargo.island.share.isabela", base="0.2")
+    assert by_name(registry_checks.run(load_registry(registry_copy)))["4b.repartos_suman_1"].failed
 
 
 def test_range_order(registry_copy):
@@ -101,7 +102,8 @@ def test_param_ids_used_in_src_exist_in_registry():
     optional = {"fin.dscr.covenant", "dem.pop.temp.total", "dem.mc.dirichlet.alpha_mix",
                 "dem.mc.dirichlet.alpha_island", "dem.mc.bootstrap.block_months", "dem.growth.intensity",
                 "dem.mc.bootstrap.exclude_from", "dem.mc.bootstrap.exclude_to",
-                "dem.cargo.in.2019.total_sptmf", "dem.cargo.in.2025.total_sptmf"}
+                "dem.cargo.in.2019.total_sptmf", "dem.vis.g0", "dem.vis.g_long", "dem.vis.conv_year",
+                "dem.growth.residents", "dem.growth.visitors"}  # alternativas: senda/dem.vis.* o tasa constante
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario

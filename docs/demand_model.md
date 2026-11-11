@@ -64,6 +64,14 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 - Validación: factor punta mensual simulado P50 1,36 / P90 1,55, frente a 1,35 (OIM 2019) y máximos SPTMF de 1,21–1,56.
 - Escalas por buque y mes (`escalas_sptmf.xlsx`): base para B2/B3 (t por escala, frecuencia).
 
+## Decisiones del 11/11/2026
+- Base 2025 = 87.563 t (SPTMF, oficial). Reparto por isla provisional (propuesta) hasta tener el desglose oficial.
+- Estancia de 8 noches; consumo de los turistas +10 % (`dem.int.rel.land/onboard/friends` = 1,1).
+- Mismo perfil mensual para todos los tipos de carga.
+- **Input 1 (residentes):** hoja `sendas` (columna `residents`, 2025–2061) con metadatos en `sendas_meta`.
+- **Input 2 (turistas):** g(t) = g_long + (g0 − g_long) · max(0, 1 − t / T), con g0 ~ triangular(1,1 %; 3,7 %; 4,8 %), g_long = 0,66 % y T = 2045 − 2025. Resultado (P50): 336.000 llegadas en 2030, 440.000 en 2050 y 473.000 en 2061, antes de cualquier techo.
+- El informe `gls-forecast` incluye las hojas `residentes` y `turistas`.
+
 ## Pendiente para cerrar B1 (spec v0.2 §8)
 - Parser de manifiestos (pendiente de recibir un ejemplo) y mapeo de sus categorías a las ABG.
 - Asignación de la carga de cruceros al puerto de aprovisionamiento (hoy sigue el reparto por isla de la categoría).

@@ -14,8 +14,9 @@ def test_registry_only_mode():
 
 
 def test_calibration_by_island_and_category():
-    isl = {i: REG.get(f"dem.cargo.in.2025.{i}") for i in ("santa_cruz", "san_cristobal", "isabela", "floreana")}
-    cat = {p.category: 87000 * p.base for p in REG.select("dem.cargo.mix2019.share.")}
+    T = REG.get("dem.cargo.in.2025.total")
+    isl = {i: T * REG.get(f"dem.cargo.island.share.{i}") for i in ("santa_cruz", "san_cristobal", "isabela", "floreana")}
+    cat = {p.category: T * p.base for p in REG.select("dem.cargo.mix2019.share.")}
     assert model_checks.check_calibration(REG, isl, cat).status is Status.PASS
     cat["cemento"] *= 0.8
     assert model_checks.check_calibration(REG, isl, cat).failed

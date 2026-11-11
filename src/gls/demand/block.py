@@ -54,9 +54,11 @@ def base_mix(reg: Registry) -> tuple[list[str], np.ndarray, str]:
 
 
 def island_split(reg: Registry, cats: list[str], notes: list[str]) -> np.ndarray:
-    """[isla, categoría]. Por categoría si está en el libro; si no, el reparto de la carga total por isla."""
-    tot = np.array([reg.get(f"dem.cargo.in.2025.{i}") for i in DESTINATION_ISLANDS], dtype=float)
+    """[isla, categoría]. Por categoría si está en el libro; si no, el reparto de la carga total (dem.cargo.island.share.*)."""
+    tot = np.array([reg.get(f"dem.cargo.island.share.{i}") for i in DESTINATION_ISLANDS], dtype=float)
     tot = tot / tot.sum()
+    if any(reg.param(f"dem.cargo.island.share.{i}").status == "supuesto" for i in DESTINATION_ISLANDS):
+        notes.append("Reparto por isla provisional (supuesto): input pendiente de incorporar")
     out = np.empty((len(DESTINATION_ISLANDS), len(cats)))
     fallback = []
     for k, c in enumerate(cats):
@@ -85,6 +87,38 @@ def seasonality(reg: Registry, cats: list[str], notes: list[str]) -> np.ndarray:
     if flat:
         notes.append(f"Estacionalidad plana (sin perfil en el libro) en: {', '.join(flat)}")
     return out
+
+
+def path_index(reg: Registry, driver: str, years: list[int]) -> np.ndarray | None:
+    """Senda anual dem.path.<driver>.<año> normalizada al año base, o None si no hay senda."""
+    if not reg.select(f"dem.path.{driver}."):
+        return None
+    missing = [y for y in years if f"dem.path.{driver}.{y}" not in reg]
+    if missing:
+        raise KeyError(f"Senda {driver} incompleta: faltan {missing[:5]}{'…' if len(missing) > 5 else ''}")
+    v = np.array([reg.get(f"dem.path.{driver}.{y}") for y in years], dtype=float)
+    return v / v[0]
+
+
+def visitor_growth(reg: Registry, rng, n: int, years: list[int], notes: list[str]) -> np.ndarray:
+    """Factor de visitantes [n, Y] (1 en el año base), antes del techo del régimen.
+
+    Input 2. Si hay dem.vis.g0: g(t) = g_long + (g0 − g_long)·max(0, 1 − t/T), con
+    T = conv_year − año base; g0 se muestrea por simulación. Si no, tasa constante
+    dem.growth.visitors.
+    """
+    tt = np.arange(len(years))
+    if "dem.vis.g0" in reg:
+        g0 = sample(reg.param("dem.vis.g0"), rng, n)[:, None]
+        gl = sample(reg.param("dem.vis.g_long"), rng, n)[:, None]
+        T = reg.get("dem.vis.conv_year") - years[0]
+        w = np.clip(1 - tt / T, 0, 1)[None, :]
+        g = gl + (g0 - gl) * w                                   # [n, Y]
+        g[:, 0] = 0.0                                            # año base = 1
+        notes.append(f"Turistas: crecimiento inicial muestreado que converge a largo plazo en {int(reg.get('dem.vis.conv_year'))}")
+        return np.cumprod(1 + g, axis=1)
+    gv = sample(reg.param("dem.growth.visitors"), rng, n)
+    return (1 + gv[:, None]) ** tt[None, :]
 
 
 # --------------------------------------------------------------------------- capas
@@ -175,10 +209,17 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
     season = seasonality(reg, cats, notes)
 
     # capa 1: drivers
-    g = {k: sample(reg.param(f"dem.growth.{k}"), rng, n) for k in ("residents", "visitors", "construction", "agro")}
+    g = {k: sample(reg.param(f"dem.growth.{k}"), rng, n) for k in ("construction", "agro")}
     g["intensity"] = (sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg
                       else np.zeros(n))
     G = {k: (1 + v[:, None]) ** tt[None, :] for k, v in g.items()}  # [n, Y]
+    res_path = path_index(reg, "residents", years)                  # input 1
+    if res_path is not None:
+        G["residents"] = np.broadcast_to(res_path, (n, Y))
+        notes.append("Residentes: senda anual del libro (input 1)")
+    else:
+        G["residents"] = (1 + sample(reg.param("dem.growth.residents"), rng, n)[:, None]) ** tt[None, :]
+    G["visitors"] = visitor_growth(reg, rng, n, years, notes)       # input 2
 
     # capa 2: régimen (techo de visitantes)
     cap, start, picked = _regime(reg, regime, rng, n, notes)
@@ -263,4 +304,8 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
                "segment": list(SEGMENTS)}
     pop = new_cube(("sim", "year", "month", "island", "segment"), pcoords, "persons", values=pe)
 
-    return DemandCube(fields={"t": t_cube, "m3": m3_cube, "pop_eq": pop}, stub=False, notes=notes, regimes=picked)
+    yc = {"sim": coords["sim"], "year": years}
+    res_cube = new_cube(("sim", "year"), yc, "persons", values=(R0 * G["residents"]).astype(np.float32))
+    vis_cube = new_cube(("sim", "year"), yc, "visitors/year", values=(V0 * v_fac).astype(np.float32))
+    return DemandCube(fields={"t": t_cube, "m3": m3_cube, "pop_eq": pop, "residents": res_cube, "visitors": vis_cube},
+                      stub=False, notes=notes, regimes=picked)

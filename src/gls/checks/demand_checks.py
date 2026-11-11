@@ -36,13 +36,48 @@ def check_values(reg: Registry) -> CheckResult:
     for p in reg.select("dem.mc."):
         if p.base is not None and p.base <= 0:
             issues.append(f"{p.id}: debe ser > 0")
-    for k in ("residents", "visitors", "construction", "agro"):
+    for k in ("construction", "agro"):
         if f"dem.growth.{k}" not in reg:
             issues.append(f"dem.growth.{k}: falta (obligatorio para proyectar)")
+    has_path = bool(reg.select("dem.path.residents."))
+    if has_path and "dem.growth.residents" in reg:
+        issues.append("Residentes definidos dos veces: senda (dem.path.residents.*) y dem.growth.residents")
+    if not has_path and "dem.growth.residents" not in reg:
+        issues.append("Residentes sin proyección: falta la senda o dem.growth.residents")
+    vis = [k for k in ("dem.vis.g0", "dem.vis.g_long", "dem.vis.conv_year") if k in reg]
+    if vis and "dem.growth.visitors" in reg:
+        issues.append("Visitantes definidos dos veces: dem.vis.* y dem.growth.visitors")
+    if vis and len(vis) < 3:
+        issues.append(f"Proyección de turistas incompleta: faltan {sorted({'dem.vis.g0', 'dem.vis.g_long', 'dem.vis.conv_year'} - set(vis))}")
+    if not vis and "dem.growth.visitors" not in reg:
+        issues.append("Visitantes sin proyección: falta dem.vis.* o dem.growth.visitors")
+    if "dem.vis.conv_year" in reg and reg.get("dem.vis.conv_year") <= reg.get("dem.base_year"):
+        issues.append("dem.vis.conv_year debe ser posterior al año base")
     for k in ("residents", "land", "onboard", "friends"):
         if f"dem.int.rel.{k}" not in reg:
             issues.append(f"dem.int.rel.{k}: falta (obligatorio para el consumo por segmento)")
     return from_issues("demanda.valores", issues, ok_message="Valores del libro de demanda coherentes")
+
+
+def check_paths(reg: Registry) -> CheckResult:
+    """Sendas: cubren el horizonte, son positivas y la de residentes empieza en dem.pop.res.total."""
+    drivers = sorted({p.id.split(".")[2] for p in reg.select("dem.path.")})
+    if not drivers:
+        return CheckResult("demanda.sendas", Status.SKIP, "Sin sendas en el libro")
+    base = int(reg.get("dem.base_year"))
+    end = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
+    issues = []
+    for d in drivers:
+        miss = [y for y in range(base, end + 1) if f"dem.path.{d}.{y}" not in reg]
+        if miss:
+            issues.append(f"{d}: faltan años {miss[0]}–{miss[-1]} ({len(miss)})")
+        if any(p.base is not None and p.base <= 0 for p in reg.select(f"dem.path.{d}.")):
+            issues.append(f"{d}: valores ≤ 0")
+    if "residents" in drivers and f"dem.path.residents.{base}" in reg:
+        a, b = reg.get(f"dem.path.residents.{base}"), reg.get("dem.pop.res.total")
+        if abs(a - b) / b > reg.get("chk.tol.total_vs_islands"):
+            issues.append(f"Senda de residentes {base} = {a:,.0f} ≠ dem.pop.res.total = {b:,.0f}")
+    return from_issues("demanda.sendas", issues, ok_message=f"Sendas completas {base}–{end}: {', '.join(drivers)}")
 
 
 def check_regime(sc: Scenario, reg: Registry) -> CheckResult:
@@ -66,7 +101,7 @@ def check_layers(reg: Registry, has_history: bool) -> CheckResult:
         off.append("Eventos extraordinarios (hoja vacía)")
     if not reg.select("dem.season."):
         off.append("Estacionalidad (perfil plano)")
-    if all(p.distribution == "fixed" for p in reg.select("dem.growth.")):
+    if all(p.distribution == "fixed" for p in reg.select("dem.growth.") + reg.select("dem.vis.")):
         off.append("Incertidumbre de crecimiento (todas las tasas fijas)")
     return from_issues("demanda.capas_montecarlo", off, level=Status.WARN,
                        message=f"{len(off)} capa(s) apagada(s): la dispersión del Monte Carlo está infravalorada",
@@ -75,5 +110,5 @@ def check_layers(reg: Registry, has_history: bool) -> CheckResult:
 
 def run(sc: Scenario, reg: Registry) -> list[CheckResult]:
     hp = sc.history_path()
-    return [check_workbook_format(reg), check_values(reg), check_regime(sc, reg),
+    return [check_workbook_format(reg), check_values(reg), check_paths(reg), check_regime(sc, reg),
             check_layers(reg, hp is not None and hp.exists())]

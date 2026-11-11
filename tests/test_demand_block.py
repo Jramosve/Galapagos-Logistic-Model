@@ -77,7 +77,7 @@ def totals(d):
 def test_base_is_flat_and_calibrated(tmp_path):
     d = run_demand(make_sc(tmp_path, n=20))
     tot = totals(d)
-    assert tot == pytest.approx(87000, rel=1e-5)
+    assert tot == pytest.approx(87563, rel=1e-5)
     assert not d.stub
 
 
@@ -86,8 +86,8 @@ def test_growth_uncertainty(tmp_path):
                                                      distribution="triangular")})
     d = run_demand(make_sc(tmp_path, demand_workbook=wb))
     tot = totals(d)
-    assert tot[:, 0] == pytest.approx(87000, rel=1e-5)          # año base calibrado
-    assert tot[:, -1].std() > 0 and tot[:, -1].mean() > 87000
+    assert tot[:, 0] == pytest.approx(87563, rel=1e-5)          # año base calibrado
+    assert tot[:, -1].std() > 0 and tot[:, -1].mean() > 87563
     # construcción no depende de la población
     cem = d.fields["t"].sel(direction="in", category="cemento")
     assert np.allclose(cem[:, -1].sum(axis=(1, 2)), cem[:, 0].sum(axis=(1, 2)))
@@ -111,8 +111,8 @@ def test_events_reduce_demand(tmp_path):
     wb = make_wb(tmp_path, {"eventos": ev})
     d = run_demand(make_sc(tmp_path, demand_workbook=wb))
     tot = totals(d)
-    assert tot[:, 0] == pytest.approx(87000, rel=1e-5)          # eventos desde el año siguiente al base
-    assert tot[:, 1:].mean() < 87000 and tot[:, -1].min() < 87000
+    assert tot[:, 0] == pytest.approx(87563, rel=1e-5)          # eventos desde el año siguiente al base
+    assert tot[:, 1:].mean() < 87563 and tot[:, -1].min() < 87563
 
 
 def test_dirichlet_and_calibration_check(tmp_path):
@@ -211,3 +211,54 @@ def test_forecast_cli(tmp_path, monkeypatch, capsys):
     sc = make_sc(tmp_path, n=20)
     assert rep.main([str(tmp_path / "sc.yaml")]) == 0
     assert (tmp_path / f"demanda_{sc.name}.xlsx").exists()
+
+
+# --------------------------------------------------------------------------- inputs 1 y 2
+def path_sheets(years, values, drop_growth=True):
+    def sendas(df):
+        return pd.DataFrame({"year": years, "residents": values})
+
+    def meta(df):
+        return pd.DataFrame([{"driver": "residents", "unit": "persons", **META}])
+
+    def par(df):
+        return df[df["id"] != "dem.growth.residents"] if drop_growth else df
+    return {"sendas": sendas, "sendas_meta": meta, "parametros": par}
+
+
+def test_residents_path(tmp_path):
+    years = list(range(2025, 2062))
+    vals = [30265 * (1.01 ** (y - 2025)) for y in years]
+    wb = make_wb(tmp_path, path_sheets(years, vals))
+    d = run_demand(make_sc(tmp_path, n=3, demand_workbook=wb))
+    r = d.fields["residents"].values
+    assert r[0, 10] / r[0, 0] == pytest.approx(1.01 ** 10, rel=1e-5)
+    assert any("senda anual" in n for n in d.notes)
+
+
+def test_path_and_growth_defined_twice_fails(tmp_path):
+    years = list(range(2025, 2062))
+    wb = make_wb(tmp_path, path_sheets(years, [30265] * len(years), drop_growth=False))
+    res = run_all(make_sc(tmp_path, n=3, demand_workbook=wb), execute_chain=False)
+    assert next(r for r in res if r.check == "demanda.valores").failed
+
+
+def test_incomplete_path_fails(tmp_path):
+    years = list(range(2025, 2040))
+    wb = make_wb(tmp_path, path_sheets(years, [30265] * len(years)))
+    res = run_all(make_sc(tmp_path, n=3, demand_workbook=wb), execute_chain=False)
+    assert next(r for r in res if r.check == "demanda.sendas").failed
+
+
+def test_visitor_convergence(tmp_path):
+    p = chain(lambda df: df[df["id"] != "dem.growth.visitors"],
+              set_param("dem.vis.g0", base=0.04, unit="1/year"),
+              set_param("dem.vis.g_long", base=0.01, unit="1/year"),
+              set_param("dem.vis.conv_year", base=2035, unit="year"))
+    wb = make_wb(tmp_path, {"parametros": p})
+    d = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb))
+    v = d.fields["visitors"].values[0]                       # años 2025…
+    g = v[1:] / v[:-1] - 1
+    assert g[0] == pytest.approx(0.01 + 0.03 * 0.9, rel=1e-4)  # t = 1
+    assert g[9] == pytest.approx(0.01, rel=1e-6)                # 2035 en adelante
+    assert g[-1] == pytest.approx(0.01, rel=1e-6)

@@ -104,6 +104,8 @@ class DemandCube(CubeBundle):
         "t": (D, "t/month"),
         "m3": (D, "m3/month"),
         "pop_eq": (("sim", "year", "month", "island", "segment"), "persons"),
+        "residents": (("sim", "year"), "persons"),
+        "visitors": (("sim", "year"), "visitors/year"),
     }
     notes: list[str] = field(default_factory=list)
     regimes: list[str] = field(default_factory=list)  # régimen de política de cada simulación

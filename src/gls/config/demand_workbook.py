@@ -13,6 +13,9 @@ Hojas:
 - `categorias`: densidad (t/m³) y coeficiente de salidas por categoría.
 - `regimenes`: regímenes de política de visitantes (probabilidad, techo, año).
 - `eventos`: eventos extraordinarios (tasa de Poisson, duración, impacto).
+- `sendas` (opcional): sendas anuales de drivers (p. ej. `residents`, input 1),
+  una columna por driver y una fila por año; `sendas_meta` lleva la unidad y los
+  metadatos de cada columna. Se convierten en `dem.path.<driver>.<año>`.
 
 Una celda vacía significa "sin dato": el parámetro no se crea y la capa
 correspondiente del modelo se desactiva con advertencia. Nunca se rellena.
@@ -122,6 +125,22 @@ def load_demand_workbook(path: Path | str = WORKBOOK_PATH) -> tuple[list[Param],
             else:
                 params.append(_param(f"dem.regime.{rid}.start_year", f"Inicio del régimen {rid}", "year", r["start_year"], r))
 
+    if "sendas" in sheets:
+        meta = sheets.get("sendas_meta", pd.DataFrame(columns=["driver", "unit", *META]))
+        meta = {str(m["driver"]).strip(): m for _, m in meta.iterrows() if not _blank(m.get("driver"))}
+        sd = sheets["sendas"]
+        for drv in [c for c in sd.columns if c != "year"]:
+            vals = sd[["year", drv]].dropna()
+            if vals.empty:
+                continue
+            if drv not in meta:
+                issues.append(f"sendas/{drv}: sin fila en sendas_meta (unidad y fuente)")
+                continue
+            m = meta[drv]
+            for y, v in zip(vals["year"], vals[drv]):
+                params.append(_param(f"dem.path.{drv}.{int(y)}", f"Senda {drv} {int(y)}",
+                                     "" if _blank(m.get("unit")) else m["unit"], v, m))
+
     for _, r in sheets["eventos"].iterrows():
         eid = r.get("id")
         if _blank(eid):
@@ -186,6 +205,8 @@ def build_template(path: Path | str = WORKBOOK_PATH, categories: list[str] | Non
                          "visitor_cap": None, "start_year": None,
                          **_meta_cols("Escenario base", 2026, "supuesto", "", "cliente", "")}])
     ev = pd.DataFrame(columns=["id", "name", "group", "rate_per_year", "duration_months", "impact", "start_year", *META])
+    sendas = pd.DataFrame(columns=["year", "residents"])
+    sendas_meta = pd.DataFrame(columns=["driver", "unit", *META])
     readme = pd.DataFrame({"Instrucciones": [
         "Parámetros de demanda (B1). Cada fila lleva fuente, año, estado (verificado/estimado/supuesto) y editable_by (cliente/ALG).",
         "Celda vacía = sin dato: la capa se desactiva con aviso. No rellenar con valores plausibles.",
@@ -195,12 +216,16 @@ def build_template(path: Path | str = WORKBOOK_PATH, categories: list[str] | Non
         "categorias: densidad en t/m³ (para m³) y coeficiente de salidas (t de salida por t de entrada).",
         "regimenes: probabilidades que suman 1; techo de visitantes/año desde start_year. El escenario elige un id o 'aleatorio'.",
         f"eventos: grupo en {list(EVENT_GROUPS)}; tasa anual de Poisson; duración en meses; impacto = variación relativa (−0,3 = −30%).",
+        "sendas: una columna por driver (p. ej. residents) y una fila por año del horizonte; sendas_meta: unidad y fuente de cada columna.",
+        "Si hay senda de residentes, no usar dem.growth.residents (se definiría dos veces).",
+        "Turistas: dem.vis.g0 (crecimiento inicial, con rango), dem.vis.g_long (largo plazo) y dem.vis.conv_year (año de convergencia).",
         "Históricos de carga y manifiestos: NO aquí. Van a data/raw/ (no versionado).",
     ]})
     path.parent.mkdir(parents=True, exist_ok=True)
     with pd.ExcelWriter(path, engine="openpyxl") as xw:
         for name, df in [("LEEME", readme), ("parametros", parametros), ("estacionalidad", est), ("islas", isl),
-                         ("categorias", cat), ("regimenes", reg), ("eventos", ev)]:
+                         ("categorias", cat), ("regimenes", reg), ("eventos", ev), ("sendas", sendas),
+                         ("sendas_meta", sendas_meta)]:
             df.to_excel(xw, sheet_name=name, index=False)
         for ws in xw.book.worksheets:
             for col in ws.columns:

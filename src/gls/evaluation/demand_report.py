@@ -38,6 +38,11 @@ def fans(d: DemandCube, pcts: list[float]) -> dict[str, pd.DataFrame]:
         out[f"{tag}_isla"] = pd.concat(
             {l: pd.DataFrame(f[i], index=pd.Index(c["year"], name="year"), columns=c["island"]) for i, l in enumerate(lab)},
             axis=1).swaplevel(axis=1).sort_index(axis=1, level=0, sort_remaining=False)
+    for key, tag in (("residents", "residentes"), ("visitors", "turistas")):
+        if key in d.fields:
+            cb = d.fields[key]
+            out[tag] = pd.DataFrame(_fan(np.asarray(cb.values, float), pcts).T,
+                                    index=pd.Index(cb.coords["year"], name="year"), columns=lab)
     # mes punta: P de la ratio mes máximo / mes medio, por año (entradas)
     mon = v[..., c["direction"].index("in")].sum(axis=(3, 4))  # [sim, year, month]
     peak = mon.max(axis=2) / mon.mean(axis=2)
