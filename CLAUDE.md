@@ -36,7 +36,7 @@ Perímetro: abierto; hipótesis de partida, sistema completo. Pendiente con el M
   - **Input 2, turistas:** crecimiento inicial muestreado (`dem.vis.g0`, triangular 1,1 / 3,7 / 4,8 % según la serie DPNG) que converge linealmente a `dem.vis.g_long` (0,66 %, supuesto) en `dem.vis.conv_year` (2045, supuesto), antes del techo del régimen.
   - Visitantes: tres segmentos con la misma estancia y el mismo consumo relativo (1,1); la carga de los cruceros se asigna al puerto donde se aprovisionan.
   - **Mismo perfil mensual de carga para todos los tipos de carga** (decisión ALG, 11/11/2026).
-  - Regresión carga ~ población equivalente de la hoja de ALG (sin 2014, 2018, 2023 y 2024): especificación pendiente; no reproducible con R² > 0,85 con estos datos.
+  - **Regresión intensidad–PIB (solo sensibilidad):** crecimiento del consumo por habitante equivalente = −3,36 % + 1,985 × crecimiento del PIB real de Ecuador (2013–2025 sin 2014, 2018, 2023 y 2024; n = 9; R² = 0,855). Exclusiones justificadas en `docs/demand_model.md`; no modifican la serie histórica. Frágil: R² 0,68 sin 2020 y 0,48 con todos los años. Escenario `sensibilidad_pib`; requiere la senda del PIB (BCE/FMI). Coherente con "PIB solo como palanca de sensibilidad".
   - **GLP en cilindros dentro de la carga general** (categoría gas, 6% en 2019). Solo los combustibles líquidos van en cadena aparte, con perímetro pendiente.
   - Sin regresión PIB/TEU; el PIB solo como palanca de sensibilidad. Granularidad mensual. Salida en t y m³ por categoría, isla y mes; las unidades (TEU, palés, chasis) se derivan en B2.
   - Monte Carlo en tres capas: drivers con Dirichlet y block bootstrap, regímenes de política (techo de visitantes), eventos de Poisson.

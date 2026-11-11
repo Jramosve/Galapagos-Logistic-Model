@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, Field
@@ -34,6 +35,7 @@ class Scenario(BaseModel):
     percentiles: Percentiles
     demand_workbook: str | None = "data/inputs/demand_parameters.xlsx"
     demand_history: str | None = None      # data/raw/... (no versionado); None = sin bootstrap
+    intensity_driver: Literal["fixed", "gdp"] = "fixed"  # tendencia de la intensidad: tasa fija o ligada al PIB
     overrides: dict[str, float] = Field(default_factory=dict)
 
     @staticmethod

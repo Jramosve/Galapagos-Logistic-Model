@@ -262,3 +262,29 @@ def test_visitor_convergence(tmp_path):
     assert g[0] == pytest.approx(0.01 + 0.03 * 0.9, rel=1e-4)  # t = 1
     assert g[9] == pytest.approx(0.01, rel=1e-6)                # 2035 en adelante
     assert g[-1] == pytest.approx(0.01, rel=1e-6)
+
+
+def test_intensity_linked_to_gdp(tmp_path):
+    years = list(range(2025, 2062))
+
+    def sendas(df):
+        return pd.DataFrame({"year": years, "gdp_growth": [None] + [0.02] * (len(years) - 1)})
+
+    def meta(df):
+        return pd.DataFrame([{"driver": "gdp_growth", "unit": "1/year", **META}])
+    p = chain(set_param("dem.int.gdp.slope", base=1.985), set_param("dem.int.gdp.intercept", base=-0.0336, unit="1/year"))
+    wb = make_wb(tmp_path, {"parametros": p, "sendas": sendas, "sendas_meta": meta})
+    sc = make_sc(tmp_path, n=2, demand_workbook=wb, intensity_driver="gdp")
+    d = run_demand(sc)
+    viv = d.fields["t"].sel(direction="in", category="viveres").sum(axis=(2, 3))[0]
+    g = -0.0336 + 1.985 * 0.02
+    assert viv[10] / viv[0] == pytest.approx((1 + g) ** 10, rel=1e-4)
+    res = run_all(sc, execute_chain=False)
+    assert next(r for r in res if r.check == "demanda.intensidad").status is Status.WARN
+
+
+def test_gdp_driver_without_path_fails(tmp_path):
+    p = chain(set_param("dem.int.gdp.slope", base=1.985), set_param("dem.int.gdp.intercept", base=-0.0336, unit="1/year"))
+    wb = make_wb(tmp_path, {"parametros": p})
+    res = run_all(make_sc(tmp_path, n=2, demand_workbook=wb, intensity_driver="gdp"), execute_chain=False)
+    assert next(r for r in res if r.check == "demanda.intensidad").failed

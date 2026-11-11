@@ -103,7 +103,7 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "dem.mc.dirichlet.alpha_island", "dem.mc.bootstrap.block_months", "dem.growth.intensity",
                 "dem.mc.bootstrap.exclude_from", "dem.mc.bootstrap.exclude_to",
                 "dem.cargo.in.2019.total_sptmf", "dem.vis.g0", "dem.vis.g_long", "dem.vis.conv_year",
-                "dem.growth.residents", "dem.growth.visitors"}  # alternativas: senda/dem.vis.* o tasa constante
+                "dem.growth.residents", "dem.growth.visitors", "dem.int.gdp.slope", "dem.int.gdp.intercept"}  # alternativas: senda/dem.vis.* o tasa constante
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario

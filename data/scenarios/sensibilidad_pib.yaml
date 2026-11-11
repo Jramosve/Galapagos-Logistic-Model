@@ -1,0 +1,22 @@
+# Escenario base — registro base sin overrides. Corre las cuatro alternativas.
+name: sensibilidad_pib
+description: Sensibilidad — intensidad del consumo ligada al PIB (regresión ALG). Requiere la senda gdp_growth en el libro de demanda.
+registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
+
+simulation:
+  n_sims: 1000
+  seed: 20261104
+
+policy_regime: actual    # régimen de techo de visitantes; catálogo pendiente
+perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
+alternatives: [A, B, C, D]
+
+percentiles:             # validados contra gov.pct.* del registro
+  base_case: 50
+  lenders: 10
+  capacity: 90
+
+intensity_driver: gdp
+demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
+
+overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*

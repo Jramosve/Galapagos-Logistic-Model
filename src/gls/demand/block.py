@@ -191,8 +191,26 @@ def _bootstrap(reg: Registry, history: pd.DataFrame | None, cats: list[str], rng
 
 
 # --------------------------------------------------------------------------- motor
+def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, notes: list[str]) -> np.ndarray:
+    """Factor de intensidad del consumo [n, Y] (1 en el año base).
+
+    - fixed: tasa dem.growth.intensity (muestreada por simulación).
+    - gdp (sensibilidad): g(y) = dem.int.gdp.intercept + dem.int.gdp.slope · PIB(y), con la
+      senda dem.path.gdp_growth (crecimiento real del PIB de Ecuador).
+    """
+    Y = len(years)
+    if driver == "gdp":
+        gdp = np.array([reg.get(f"dem.path.gdp_growth.{y}") for y in years[1:]])
+        g = reg.get("dem.int.gdp.intercept") + reg.get("dem.int.gdp.slope") * gdp
+        notes.append("Intensidad del consumo ligada al PIB (sensibilidad; regresión ALG sin 2014, 2018, 2023 y 2024)")
+        f = np.concatenate([[1.0], np.cumprod(1 + g)])
+        return np.broadcast_to(f, (n, Y))
+    gi = sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg else np.zeros(n)
+    return (1 + gi[:, None]) ** np.arange(Y)[None, :]
+
+
 def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = None,
-        regime: str = "actual") -> DemandCube:
+        regime: str = "actual", intensity_driver: str = "fixed") -> DemandCube:
     rng = np.random.default_rng(seed)
     notes: list[str] = []
     years = horizon_years(reg)
@@ -210,9 +228,8 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
 
     # capa 1: drivers
     g = {k: sample(reg.param(f"dem.growth.{k}"), rng, n) for k in ("construction", "agro")}
-    g["intensity"] = (sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg
-                      else np.zeros(n))
     G = {k: (1 + v[:, None]) ** tt[None, :] for k, v in g.items()}  # [n, Y]
+    G["intensity"] = intensity_growth(reg, rng, n, years, intensity_driver, notes)
     res_path = path_index(reg, "residents", years)                  # input 1
     if res_path is not None:
         G["residents"] = np.broadcast_to(res_path, (n, Y))

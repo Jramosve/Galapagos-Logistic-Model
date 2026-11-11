@@ -88,6 +88,23 @@ def check_regime(sc: Scenario, reg: Registry) -> CheckResult:
     return from_issues("demanda.regimen", [], ok_message=f"Régimen '{sc.policy_regime}'")
 
 
+def check_intensity_driver(sc: Scenario, reg: Registry) -> CheckResult:
+    name = "demanda.intensidad"
+    if sc.intensity_driver == "fixed":
+        g = reg.get("dem.growth.intensity") if "dem.growth.intensity" in reg else None
+        return from_issues(name, [], ok_message=f"Tendencia fija de intensidad: {g:.1%}/año" if g is not None else "Sin tendencia de intensidad")
+    issues = [f"falta {k}" for k in ("dem.int.gdp.slope", "dem.int.gdp.intercept") if k not in reg]
+    base = int(reg.get("dem.base_year"))
+    end = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
+    miss = [y for y in range(base + 1, end + 1) if f"dem.path.gdp_growth.{y}" not in reg]
+    if miss:
+        issues.append(f"senda dem.path.gdp_growth incompleta: faltan {len(miss)} años ({miss[0]}–{miss[-1]}); fuente: BCE/FMI")
+    if issues:
+        return CheckResult(name, Status.FAIL, "Escenario con intensidad ligada al PIB sin inputs completos", issues)
+    return CheckResult(name, Status.WARN, "Intensidad ligada al PIB: escenario de sensibilidad (decisión CLAUDE.md: PIB solo como palanca)",
+                       ["Regresión con n = 9 y R² muy dependiente de 2020 (0,68 sin 2020)"])
+
+
 def check_layers(reg: Registry, has_history: bool) -> CheckResult:
     """Avisa de las capas del Monte Carlo que están apagadas por falta de datos."""
     off = []
@@ -111,4 +128,5 @@ def check_layers(reg: Registry, has_history: bool) -> CheckResult:
 def run(sc: Scenario, reg: Registry) -> list[CheckResult]:
     hp = sc.history_path()
     return [check_workbook_format(reg), check_values(reg), check_paths(reg), check_regime(sc, reg),
+            check_intensity_driver(sc, reg),
             check_layers(reg, hp is not None and hp.exists())]

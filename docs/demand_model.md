@@ -72,6 +72,32 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 - **Input 2 (turistas):** g(t) = g_long + (g0 − g_long) · max(0, 1 − t / T), con g0 ~ triangular(1,1 %; 3,7 %; 4,8 %), g_long = 0,66 % y T = 2045 − 2025. Resultado (P50): 336.000 llegadas en 2030, 440.000 en 2050 y 473.000 en 2061, antes de cualquier techo.
 - El informe `gls-forecast` incluye las hojas `residentes` y `turistas`.
 
+## Regresión intensidad–PIB (sensibilidad)
+**Especificación (ALG, 11/11/2026).** Crecimiento anual del consumo por habitante equivalente (carga SPTMF / población estática con 8 noches × 1,1) frente al crecimiento real del PIB de Ecuador, 2013–2025.
+
+**Años excluidos y motivo (Javi):**
+- 2014: shock petrolero nacional, con impacto insular indirecto no demostrado.
+- 2018: expansión del turismo y del gasto turístico en Galápagos.
+- 2023: +23 % de visitantes respecto a 2022.
+- 2024: −15 % de visitantes respecto a 2023 y contracción del PIB del 2 %.
+- La exclusión es solo para sensibilidad estadística; no modifica la serie histórica.
+
+**Ecuación para proyectar:** g_intensidad = −3,36 % + 1,985 · g_PIB (MCO, n = 9, R² = 0,855). El gráfico de la hoja ajusta la regresión inversa (PIB = 0,431 · consumo + 0,0164): mismo R², otra pendiente; no se invierte a mano.
+
+**Robustez:**
+| Muestra | n | R² | Pendiente | Constante | g_intensidad con PIB 2 % |
+|---|---|---|---|---|---|
+| Selección ALG | 9 | 0,855 | 1,985 | −3,36 % | +0,6 % |
+| Selección ALG sin 2020 | 8 | 0,677 | 2,163 | −3,94 % | +0,4 % |
+| Selección ALG sin 2020–2021 | 7 | 0,695 | 1,794 | −3,97 % | −0,4 % |
+| Todos 2013–2025 | 13 | 0,480 | 1,695 | −0,45 % | +2,9 % |
+| Todos sin 2020–2021 | 11 | 0,054 | 0,648 | +1,59 % | +2,9 % |
+
+- 2020 (COVID) es el punto con más palanca: sin él, el R² baja a 0,68.
+- Tres de los cuatro años excluidos son desviaciones al alza (2018 +10 puntos, 2023 +13, 2024 +16 respecto al ajuste) y la otra a la baja (2014, −7). Excluirlos baja la constante y la proyección.
+- PIB 2021: la fila 16 de la hoja usa 5,0 % y la tabla de la misma hoja 9,8 % (con 9,8 %, R² = 0,92). Pendiente de fijar con el BCE.
+- En el modelo: escenario `sensibilidad_pib` (`intensity_driver: gdp`), coeficientes `dem.int.gdp.*` y senda `gdp_growth` en `sendas` (pendiente: BCE/FMI). El caso base mantiene la tendencia fija `dem.growth.intensity`.
+
 ## Pendiente para cerrar B1 (spec v0.2 §8)
 - Parser de manifiestos (pendiente de recibir un ejemplo) y mapeo de sus categorías a las ABG.
 - Asignación de la carga de cruceros al puerto de aprovisionamiento (hoy sigue el reparto por isla de la categoría).

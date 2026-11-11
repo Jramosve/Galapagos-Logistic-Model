@@ -91,7 +91,8 @@ def run_demand(sc: Scenario, reg: Registry | None = None) -> DemandCube:
         history, h_issues = load_history(hp)
         if h_issues:
             raise ValueError(f"Históricos no válidos ({hp}): {h_issues}")
-    d = demand.run(reg, sc.simulation.n_sims, sc.simulation.seed, history=history, regime=sc.policy_regime)
+    d = demand.run(reg, sc.simulation.n_sims, sc.simulation.seed, history=history, regime=sc.policy_regime,
+                    intensity_driver=sc.intensity_driver)
     if note:
         d.notes.insert(0, note)
     return d
