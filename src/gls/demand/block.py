@@ -100,25 +100,39 @@ def path_index(reg: Registry, driver: str, years: list[int]) -> np.ndarray | Non
     return v / v[0]
 
 
-def visitor_growth(reg: Registry, rng, n: int, years: list[int], notes: list[str]) -> np.ndarray:
-    """Factor de visitantes [n, Y] (1 en el año base), antes del techo del régimen.
+def visitor_growth(reg: Registry, rng, n: int, years: list[int], scenario: str, notes: list[str]) -> np.ndarray:
+    """Factor de visitantes [n, Y] (1 en el año base), antes del techo del régimen (input 2).
 
-    Input 2. Si hay dem.vis.g0: g(t) = g_long + (g0 − g_long)·max(0, 1 − t/T), con
-    T = conv_year − año base; g0 se muestrea por simulación. Si no, tasa constante
-    dem.growth.visitors.
+    Escenario `scenario` (hoja parametros, ids dem.vis.<escenario>.*):
+    - hasta dem.vis.target_until: g = target_elast × dem.vis.target_growth (objetivo nacional),
+      si el escenario define target_elast; si no, la regla del PIB desde el primer año;
+    - después: g = gdp_elast × crecimiento del PIB (senda dem.path.gdp_growth).
+    Ruido de nivel (MC): factor exp(u − σ²/2), u ~ N(0, dem.vis.noise_sd), independiente por año.
+    Sin dem.vis.<escenario>.*: tasa constante dem.growth.visitors (compatibilidad).
     """
-    tt = np.arange(len(years))
-    if "dem.vis.g0" in reg:
-        g0 = sample(reg.param("dem.vis.g0"), rng, n)[:, None]
-        gl = sample(reg.param("dem.vis.g_long"), rng, n)[:, None]
-        T = reg.get("dem.vis.conv_year") - years[0]
-        w = np.clip(1 - tt / T, 0, 1)[None, :]
-        g = gl + (g0 - gl) * w                                   # [n, Y]
-        g[:, 0] = 0.0                                            # año base = 1
-        notes.append(f"Turistas: crecimiento inicial muestreado que converge a largo plazo en {int(reg.get('dem.vis.conv_year'))}")
-        return np.cumprod(1 + g, axis=1)
-    gv = sample(reg.param("dem.growth.visitors"), rng, n)
-    return (1 + gv[:, None]) ** tt[None, :]
+    Y, tt = len(years), np.arange(len(years))
+    pre = f"dem.vis.{scenario}."
+    if not reg.select(pre):
+        if "dem.growth.visitors" not in reg:
+            raise KeyError(f"Escenario de turistas '{scenario}' no definido (dem.vis.{scenario}.*)")
+        gv = sample(reg.param("dem.growth.visitors"), rng, n)
+        return (1 + gv[:, None]) ** tt[None, :]
+    gdp = np.array([reg.get(f"dem.path.gdp_growth.{y}") for y in years[1:]])
+    eg = sample(reg.param(pre + "gdp_elast"), rng, n)[:, None]
+    g = eg * gdp[None, :]                                                    # [n, Y-1]
+    if pre + "target_elast" in reg:
+        until = int(reg.get("dem.vis.target_until"))
+        et = sample(reg.param(pre + "target_elast"), rng, n)[:, None]
+        early = np.array([y <= until for y in years[1:]])[None, :]
+        g = np.where(early, et * reg.get("dem.vis.target_growth"), g)
+    f = np.concatenate([np.ones((n, 1)), np.cumprod(1 + g, axis=1)], axis=1)
+    if "dem.vis.noise_sd" in reg:
+        sd = reg.get("dem.vis.noise_sd")
+        u = rng.normal(0.0, sd, size=(n, Y))
+        u[:, 0] = 0.0
+        f = f * np.exp(u - sd ** 2 / 2 * (tt > 0))
+    notes.append(f"Turistas: escenario '{scenario}'" + (" con ruido anual" if "dem.vis.noise_sd" in reg else ""))
+    return f
 
 
 # --------------------------------------------------------------------------- capas
@@ -192,25 +206,29 @@ def _bootstrap(reg: Registry, history: pd.DataFrame | None, cats: list[str], rng
 
 # --------------------------------------------------------------------------- motor
 def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, notes: list[str]) -> np.ndarray:
-    """Factor de intensidad del consumo [n, Y] (1 en el año base).
+    """Factor de intensidad del consumo por habitante equivalente [n, Y] (1 en el año base).
 
+    - gdp: g(y) = dem.int.gdp.intercept + b · PIB(y) + e(y), con b ~ dem.int.gdp.slope (muestreada
+      por simulación) y e ~ N(0, dem.int.gdp.sigma) independiente por año (si está definido);
+      PIB = senda dem.path.gdp_growth.
     - fixed: tasa dem.growth.intensity (muestreada por simulación).
-    - gdp (sensibilidad): g(y) = dem.int.gdp.intercept + dem.int.gdp.slope · PIB(y), con la
-      senda dem.path.gdp_growth (crecimiento real del PIB de Ecuador).
     """
     Y = len(years)
     if driver == "gdp":
         gdp = np.array([reg.get(f"dem.path.gdp_growth.{y}") for y in years[1:]])
-        g = reg.get("dem.int.gdp.intercept") + reg.get("dem.int.gdp.slope") * gdp
-        notes.append("Intensidad del consumo ligada al PIB (sensibilidad; regresión ALG sin 2014, 2018, 2023 y 2024)")
-        f = np.concatenate([[1.0], np.cumprod(1 + g)])
-        return np.broadcast_to(f, (n, Y))
+        b = sample(reg.param("dem.int.gdp.slope"), rng, n)[:, None]
+        g = reg.get("dem.int.gdp.intercept") + b * gdp[None, :]
+        if "dem.int.gdp.sigma" in reg:
+            g = g + rng.normal(0.0, reg.get("dem.int.gdp.sigma"), size=g.shape)
+        notes.append("Intensidad del consumo ligada al PIB (regresión ALG; pendiente muestreada y ruido anual)")
+        return np.concatenate([np.ones((n, 1)), np.cumprod(1 + g, axis=1)], axis=1)
     gi = sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg else np.zeros(n)
     return (1 + gi[:, None]) ** np.arange(Y)[None, :]
 
 
 def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = None,
-        regime: str = "actual", intensity_driver: str = "fixed") -> DemandCube:
+        regime: str = "actual", intensity_driver: str = "fixed", tourism_scenario: str = "organico",
+        driver_mode: str = "por_categoria") -> DemandCube:
     rng = np.random.default_rng(seed)
     notes: list[str] = []
     years = horizon_years(reg)
@@ -222,6 +240,10 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
         notes.append("Composición 2019 de OIM (peso bruto) sobre la base anual: base de pesaje pendiente")
     drivers = load_categories()
     group = [drivers[c]["driver"] for c in cats]
+    if driver_mode == "total":
+        group = ["consumo"] * len(cats)
+        notes.append("Modo total: todas las categorías siguen población estática × consumo por habitante "
+                     "(regresión estimada sobre la carga total)")
     T0 = reg.get("dem.cargo.in.2025.total")
     split = island_split(reg, cats, notes)
     season = seasonality(reg, cats, notes)
@@ -236,7 +258,7 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
         notes.append("Residentes: senda anual del libro (input 1)")
     else:
         G["residents"] = (1 + sample(reg.param("dem.growth.residents"), rng, n)[:, None]) ** tt[None, :]
-    G["visitors"] = visitor_growth(reg, rng, n, years, notes)       # input 2
+    G["visitors"] = visitor_growth(reg, rng, n, years, tourism_scenario, notes)  # input 2
 
     # capa 2: régimen (techo de visitantes)
     cap, start, picked = _regime(reg, regime, rng, n, notes)

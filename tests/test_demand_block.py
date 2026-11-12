@@ -43,6 +43,8 @@ def make_sc(tmp_path, n=200, **changes):
     data["simulation"]["n_sims"] = n
     data["demand_workbook"] = str(NEUTRAL["path"])
     data["demand_history"] = None
+    data.update(intensity_driver="fixed", driver_mode="por_categoria", tourism_scenario="organico",
+                policy_regime="actual")
     data.update(changes)
     p = tmp_path / "sc.yaml"
     p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
@@ -250,18 +252,53 @@ def test_incomplete_path_fails(tmp_path):
     assert next(r for r in res if r.check == "demanda.sendas").failed
 
 
-def test_visitor_convergence(tmp_path):
+def gdp_sheets(rate=0.02):
+    years = list(range(2025, 2062))
+
+    def sendas(df):
+        return pd.DataFrame({"year": years, "gdp_growth": [None] + [rate] * (len(years) - 1)})
+
+    def meta(df):
+        return pd.DataFrame([{"driver": "gdp_growth", "unit": "1/year", **META}])
+    return {"sendas": sendas, "sendas_meta": meta}
+
+
+def test_tourism_scenarios(tmp_path):
     p = chain(lambda df: df[df["id"] != "dem.growth.visitors"],
-              set_param("dem.vis.g0", base=0.04, unit="1/year"),
-              set_param("dem.vis.g_long", base=0.01, unit="1/year"),
-              set_param("dem.vis.conv_year", base=2035, unit="year"))
-    wb = make_wb(tmp_path, {"parametros": p})
-    d = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb))
-    v = d.fields["visitors"].values[0]                       # años 2025…
-    g = v[1:] / v[:-1] - 1
-    assert g[0] == pytest.approx(0.01 + 0.03 * 0.9, rel=1e-4)  # t = 1
-    assert g[9] == pytest.approx(0.01, rel=1e-6)                # 2035 en adelante
-    assert g[-1] == pytest.approx(0.01, rel=1e-6)
+              set_param("dem.vis.target_growth", base=0.129, unit="1/year"),
+              set_param("dem.vis.target_until", base=2029, unit="year"),
+              set_param("dem.vis.organico.target_elast", base=0.5),
+              set_param("dem.vis.organico.gdp_elast", base=1.8),
+              set_param("dem.vis.bajo.gdp_elast", base=0.8))
+    wb = make_wb(tmp_path, {"parametros": p, **gdp_sheets(0.02)})
+    org = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb)).fields["visitors"].values[0]
+    low = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb, tourism_scenario="bajo")).fields["visitors"].values[0]
+    g = org[1:] / org[:-1] - 1
+    assert g[0] == pytest.approx(0.0645, rel=1e-4) and g[3] == pytest.approx(0.0645, rel=1e-4)      # 2026–2029
+    assert g[4] == pytest.approx(1.8 * 0.02, rel=1e-4)                                     # 2030
+    assert (low[1:] / low[:-1] - 1) == pytest.approx(0.8 * 0.02, rel=1e-4)
+    res = run_all(make_sc(tmp_path, n=2, demand_workbook=wb, tourism_scenario="no_existe"), execute_chain=False)
+    assert next(r for r in res if r.check == "demanda.turistas").failed
+
+
+def test_tourism_noise_mean_preserving(tmp_path):
+    p = chain(lambda df: df[df["id"] != "dem.growth.visitors"],
+              set_param("dem.vis.organico.gdp_elast", base=1.0),
+              set_param("dem.vis.noise_sd", base=0.08))
+    wb = make_wb(tmp_path, {"parametros": p, **gdp_sheets(0.02)})
+    v = run_demand(make_sc(tmp_path, n=4000, demand_workbook=wb)).fields["visitors"].values
+    assert v[:, 0] == pytest.approx(290404)
+    assert v[:, 10].mean() / (290404 * 1.02 ** 10) == pytest.approx(1.0, abs=0.01)
+    assert v[:, 10].std() / v[:, 10].mean() == pytest.approx(0.08, abs=0.01)
+
+
+def test_driver_mode_total(tmp_path):
+    wb = make_wb(tmp_path, {"parametros": set_param("dem.growth.residents", base=0.01)})
+    d = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb, driver_mode="total"))
+    t = d.fields["t"]
+    cem = t.sel(direction="in", category="cemento").sum(axis=(2, 3))[0]
+    viv = t.sel(direction="in", category="viveres").sum(axis=(2, 3))[0]
+    assert cem[10] / cem[0] == pytest.approx(viv[10] / viv[0])                  # misma senda
 
 
 def test_intensity_linked_to_gdp(tmp_path):
@@ -281,6 +318,14 @@ def test_intensity_linked_to_gdp(tmp_path):
     assert viv[10] / viv[0] == pytest.approx((1 + g) ** 10, rel=1e-4)
     res = run_all(sc, execute_chain=False)
     assert next(r for r in res if r.check == "demanda.intensidad").status is Status.WARN
+    # pendiente con incertidumbre y ruido anual: dispersión > 0 y media centrada
+    p2 = chain(p, set_param("dem.int.gdp.slope", base=1.985, low=1.6, high=2.37, distribution="normal"),
+               set_param("dem.int.gdp.sigma", base=0.034, unit="1/year"))
+    wb2 = make_wb(tmp_path, {"parametros": p2, "sendas": sendas, "sendas_meta": meta})
+    d2 = run_demand(make_sc(tmp_path, n=2000, demand_workbook=wb2, intensity_driver="gdp"))
+    v2 = d2.fields["t"].sel(direction="in", category="viveres").sum(axis=(2, 3))
+    ratio = v2[:, 10] / v2[:, 0]
+    assert ratio.std() > 0.05 and ratio.mean() == pytest.approx((1 + g) ** 10, rel=0.02)
 
 
 def test_gdp_driver_without_path_fails(tmp_path):

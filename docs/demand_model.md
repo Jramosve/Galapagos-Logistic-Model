@@ -98,6 +98,35 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 - PIB 2021: la fila 16 de la hoja usa 5,0 % y la tabla de la misma hoja 9,8 % (con 9,8 %, R² = 0,92). Pendiente de fijar con el BCE.
 - En el modelo: escenario `sensibilidad_pib` (`intensity_driver: gdp`), coeficientes `dem.int.gdp.*` y senda `gdp_growth` en `sendas` (pendiente: BCE/FMI). El caso base mantiene la tendencia fija `dem.growth.intensity`.
 
+## Estructura del 12/11/2026 (caso base)
+**Tráfico = población estática × consumo por habitante**, con el mismo perfil mensual y la composición 2019 para todas las categorías (`driver_mode: total`).
+
+| Pieza | Definición | Parámetros |
+|---|---|---|
+| Residentes (input 1) | Senda INEC/ALG | `sendas.residents` |
+| Turistas (input 2) | Escenario orgánico / bajo / limitado | `dem.vis.*`, hoja `regimenes` |
+| Población estática | Residentes + turistas × 8 / 365 × 1,1 | `dem.visitors.stay_nights`, `dem.int.rel.*` |
+| Consumo por habitante | g = −2,06 % + b · PIB + e; b ~ N(1,697; 0,214); e ~ N(0; 3,4 %) | `dem.int.gdp.*`, `sendas.gdp_growth` |
+
+**Escenarios de turistas** (no se sortean; Monte Carlo dentro de cada uno, con ruido de nivel del 7,9 %):
+| Escenario | 2026–2029 | Desde 2030 | Turistas 2061 (P50) |
+|---|---|---|---|
+| Orgánico (`base`) | 0,5 × 12,9 % = 6,45 %/año | 1,83 × PIB | 683.000 |
+| Bajo (`turistas_bajo`) | 0,80 × PIB | 0,80 × PIB | 407.000 |
+| Limitado (`turistas_limitado`) | Como orgánico | Techo de 372.894 (provisional) | 373.000 |
+
+**Carga de entrada (t; P10 / P50 / P90):**
+| Escenario | 2029 | 2045 | 2061 |
+|---|---|---|---|
+| Orgánico | 89.000 / 99.800 / 111.000 | 103.200 / 131.300 / 166.300 | 91.600 / 123.600 / 169.100 |
+| Bajo | 85.800 / 96.100 / 106.900 | 93.200 / 118.200 / 149.400 | 80.500 / 108.800 / 148.300 |
+| Limitado | 89.000 / 99.800 / 111.000 | 94.100 / 117.800 / 149.500 | 79.700 / 107.000 / 146.300 |
+| Sensibilidad sin anclaje | 79.100 / 89.000 / 99.200 | 57.200 / 73.300 / 93.400 | 31.500 / 43.000 / 59.200 |
+
+El consumo por habitante llega a su máximo hacia 2041–2045 y luego cae, porque Oxford Economics desacelera el PIB hasta el 0,25 % en 2060 y por debajo del 1,21 % la intensidad baja.
+
+Actualizar el PIB: `python -m gls.config.sources.oxford_economics data/raw/<descarga>.csv --write`.
+
 ## Pendiente para cerrar B1 (spec v0.2 §8)
 - Parser de manifiestos (pendiente de recibir un ejemplo) y mapeo de sus categorías a las ABG.
 - Asignación de la carga de cruceros al puerto de aprovisionamiento (hoy sigue el reparto por isla de la categoría).

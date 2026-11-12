@@ -218,7 +218,7 @@ def build_template(path: Path | str = WORKBOOK_PATH, categories: list[str] | Non
         f"eventos: grupo en {list(EVENT_GROUPS)}; tasa anual de Poisson; duración en meses; impacto = variación relativa (−0,3 = −30%).",
         "sendas: una columna por driver (p. ej. residents) y una fila por año del horizonte; sendas_meta: unidad y fuente de cada columna.",
         "Si hay senda de residentes, no usar dem.growth.residents (se definiría dos veces).",
-        "Turistas: dem.vis.g0 (crecimiento inicial, con rango), dem.vis.g_long (largo plazo) y dem.vis.conv_year (año de convergencia).",
+        "Turistas por escenario: dem.vis.<escenario>.target_elast (× dem.vis.target_growth hasta dem.vis.target_until) y dem.vis.<escenario>.gdp_elast (× PIB, senda gdp_growth); ruido dem.vis.noise_sd.",
         "Históricos de carga y manifiestos: NO aquí. Van a data/raw/ (no versionado).",
     ]})
     path.parent.mkdir(parents=True, exist_ok=True)

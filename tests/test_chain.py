@@ -15,6 +15,7 @@ def rr(tmp_path_factory, base_scenario_path_module, neutral_wb):
     data["simulation"]["n_sims"] = 25
     data["demand_workbook"] = str(neutral_wb)
     data["demand_history"] = None
+    data.update(intensity_driver="fixed", driver_mode="por_categoria", policy_regime="actual")
     p = tmp_path_factory.mktemp("sc") / "sc.yaml"
     p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     return run(load_scenario(p))

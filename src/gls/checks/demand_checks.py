@@ -44,18 +44,6 @@ def check_values(reg: Registry) -> CheckResult:
         issues.append("Residentes definidos dos veces: senda (dem.path.residents.*) y dem.growth.residents")
     if not has_path and "dem.growth.residents" not in reg:
         issues.append("Residentes sin proyección: falta la senda o dem.growth.residents")
-    vis = [k for k in ("dem.vis.g0", "dem.vis.g_long", "dem.vis.conv_year") if k in reg]
-    if vis and "dem.growth.visitors" in reg:
-        issues.append("Visitantes definidos dos veces: dem.vis.* y dem.growth.visitors")
-    if vis and len(vis) < 3:
-        issues.append(f"Proyección de turistas incompleta: faltan {sorted({'dem.vis.g0', 'dem.vis.g_long', 'dem.vis.conv_year'} - set(vis))}")
-    if not vis and "dem.growth.visitors" not in reg:
-        issues.append("Visitantes sin proyección: falta dem.vis.* o dem.growth.visitors")
-    if "dem.vis.conv_year" in reg and reg.get("dem.vis.conv_year") <= reg.get("dem.base_year"):
-        issues.append("dem.vis.conv_year debe ser posterior al año base")
-    for k in ("residents", "land", "onboard", "friends"):
-        if f"dem.int.rel.{k}" not in reg:
-            issues.append(f"dem.int.rel.{k}: falta (obligatorio para el consumo por segmento)")
     return from_issues("demanda.valores", issues, ok_message="Valores del libro de demanda coherentes")
 
 
@@ -68,7 +56,8 @@ def check_paths(reg: Registry) -> CheckResult:
     end = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
     issues = []
     for d in drivers:
-        miss = [y for y in range(base, end + 1) if f"dem.path.{d}.{y}" not in reg]
+        rate = reg.select(f"dem.path.{d}.")[0].unit == "1/year"   # las tasas empiezan el año siguiente al base
+        miss = [y for y in range(base + rate, end + 1) if f"dem.path.{d}.{y}" not in reg]
         if miss:
             issues.append(f"{d}: faltan años {miss[0]}–{miss[-1]} ({len(miss)})")
         if any(p.base is not None and p.base <= 0 for p in reg.select(f"dem.path.{d}.")):
@@ -78,6 +67,27 @@ def check_paths(reg: Registry) -> CheckResult:
         if abs(a - b) / b > reg.get("chk.tol.total_vs_islands"):
             issues.append(f"Senda de residentes {base} = {a:,.0f} ≠ dem.pop.res.total = {b:,.0f}")
     return from_issues("demanda.sendas", issues, ok_message=f"Sendas completas {base}–{end}: {', '.join(drivers)}")
+
+
+def check_tourism(sc: Scenario, reg: Registry) -> CheckResult:
+    """Input 2: el escenario de turistas está completo (o hay tasa constante de compatibilidad)."""
+    name = "demanda.turistas"
+    pre = f"dem.vis.{sc.tourism_scenario}."
+    if not reg.select(pre):
+        if "dem.growth.visitors" in reg:
+            return from_issues(name, [], ok_message="Turistas con tasa constante (dem.growth.visitors)")
+        return CheckResult(name, Status.FAIL, f"Escenario de turistas '{sc.tourism_scenario}' sin parámetros ({pre}*)")
+    issues = []
+    if pre + "gdp_elast" not in reg:
+        issues.append(f"falta {pre}gdp_elast")
+    if pre + "target_elast" in reg:
+        issues += [f"falta {k}" for k in ("dem.vis.target_growth", "dem.vis.target_until") if k not in reg]
+    if not reg.select("dem.path.gdp_growth."):
+        issues.append("falta la senda del PIB (dem.path.gdp_growth)")
+    if "dem.growth.visitors" in reg:
+        issues.append("Turistas definidos dos veces: dem.vis.<escenario>.* y dem.growth.visitors")
+    msg = f"Escenario de turistas '{sc.tourism_scenario}'" + (" con objetivo nacional" if pre + "target_elast" in reg else "")
+    return from_issues(name, issues, ok_message=msg)
 
 
 def check_regime(sc: Scenario, reg: Registry) -> CheckResult:
@@ -101,8 +111,9 @@ def check_intensity_driver(sc: Scenario, reg: Registry) -> CheckResult:
         issues.append(f"senda dem.path.gdp_growth incompleta: faltan {len(miss)} años ({miss[0]}–{miss[-1]}); fuente: BCE/FMI")
     if issues:
         return CheckResult(name, Status.FAIL, "Escenario con intensidad ligada al PIB sin inputs completos", issues)
-    return CheckResult(name, Status.WARN, "Intensidad ligada al PIB: escenario de sensibilidad (decisión CLAUDE.md: PIB solo como palanca)",
-                       ["Regresión con n = 9 y R² muy dependiente de 2020 (0,68 sin 2020)"])
+    return CheckResult(name, Status.WARN, "Consumo por habitante ligado al PIB (regresión ALG con n = 9)",
+                       ["R² 0,90 con la selección de años; 0,77 sin 2020; 0,43 con todos los años",
+                        f"Constante usada {reg.get('dem.int.gdp.intercept'):+.2%}; la de la regresión (−4,95 %) hace caer el consumo un 66 % a 2061"])
 
 
 def check_layers(reg: Registry, has_history: bool) -> CheckResult:
@@ -128,5 +139,5 @@ def check_layers(reg: Registry, has_history: bool) -> CheckResult:
 def run(sc: Scenario, reg: Registry) -> list[CheckResult]:
     hp = sc.history_path()
     return [check_workbook_format(reg), check_values(reg), check_paths(reg), check_regime(sc, reg),
-            check_intensity_driver(sc, reg),
+            check_intensity_driver(sc, reg), check_tourism(sc, reg),
             check_layers(reg, hp is not None and hp.exists())]

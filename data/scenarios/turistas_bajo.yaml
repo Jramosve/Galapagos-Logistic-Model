@@ -1,13 +1,16 @@
 # Escenario base — registro base sin overrides. Corre las cuatro alternativas.
-name: sensibilidad_pib
-description: Sensibilidad — intensidad del consumo ligada al PIB (regresión ALG). Requiere la senda gdp_growth en el libro de demanda.
+name: turistas_bajo
+
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 
 simulation:
   n_sims: 1000
   seed: 20261104
 
-policy_regime: actual    # régimen de techo de visitantes; catálogo pendiente
+policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
+tourism_scenario: bajo   # organico | bajo (dem.vis.<escenario>.*)
+intensity_driver: gdp        # consumo por habitante = f(PIB) (regresión ALG anclada)
+driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
 alternatives: [A, B, C, D]
 
@@ -16,7 +19,6 @@ percentiles:             # validados contra gov.pct.* del registro
   lenders: 10
   capacity: 90
 
-intensity_driver: gdp
 demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
 
 overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*

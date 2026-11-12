@@ -92,7 +92,8 @@ def run_demand(sc: Scenario, reg: Registry | None = None) -> DemandCube:
         if h_issues:
             raise ValueError(f"Históricos no válidos ({hp}): {h_issues}")
     d = demand.run(reg, sc.simulation.n_sims, sc.simulation.seed, history=history, regime=sc.policy_regime,
-                    intensity_driver=sc.intensity_driver)
+                    intensity_driver=sc.intensity_driver,
+                    tourism_scenario=sc.tourism_scenario, driver_mode=sc.driver_mode)
     if note:
         d.notes.insert(0, note)
     return d

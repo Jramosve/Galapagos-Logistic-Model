@@ -127,13 +127,9 @@ def scenario_growth(reg: Registry, horizon: int = 10) -> float | None:
         g_res = reg.get("dem.growth.residents")
     else:
         return None
-    if "dem.vis.g0" in reg:
-        g0, gl, T = reg.get("dem.vis.g0"), reg.get("dem.vis.g_long"), reg.get("dem.vis.conv_year") - base
-        f = 1.0
-        for t in range(1, horizon + 1):
-            f *= 1 + gl + (g0 - gl) * max(0.0, 1 - t / T)
-        g_vis = f ** (1 / horizon) - 1
-    elif "dem.growth.visitors" in reg:
+    if reg.select("dem.vis.") or reg.select("dem.int.gdp."):
+        return None  # escenarios ligados al PIB: el check 9 usa el crecimiento simulado
+    if "dem.growth.visitors" in reg:
         g_vis = reg.get("dem.growth.visitors")
     else:
         return None
@@ -155,7 +151,7 @@ def scenario_growth(reg: Registry, horizon: int = 10) -> float | None:
     return w["consumo"] * g_cons + w["construccion"] * reg.get("dem.growth.construction") + w["agropecuario"] * reg.get("dem.growth.agro")
 
 
-def check_implied_growth(reg: Registry) -> CheckResult:
+def check_implied_growth(reg: Registry, model_growth: float | None = None) -> CheckResult:
     """Check 9: tasa implícita 2019–2025 frente a la hipótesis de crecimiento del escenario."""
     name = "9.crecimiento_implicito_2019_2025"
     years = int(reg.get("dem.base_year")) - 2019
@@ -168,7 +164,9 @@ def check_implied_growth(reg: Registry) -> CheckResult:
     g = (t25 / t19) ** (1 / years) - 1
     msg = f"Histórico 2019–2025 ({src}): {g:.1%} anual ({t25 / t19 - 1:.0%} acumulado)"
     msg_h = "escenario, primeros 10 años"
-    h = scenario_growth(reg)
+    h = model_growth if model_growth is not None else scenario_growth(reg)
+    if model_growth is not None:
+        msg_h = "modelo (media de las simulaciones), 2025–2035"
     if h is None:
         return CheckResult(name, Status.WARN, msg + "; sin hipótesis de crecimiento en el escenario", [caveat])
     tol = reg.get("chk.tol.growth")
@@ -196,7 +194,10 @@ def run(reg: Registry, run_result=None) -> list[CheckResult]:
             _tag(check_sources_uses(reg, fin.fields["sources_usd"].values, fin.fields["uses_usd"].values), a),
             _tag(check_dscr(reg, fin.fields["dscr_min"].values), a),
         ]
-    out.append(check_implied_growth(reg))
+    ann = np.nansum(t.sel(direction="in"), axis=(2, 3, 4)).mean(axis=0)   # [year]
+    yrs = t.coords["year"]
+    k = min(10, len(yrs) - 1)
+    out.append(check_implied_growth(reg, (ann[k] / ann[0]) ** (1 / k) - 1 if k > 0 else None))
     return _collapse(out)
 
 
