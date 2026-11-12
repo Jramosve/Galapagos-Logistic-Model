@@ -105,7 +105,7 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 | Residentes (input 1) | Senda INEC/ALG | `sendas.residents` |
 | Turistas (input 2) | Escenario orgánico / bajo / limitado | `dem.vis.*`, hoja `regimenes` |
 | Población estática | Residentes + turistas × 8 / 365 × 1,1 | `dem.visitors.stay_nights`, `dem.int.rel.*` |
-| Consumo por habitante | g = −2,44 % + b · PIB + e; b ~ N(1,897; 0,205); e ~ N(0; 3,1 %) | `dem.int.gdp.*`, `sendas.gdp_growth` |
+| Consumo por habitante | g = -2,31% + b · PIB + e; b ~ N(1,818; 0,208); e ~ N(0; 3,1%) | `dem,int,gdp,*`, `sendas,gdp_growth` |
 
 **Escenarios de turistas** (no se sortean; Monte Carlo dentro de cada uno, con ruido de nivel del 7,9 %):
 | Escenario | 2026–2029 | Desde 2030 | Turistas 2061 (P50) |
@@ -117,16 +117,16 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 **Carga de entrada (t; P10 / P50 / P90):**
 | Escenario | 2029 | 2045 | 2061 |
 |---|---|---|---|
-| Orgánico | 90.000 / 100.100 / 110.500 | 104.400 / 130.300 / 162.500 | 89.000 / 117.800 / 157.800 |
-| Bajo | 86.800 / 96.500 / 106.600 | 94.400 / 117.300 / 145.700 | 78.400 / 103.400 / 137.700 |
-| Limitado | 86.300 / 96.000 / 106.100 | 92.600 / 115.000 / 142.800 | 76.500 / 100.900 / 134.400 |
-| Sensibilidad sin anclaje | 79.800 / 88.900 / 98.300 | 57.000 / 71.600 / 89.700 | 29.800 / 39.700 / 53.500 |
+| Orgánico | 89.900 / 99.900 / 110.400 | 104.200 / 130.300 / 162.700 | 90.000 / 119.300 / 160.300 |
+| Bajo | 86.500 / 96.300 / 106.500 | 94.200 / 117.200 / 145.800 | 79.300 / 104.800 / 139.900 |
+| Limitado | 86.100 / 95.800 / 106.000 | 92.400 / 115.000 / 143.000 | 77.400 / 102.300 / 136.600 |
+| Sensibilidad sin anclaje | 79.600 / 88.800 / 98.200 | 56.900 / 71.600 / 89.800 | 30.100 / 40.300 / 54.400 |
 
 El consumo por habitante llega a su máximo hacia 2041–2045 y luego cae, porque Oxford Economics desacelera el PIB hasta el 0,25 % en 2060 y por debajo del 1,21 % la intensidad baja.
 
 Actualizar el PIB: `python -m gls.config.sources.oxford_economics data/raw/<descarga>.csv --write`.
 
-**Especificación vigente (Javi, 12/11/2026):** x = crecimiento del PIB (hoja ALG), y = crecimiento del consumo por habitante (población estática sin el 1,1), 2013–2025 sin 2018, 2023 y 2024: y = 1,8971x − 0,0541, n = 10, R² = 0,9148 (reproducida exactamente). Con el PIB oficial Oxford/BCE: 1,7369x − 0,0550, R² = 0,880.
+**Especificación vigente (Javi, 12/11/2026):** x = crecimiento del PIB (hoja ALG), y = crecimiento del consumo por habitante con población estática = residentes + turistas × 8 × 1,1 / 365, 2013–2025 sin 2018, 2023 y 2024: **y = 1,8184x − 0,0528, n = 10, R² = 0,9049**. Sin el 1,1 (hoja de ALG): 1,8971x − 0,0541, R² = 0,9148. Réplica con fórmulas: `outputs/hoja_alg_consumo_pib.xlsx` (celda D10 = factor de los turistas).
 
 **Auditoría de la regresión:** `python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv` genera `outputs/regresion_consumo_pib.xlsx` con fórmulas nativas de Excel y gráficos con línea de tendencia:
 | Regresión | Y | X | Pendiente | Constante | R² |

@@ -5,7 +5,8 @@ Genera un Excel con los datos y las regresiones calculadas con fórmulas nativas
 para contrastarlo con la hoja de ALG. Lee solo data/raw (no versionado) y escribe
 en outputs/ (no versionado).
 
-Uso: python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv
+Uso: python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv [data/raw/<pib_hoja>.csv]
+Con el tercer argumento genera también outputs/hoja_alg_consumo_pib.xlsx (réplica de la hoja de ALG).
 """
 from __future__ import annotations
 
@@ -159,7 +160,93 @@ def main(argv=None) -> int:
         return 2
     out = build(argv[0], argv[1], PROJECT_ROOT / "outputs" / "regresion_consumo_pib.xlsx")
     print(f"Escrito: {out}")
+    if len(argv) > 2:
+        print("Escrito:", build_alg_sheet(argv[0], argv[2], PROJECT_ROOT / "outputs" / "hoja_alg_consumo_pib.xlsx"))
     return 0
+
+
+
+# --------------------------------------------------------------------------- hoja ALG
+def build_alg_sheet(df_path, gdp_csv, out: Path, tourist_factor: float = 1.1, stay: float = 8,
+                    excluded: tuple[int, ...] = EXCLUDED) -> Path:
+    """Réplica de la hoja de ALG (Population Forecast → consumo por habitante → regresión con el PIB).
+
+    Todo con fórmulas de Excel: el factor de los turistas (celda D10) y las marcas de
+    años incluidos (fila 18) se pueden cambiar en el propio Excel.
+    """
+    import pandas as pd
+
+    d = read_sptmf(df_path)
+    gdp = pd.read_csv(gdp_csv).set_index("year")["gdp_growth"]
+    tr = d.monthly[d.monthly["year"] <= 2025].groupby("year")["t"].sum()
+    years = list(range(2012, 2026))
+    C0 = 4                                                     # columna D = 2012
+    col = lambda i: openpyxl.utils.get_column_letter(C0 + i)
+    first, last = col(0), col(len(years) - 1)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Demand Forecast"
+    bold, blue = Font(bold=True), Font(color="1F4E79")
+    inp = PatternFill("solid", fgColor="DDEBF7")
+    head = PatternFill("solid", fgColor="0070C0")
+    ws.cell(5, 1, "Population Forecast"), ws.cell(5, 2, "Units"), ws.cell(5, 3, "Source")
+    for i, y in enumerate(years):
+        ws.cell(5, C0 + i, y)
+    for c in ws[5]:
+        c.fill, c.font = head, Font(bold=True, color="FFFFFF")
+    labels = {7: ("Galápagos", "population", "INEC"), 8: ("Galapagos Tourism", "visitors", "DPNG"),
+              9: ("Average days", "days", "ALG"), 10: ("Consumo relativo de los turistas", "factor", "ALG (+10 %)"),
+              11: ("Static Population", "population", "= residentes + turistas × días × factor / 365"),
+              13: ("Traffic", "tons", "SPTMF-MTOP"), 15: ("Consumption per capita", "tons/hab", ""),
+              16: ("Incremento del consumo per capita", "%", ""), 17: ("Incremento del GDP", "%", "Hoja ALG"),
+              18: ("Flag (1 = incluido)", "", f"Excluidos: {', '.join(map(str, excluded))}"),
+              19: ("x: GDP (incluidos)", "%", ""), 20: ("y: consumo per capita (incluidos)", "%", "")}
+    for r, (a, b, c) in labels.items():
+        ws.cell(r, 1, a), ws.cell(r, 2, b), ws.cell(r, 3, c)
+    ws.cell(9, C0, stay).fill = inp
+    ws.cell(10, C0, tourist_factor).fill = inp
+    for i, y in enumerate(years):
+        c, L = C0 + i, col(i)
+        ws.cell(7, c, float(d.population[y])).number_format = "#,##0"
+        ws.cell(8, c, float(d.tourists[y])).number_format = "#,##0"
+        ws.cell(11, c, f"={L}7+{L}8*${first}$9*${first}$10/365").number_format = "#,##0.0"
+        ws.cell(13, c, round(float(tr[y]), 1)).number_format = "#,##0.0"
+        ws.cell(15, c, f"={L}13/{L}11").number_format = "0.00"
+        if i:
+            P = col(i - 1)
+            ws.cell(16, c, f"={L}15/{P}15-1").number_format = "0.0%"
+            ws.cell(17, c, float(gdp[y])).number_format = "0.0%"
+            f = ws.cell(18, c, 0 if y in excluded else 1)
+            f.fill = inp
+            ws.cell(19, c, f'=IF({L}18=1,{L}17,"")').number_format = "0.0%"
+            ws.cell(20, c, f'=IF({L}18=1,{L}16,"")').number_format = "0.0%"
+    for r in (13,):
+        for i in range(len(years)):
+            ws.cell(r, C0 + i).font = blue
+    x, y = f"{col(1)}19:{last}19", f"{col(1)}20:{last}20"
+    res = {23: ("Pendiente", f"=SLOPE({y},{x})", "0.0000"), 24: ("Constante", f"=INTERCEPT({y},{x})", "0.0000"),
+           25: ("R²", f"=RSQ({y},{x})", "0.0000"), 26: ("n", f"=COUNT({y})", "0")}
+    ws.cell(22, 1, "Regresión: crecimiento del consumo per capita (y) frente a crecimiento del GDP (x)").font = bold
+    for r, (a, f, fmt) in res.items():
+        ws.cell(r, 1, a).font = bold
+        ws.cell(r, C0, f).number_format = fmt
+    ws.cell(27, 1, "Con D10 = 1 se obtiene la versión sin el 1,1 (1,8971x − 0,0541; R² 0,9148).")
+    ws.column_dimensions["A"].width, ws.column_dimensions["B"].width, ws.column_dimensions["C"].width = 38, 11, 34
+    for i in range(len(years)):
+        ws.column_dimensions[col(i)].width = 10
+    ch = ScatterChart()
+    ch.title, ch.style = "% PIB – % Consumo (con 1,1 en turistas)", 13
+    ch.x_axis.title, ch.y_axis.title = "Crecimiento del GDP", "Crecimiento del consumo per capita"
+    s = Series(Reference(ws, min_col=C0 + 1, max_col=C0 + len(years) - 1, min_row=20),
+               Reference(ws, min_col=C0 + 1, max_col=C0 + len(years) - 1, min_row=19), title="Años incluidos")
+    s.marker.symbol, s.graphicalProperties.line.noFill = "circle", True
+    s.trendline = Trendline(trendlineType="linear", dispEq=True, dispRSqr=True)
+    ch.series.append(s)
+    ch.height, ch.width = 10, 16
+    ws.add_chart(ch, "F22")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(out)
+    return out
 
 
 if __name__ == "__main__":
