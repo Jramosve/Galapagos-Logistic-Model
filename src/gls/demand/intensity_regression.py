@@ -1,0 +1,166 @@
+"""Auditoría de la regresión consumo por habitante – PIB.
+
+Genera un Excel con los datos y las regresiones calculadas con fórmulas nativas
+(PENDIENTE, INTERSECCION.EJE, COEFICIENTE.R2) y gráficos con línea de tendencia,
+para contrastarlo con la hoja de ALG. Lee solo data/raw (no versionado) y escribe
+en outputs/ (no versionado).
+
+Uso: python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import openpyxl
+from openpyxl.chart import Reference, ScatterChart, Series
+from openpyxl.chart.trendline import Trendline
+from openpyxl.styles import Font, PatternFill
+
+from gls.config.paths import PROJECT_ROOT
+from gls.config.sources.oxford_economics import read_growth
+from gls.config.sources.sptmf_workbook import read as read_sptmf
+
+EXCLUDED = (2014, 2018, 2023, 2024)  # selección de ALG (Javi, 11/11/2026)
+
+
+def sheet_gdp(path) -> dict[int, float]:
+    """PIB de la hoja de ALG: fila 'GDP' (con huecos) completada con la fila de la tabla de PIB que la alimenta."""
+    ws = openpyxl.load_workbook(path, data_only=True)["Sheet1"]
+    years = {c: ws.cell(5, c).value for c in range(1, ws.max_column + 1) if isinstance(ws.cell(5, c).value, int)}
+    r16 = next(r for r in range(1, 40) if str(ws.cell(r, 4).value).strip() == "GDP")
+    first = min(c for c, y in years.items() if isinstance(ws.cell(r16, c).value, (int, float)))
+    src = next(r for r in range(r16 + 1, ws.max_row + 1) if ws.cell(r, first).value == ws.cell(r16, first).value)
+    return {y: ws.cell(src, c).value for c, y in years.items() if isinstance(ws.cell(src, c).value, (int, float))}
+
+
+def build(df_path, oe_path, out: Path) -> Path:
+    d = read_sptmf(df_path)
+    oe, meta = read_growth(oe_path)
+    gs = sheet_gdp(df_path)
+    tr = d.monthly[d.monthly["year"] <= 2025].groupby("year")["t"].sum()
+    years = list(range(2012, 2026))
+
+    wb = openpyxl.Workbook()
+    hdr = Font(bold=True)
+    inp = PatternFill("solid", fgColor="DDEBF7")
+    # ---------------------------------------------------------------- supuestos
+    sp = wb.active
+    sp.title = "supuestos"
+    sp.append(["Supuesto", "Valor", "Fuente"])
+    sp.append(["Noches de estancia", 8, "ALG (Javi), 11/11/2026"])
+    sp.append(["Consumo relativo de los turistas", 1.1, "ALG (Javi), 11/11/2026"])
+    sp.append(["Años excluidos (selección ALG)", ", ".join(map(str, EXCLUDED)), "ALG (Javi), 11/11/2026"])
+    for c in sp[1]:
+        c.font = hdr
+    # ---------------------------------------------------------------- datos
+    ws = wb.create_sheet("datos")
+    cols = ["Año", "Carga SPTMF (t)", "Residentes INEC", "Turistas DPNG", "Población estática", "Consumo por hab. (t)",
+            "Crec. consumo por hab.", "PIB hoja ALG", "PIB Oxford/BCE", "Incluido (1/0)",
+            "x sel: PIB hoja", "y sel: crec. consumo", "x sel: PIB Oxford", "1 + PIB Oxford"]
+    ws.append(cols)
+    for i, y in enumerate(years):
+        r = i + 2
+        ws.append([y, round(float(tr[y]), 2), float(d.population[y]), float(d.tourists[y]),
+                   f"=C{r}+D{r}*supuestos!$B$2*supuestos!$B$3/365", f"=B{r}/E{r}",
+                   "" if i == 0 else f"=F{r}/F{r - 1}-1", gs.get(y), round(float(oe[y]), 6),
+                   0 if (y in EXCLUDED or i == 0) else 1,
+                   f'=IF(J{r}=1,H{r},"")', f'=IF(J{r}=1,G{r},"")', f'=IF(J{r}=1,I{r},"")', f"=1+I{r}"])
+        ws.cell(r, 10).fill = inp
+    last = len(years) + 1
+    for c in ws[1]:
+        c.font = hdr
+    for col, fmt in (("B", "#,##0"), ("C", "#,##0"), ("D", "#,##0"), ("E", "#,##0"), ("F", "0.000"), ("G", "0.0%"),
+                     ("H", "0.0%"), ("I", "0.0%"), ("K", "0.0%"), ("L", "0.0%"), ("M", "0.0%")):
+        for r in range(2, last + 1):
+            ws[f"{col}{r}"].number_format = fmt
+    for i, w in enumerate((6, 14, 14, 13, 16, 18, 20, 12, 14, 13, 14, 18, 16, 14), start=1):
+        ws.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+    # ---------------------------------------------------------------- regresiones
+    rg = wb.create_sheet("regresiones")
+    rg.append(["Regresión", "Y", "X", "Pendiente", "Constante", "R²", "n", "Comentario"])
+    K, L, M = f"datos!K3:K{last}", f"datos!L3:L{last}", f"datos!M3:M{last}"
+    G, I = f"datos!G3:G{last}", f"datos!I3:I{last}"
+    rows = [
+        ("1. Tu gráfico", "PIB hoja", "Crec. consumo", K, L, "Ejes del gráfico de la hoja: explica el PIB con el consumo. Debe dar 0,431 / 0,0164 / 0,855"),
+        ("2. Para proyectar, PIB de la hoja", "Crec. consumo", "PIB hoja", L, K, "Misma muestra con los ejes cambiados: es la que sirve para proyectar el consumo"),
+        ("3. Para proyectar, PIB oficial (modelo)", "Crec. consumo", "PIB Oxford/BCE", L, M, "Igual que la 2 con el PIB oficial (difiere en 2013, 2017 y 2021)"),
+        ("4. Todos los años, PIB oficial", "Crec. consumo", "PIB Oxford/BCE", G, I, "Sin excluir años (contraste)"),
+    ]
+    for i, (name, yl, xl, ys, xs, note) in enumerate(rows):
+        r = i + 2
+        rg.append([name, yl, xl, f"=SLOPE({ys},{xs})", f"=INTERCEPT({ys},{xs})", f"=RSQ({ys},{xs})", f"=COUNT({ys})", note])
+    r = len(rows) + 3
+    rg.cell(r, 1, "Anclaje de la constante (modelo)").font = hdr
+    rg.cell(r + 1, 1, "TCAC consumo por hab. 2012–2025")
+    rg.cell(r + 1, 4, f"=(datos!F{last}/datos!F2)^(1/13)-1")
+    rg.cell(r + 2, 1, "TCAC PIB Oxford/BCE 2012–2025")
+    rg.cell(r + 2, 4, f"=PRODUCT(datos!N3:N{last})^(1/13)-1")
+    rg.cell(r + 3, 1, "Constante anclada = TCAC consumo − pendiente (3) × TCAC PIB")
+    rg.cell(r + 3, 4, f"=D{r + 1}-D4*D{r + 2}")
+    rg.cell(r + 4, 1, "Modelo: crec. consumo = constante anclada + pendiente (3) × PIB Oxford/BCE (+ ruido en el Monte Carlo)")
+    for rr in range(2, r + 4):
+        for cc in (4, 5, 6):
+            rg.cell(rr, cc).number_format = "0.0000"
+    for c in rg[1]:
+        c.font = hdr
+    for i, w in enumerate((44, 14, 16, 11, 11, 8, 5, 80), start=1):
+        rg.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+    anchor = r + 3
+    # ---------------------------------------------------------------- proyección
+    pj = wb.create_sheet("proyeccion")
+    pj.append(["Año", "PIB Oxford/BCE", "Factor consumo (reg. 2, hoja)", "Factor consumo (reg. 3 sin anclar)",
+               "Factor consumo (modelo: reg. 3 anclada)"])
+    ext = max(oe.index)
+    for i, y in enumerate(range(2025, 2062)):
+        r = i + 2
+        g = None if i == 0 else round(float(oe[y] if y in oe.index else oe[ext]), 6)
+        if i == 0:
+            pj.append([y, g, 1, 1, 1])
+        else:
+            pj.append([y, g, f"=C{r - 1}*(1+regresiones!$E$3+regresiones!$D$3*B{r})",
+                       f"=D{r - 1}*(1+regresiones!$E$4+regresiones!$D$4*B{r})",
+                       f"=E{r - 1}*(1+regresiones!$D${anchor}+regresiones!$D$4*B{r})"])
+        for cc in (3, 4, 5):
+            pj.cell(r, cc).number_format = "0.00"
+        pj.cell(r, 2).number_format = "0.00%"
+    pj.cell(40, 1, f"PIB {ext + 1}–2061: última tasa de Oxford Economics. Factor = consumo por habitante relativo a 2025.")
+    for i, w in enumerate((6, 15, 26, 30, 34), start=1):
+        pj.column_dimensions[openpyxl.utils.get_column_letter(i)].width = w
+    # ---------------------------------------------------------------- gráficos
+    def scatter(title, xcol, ycol, xt, yt, anchor_cell):
+        ch = ScatterChart()
+        ch.title, ch.style = title, 13
+        ch.x_axis.title, ch.y_axis.title = xt, yt
+        s = Series(Reference(ws, min_col=ycol, min_row=3, max_row=last), Reference(ws, min_col=xcol, min_row=3, max_row=last),
+                   title="Años incluidos")
+        s.marker.symbol, s.graphicalProperties.line.noFill = "circle", True
+        s.trendline = Trendline(trendlineType="linear", dispEq=True, dispRSqr=True)
+        ch.series.append(s)
+        ch.height, ch.width = 9, 15
+        rg.add_chart(ch, anchor_cell)
+    scatter("1. Como tu gráfico: PIB hoja frente a crec. consumo", 12, 11, "Crec. consumo por hab.", "PIB hoja", "A12")
+    scatter("3. Modelo: crec. consumo frente a PIB Oxford/BCE", 13, 12, "PIB Oxford/BCE", "Crec. consumo por hab.", "E12")
+    src = wb.create_sheet("fuentes")
+    for line in ("Carga: SPTMF-MTOP, resumen mensual de la hoja Traffic Historic (Demand_Forecast.xlsx)",
+                 "Residentes y turistas: hoja Sheet1 de Demand_Forecast.xlsx (INEC, DPNG)",
+                 "PIB hoja: fila GDP de Sheet1 (completada con la tabla de PIB que la alimenta)",
+                 f"PIB Oxford/BCE: {meta.get('Source', '')}, actualización {meta.get('Date of last update', '')}"):
+        src.append([line])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(out)
+    return out
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    out = build(argv[0], argv[1], PROJECT_ROOT / "outputs" / "regresion_consumo_pib.xlsx")
+    print(f"Escrito: {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

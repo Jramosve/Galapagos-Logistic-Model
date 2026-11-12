@@ -113,19 +113,28 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 |---|---|---|---|
 | Orgánico (`base`) | 0,5 × 12,9 % = 6,45 %/año | 1,83 × PIB | 683.000 |
 | Bajo (`turistas_bajo`) | 0,80 × PIB | 0,80 × PIB | 407.000 |
-| Limitado (`turistas_limitado`) | Como orgánico | Techo de 372.894 (provisional) | 373.000 |
+| Limitado (`turistas_limitado`) | 0,5 × PIB | 0,5 × PIB | 358.000 |
 
 **Carga de entrada (t; P10 / P50 / P90):**
 | Escenario | 2029 | 2045 | 2061 |
 |---|---|---|---|
 | Orgánico | 89.000 / 99.800 / 111.000 | 103.200 / 131.300 / 166.300 | 91.600 / 123.600 / 169.100 |
 | Bajo | 85.800 / 96.100 / 106.900 | 93.200 / 118.200 / 149.400 | 80.500 / 108.800 / 148.300 |
-| Limitado | 89.000 / 99.800 / 111.000 | 94.100 / 117.800 / 149.500 | 79.700 / 107.000 / 146.300 |
+| Limitado | 85.400 / 95.600 / 106.300 | 91.500 / 115.900 / 146.500 | 78.700 / 106.200 / 144.900 |
 | Sensibilidad sin anclaje | 79.100 / 89.000 / 99.200 | 57.200 / 73.300 / 93.400 | 31.500 / 43.000 / 59.200 |
 
 El consumo por habitante llega a su máximo hacia 2041–2045 y luego cae, porque Oxford Economics desacelera el PIB hasta el 0,25 % en 2060 y por debajo del 1,21 % la intensidad baja.
 
 Actualizar el PIB: `python -m gls.config.sources.oxford_economics data/raw/<descarga>.csv --write`.
+
+**Auditoría de la regresión:** `python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv` genera `outputs/regresion_consumo_pib.xlsx` con fórmulas nativas de Excel y gráficos con línea de tendencia:
+| Regresión | Y | X | Pendiente | Constante | R² |
+|---|---|---|---|---|---|
+| 1. Gráfico de la hoja de ALG | PIB hoja | Crec. consumo | 0,431 | 0,0164 | 0,855 |
+| 2. Para proyectar, PIB de la hoja | Crec. consumo | PIB hoja | 1,985 | −0,0336 | 0,855 |
+| 3. Para proyectar, PIB oficial (modelo) | Crec. consumo | PIB Oxford/BCE | 1,697 | −0,0495 | 0,900 |
+| 4. Todos los años, PIB oficial | Crec. consumo | PIB Oxford/BCE | 1,346 | −0,0103 | 0,431 |
+Modelo: pendiente de la 3 con la constante anclada (−0,0206).
 
 ## Pendiente para cerrar B1 (spec v0.2 §8)
 - Parser de manifiestos (pendiente de recibir un ejemplo) y mapeo de sus categorías a las ABG.
