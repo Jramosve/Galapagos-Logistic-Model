@@ -10,7 +10,7 @@ simulation:
 
 policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
 tourism_scenario: limitado   # organico | bajo (dem.vis.<escenario>.*)
-intensity_driver: gdp        # consumo por habitante = f(PIB) (regresión ALG anclada)
+intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
 alternatives: [A, B, C, D]

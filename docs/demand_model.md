@@ -114,15 +114,18 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 | Bajo (`turistas_bajo`) | 0,80 × PIB | 0,80 × PIB | 407.000 |
 | Limitado (`turistas_limitado`) | 0,5 × PIB | 0,5 × PIB | 358.000 |
 
-**Carga de entrada (t; P10 / P50 / P90):**
-| Escenario | 2029 | 2045 | 2061 |
-|---|---|---|---|
-| Orgánico | 91.700 / 104.100 / 119.200 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
-| Bajo | 88.400 / 100.300 / 114.600 | 115.200 / 147.000 / 186.800 | 121.100 / 164.800 / 219.400 |
-| Limitado | 88.000 / 99.800 / 114.000 | 112.900 / 144.100 / 183.200 | 118.200 / 160.700 / 214.300 |
-| Sensibilidad sin 2023 | 86.200 / 97.700 / 111.900 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
+**Carga de entrada (t; P10 / P50 / P90), consumo por habitante constante:**
+| Escenario | 2029 | 2035 | 2045 | 2061 |
+|---|---|---|---|---|
+| Orgánico (`base`) | 87.800 / 93.900 / 100.400 | 95.500 / 101.900 / 108.900 | 105.900 / 113.600 / 121.700 | 120.300 / 128.900 / 138.200 |
+| Bajo | 84.600 / 90.500 / 96.500 | 89.300 / 95.300 / 101.600 | 95.600 / 102.300 / 109.400 | 106.000 / 113.200 / 120.900 |
+| Limitado | 84.200 / 90.000 / 96.000 | 88.300 / 94.200 / 100.300 | 93.800 / 100.300 / 107.300 | 103.500 / 110.400 / 117.800 |
+| Sensibilidad PIB (con 2023) | 91.700 / 104.100 / 119.200 | 108.700 / 129.500 / 156.100 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
+| Sensibilidad PIB (sin 2023) | 86.200 / 97.700 / 111.900 | 92.800 / 110.700 / 133.700 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
 
-El consumo por habitante crece mientras el PIB supere el 0,53 % (hasta ~2056) y después baja ligeramente.
+Con el consumo por habitante constante, la dispersión del Monte Carlo solo viene de la volatilidad de los turistas y de las escalas mensuales.
+
+
 
 Actualizar el PIB: `python -m gls.config.sources.oxford_economics data/raw/<descarga>.csv --write`.
 
