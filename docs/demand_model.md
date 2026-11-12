@@ -49,6 +49,7 @@ Genera un libro de revisión con composición, reparto por isla, estacionalidad 
 ## Ejecución
 ```bash
 gls-forecast base     # abanicos P10/P50/P90 por año, categoría e isla → outputs/demanda_base.xlsx
+python -m gls.reports --comparar base turistas_bajo turistas_limitado   # forecast año a año de los tres escenarios
 gls-check base        # incluye checks del libro, capas activas, calibración y crecimiento implícito
 ```
 

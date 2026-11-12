@@ -326,9 +326,13 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
     seas = np.tile(season, (1, Y))                           # [C, L]
     for k, c in enumerate(cats):
         t_arch[:, :, k] = T0 * mix[k] * d_mult[:, k:k + 1] * idx[group[k]] * seas[k][None, :] / 12
-    if noise is not None:
-        t_arch *= noise
     t_arch = t_arch.reshape(n, Y, 12, C)
+    if noise is not None:
+        # El bootstrap mensual solo redistribuye la carga dentro de cada año (irregularidad de las
+        # escalas): el total anual se conserva, porque la variabilidad anual ya la recogen los drivers.
+        annual = t_arch.sum(axis=2, keepdims=True)
+        t_arch = t_arch * noise.reshape(n, Y, 12, C)
+        t_arch *= annual / t_arch.sum(axis=2, keepdims=True)
     t_in = t_arch[:, :, :, None, :] * split_s[:, None, None, :, :]          # [n, Y, 12, I, C]
 
     out_coef = np.array([reg.get(f"dem.out_coef.{c}") if f"dem.out_coef.{c}" in reg else np.nan for c in cats])
