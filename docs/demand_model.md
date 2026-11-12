@@ -117,16 +117,16 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 **Carga de entrada (t; P10 / P50 / P90):**
 | Escenario | 2029 | 2045 | 2061 |
 |---|---|---|---|
-| Orgánico | 89.900 / 99.900 / 110.400 | 104.200 / 130.300 / 162.700 | 90.000 / 119.300 / 160.300 |
-| Bajo | 86.500 / 96.300 / 106.500 | 94.200 / 117.200 / 145.800 | 79.300 / 104.800 / 139.900 |
-| Limitado | 86.100 / 95.800 / 106.000 | 92.400 / 115.000 / 143.000 | 77.400 / 102.300 / 136.600 |
-| Sensibilidad sin anclaje | 79.600 / 88.800 / 98.200 | 56.900 / 71.600 / 89.800 | 30.100 / 40.300 / 54.400 |
+| Orgánico | 91.700 / 104.100 / 119.200 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
+| Bajo | 88.400 / 100.300 / 114.600 | 115.200 / 147.000 / 186.800 | 121.100 / 164.800 / 219.400 |
+| Limitado | 88.000 / 99.800 / 114.000 | 112.900 / 144.100 / 183.200 | 118.200 / 160.700 / 214.300 |
+| Sensibilidad sin 2023 | 86.200 / 97.700 / 111.900 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
 
-El consumo por habitante llega a su máximo hacia 2041–2045 y luego cae, porque Oxford Economics desacelera el PIB hasta el 0,25 % en 2060 y por debajo del 1,21 % la intensidad baja.
+El consumo por habitante crece mientras el PIB supere el 0,53 % (hasta ~2056) y después baja ligeramente.
 
 Actualizar el PIB: `python -m gls.config.sources.oxford_economics data/raw/<descarga>.csv --write`.
 
-**Especificación vigente (Javi, 12/11/2026):** x = crecimiento del PIB (hoja ALG), y = crecimiento del consumo por habitante con población estática = residentes + turistas × 8 × 1,1 / 365, 2013–2025 sin 2018, 2023 y 2024: **y = 1,8184x − 0,0528, n = 10, R² = 0,9049**. Sin el 1,1 (hoja de ALG): 1,8971x − 0,0541, R² = 0,9148. Réplica con fórmulas: `outputs/hoja_alg_consumo_pib.xlsx` (celda D10 = factor de los turistas).
+**Especificación vigente (Javi, 12/11/2026, últimos 10 años):** x = crecimiento del PIB oficial (Oxford Economics/BCE), y = crecimiento del consumo por habitante (población estática con 1,1), 2016–2025 sin 2024: **y = 1,6163x − 0,0085, n = 9, R² = 0,62**. Sin 2023: 1,6277x − 0,0247, R² 0,77 (sensibilidad). Versiones anteriores (2013–2025, PIB de la hoja de ALG) descartadas.
 
 **Auditoría de la regresión:** `python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv` genera `outputs/regresion_consumo_pib.xlsx` con fórmulas nativas de Excel y gráficos con línea de tendencia:
 | Regresión | Y | X | Pendiente | Constante | R² |

@@ -111,9 +111,10 @@ def check_intensity_driver(sc: Scenario, reg: Registry) -> CheckResult:
         issues.append(f"senda dem.path.gdp_growth incompleta: faltan {len(miss)} años ({miss[0]}–{miss[-1]}); fuente: BCE/FMI")
     if issues:
         return CheckResult(name, Status.FAIL, "Escenario con intensidad ligada al PIB sin inputs completos", issues)
-    return CheckResult(name, Status.WARN, "Consumo por habitante ligado al PIB (regresión ALG con el 1,1, n = 10, R² 0,905)",
-                       ["Muestra 2013–2025 sin 2018, 2023 y 2024; R² sensible a 2020 (COVID)",
-                        f"Constante usada {reg.get('dem.int.gdp.intercept'):+.2%}; la de la regresión (−5,28 %) hunde el consumo por habitante a 2061"])
+    return CheckResult(name, Status.WARN, "Consumo por habitante ligado al PIB (regresión ALG 2016–2025 sin 2024; n = 9; R² 0,62)",
+                       ["R² muy dependiente de 2020 (0,18 sin la COVID); pendiente ± 0,48",
+                        f"Constante {reg.get('dem.int.gdp.intercept'):+.2%}: el consumo por habitante cae si el PIB crece menos del "
+                        f"{-reg.get('dem.int.gdp.intercept') / reg.get('dem.int.gdp.slope'):.2%}"])
 
 
 def check_layers(reg: Registry, has_history: bool) -> CheckResult:

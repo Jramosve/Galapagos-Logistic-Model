@@ -1,5 +1,6 @@
 # Escenario base — registro base sin overrides. Corre las cuatro alternativas.
 name: turistas_bajo
+description: "Turistas bajo: 0,80 × crecimiento del PIB desde 2026."
 
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 

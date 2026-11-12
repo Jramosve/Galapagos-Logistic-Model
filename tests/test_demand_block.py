@@ -333,3 +333,22 @@ def test_gdp_driver_without_path_fails(tmp_path):
     wb = make_wb(tmp_path, {"parametros": p})
     res = run_all(make_sc(tmp_path, n=2, demand_workbook=wb, intensity_driver="gdp"), execute_chain=False)
     assert next(r for r in res if r.check == "demanda.intensidad").failed
+
+
+def test_intensity_level_noise_is_transitory(tmp_path):
+    years = list(range(2025, 2062))
+
+    def sendas(df):
+        return pd.DataFrame({"year": years, "gdp_growth": [None] + [0.02] * (len(years) - 1)})
+
+    def meta(df):
+        return pd.DataFrame([{"driver": "gdp_growth", "unit": "1/year", **META}])
+    p = chain(set_param("dem.int.gdp.slope", base=1.0), set_param("dem.int.gdp.intercept", base=0.0, unit="1/year"),
+              set_param("dem.int.gdp.sigma_level", base=0.08))
+    wb = make_wb(tmp_path, {"parametros": p, "sendas": sendas, "sendas_meta": meta})
+    d = run_demand(make_sc(tmp_path, n=4000, demand_workbook=wb, intensity_driver="gdp"))
+    v = d.fields["t"].sel(direction="in", category="viveres").sum(axis=(2, 3))     # [sim, year]
+    r10, r36 = v[:, 10] / v[:, 0], v[:, 36] / v[:, 0]
+    assert r10.mean() == pytest.approx(1.02 ** 10, rel=0.01)
+    # transitorio: la dispersión no crece con el horizonte
+    assert (r36 / 1.02 ** 36).std() == pytest.approx((r10 / 1.02 ** 10).std(), rel=0.1)

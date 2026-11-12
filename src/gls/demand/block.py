@@ -208,8 +208,9 @@ def _bootstrap(reg: Registry, history: pd.DataFrame | None, cats: list[str], rng
 def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, notes: list[str]) -> np.ndarray:
     """Factor de intensidad del consumo por habitante equivalente [n, Y] (1 en el año base).
 
-    - gdp: g(y) = dem.int.gdp.intercept + b · PIB(y) + e(y), con b ~ dem.int.gdp.slope (muestreada
-      por simulación) y e ~ N(0, dem.int.gdp.sigma) independiente por año (si está definido);
+    - gdp: g(y) = dem.int.gdp.intercept + b · PIB(y), con b ~ dem.int.gdp.slope (muestreada por
+      simulación). Ruido opcional: dem.int.gdp.sigma (en el crecimiento, acumulativo) o
+      dem.int.gdp.sigma_level (en el nivel, transitorio: factor exp(u − σ²/2) por año);
       PIB = senda dem.path.gdp_growth.
     - fixed: tasa dem.growth.intensity (muestreada por simulación).
     """
@@ -218,10 +219,16 @@ def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, 
         gdp = np.array([reg.get(f"dem.path.gdp_growth.{y}") for y in years[1:]])
         b = sample(reg.param("dem.int.gdp.slope"), rng, n)[:, None]
         g = reg.get("dem.int.gdp.intercept") + b * gdp[None, :]
-        if "dem.int.gdp.sigma" in reg:
+        if "dem.int.gdp.sigma" in reg:                     # ruido en el crecimiento (se acumula)
             g = g + rng.normal(0.0, reg.get("dem.int.gdp.sigma"), size=g.shape)
+        f = np.concatenate([np.ones((n, 1)), np.cumprod(1 + g, axis=1)], axis=1)
+        if "dem.int.gdp.sigma_level" in reg:               # ruido de nivel transitorio (no se acumula)
+            sd = reg.get("dem.int.gdp.sigma_level")
+            u = rng.normal(0.0, sd, size=f.shape)
+            u[:, 0] = 0.0
+            f = f * np.exp(u - sd ** 2 / 2 * (np.arange(Y) > 0))
         notes.append("Intensidad del consumo ligada al PIB (regresión ALG; pendiente muestreada y ruido anual)")
-        return np.concatenate([np.ones((n, 1)), np.cumprod(1 + g, axis=1)], axis=1)
+        return f
     gi = sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg else np.zeros(n)
     return (1 + gi[:, None]) ** np.arange(Y)[None, :]
 

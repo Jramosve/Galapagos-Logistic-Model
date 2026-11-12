@@ -1,5 +1,6 @@
 # Escenario base — registro base sin overrides. Corre las cuatro alternativas.
 name: turistas_limitado
+description: "Turistas limitados por capacidad hotelera y regulatoria: 0,5 × crecimiento del PIB desde 2026."
 
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 

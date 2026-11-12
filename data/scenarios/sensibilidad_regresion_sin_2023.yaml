@@ -1,5 +1,6 @@
 # Escenario base — registro base sin overrides. Corre las cuatro alternativas.
-name: sensibilidad_regresion_sin_anclaje
+name: sensibilidad_regresion_sin_2023
+description: "Sensibilidad — regresión de los últimos 10 años sin 2023 ni 2024 (1,6277x − 0,0247; R² 0,77)."
 
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 
@@ -22,4 +23,5 @@ percentiles:             # validados contra gov.pct.* del registro
 demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
 
 overrides:
-  dem.int.gdp.intercept: -0.0528            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*
+  dem.int.gdp.intercept: -0.0247
+  dem.int.gdp.slope: 1.6277
