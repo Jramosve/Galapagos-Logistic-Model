@@ -118,13 +118,13 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 **Carga de entrada (t; P10 / P50 / P90), consumo por habitante constante:**
 | Escenario | 2029 | 2035 | 2045 | 2061 |
 |---|---|---|---|---|
-| Orgánico (`base`) | 91.800 / 94.100 / 96.100 | 96.000 / 102.100 / 107.700 | 100.800 / 114.000 / 127.300 | 114.100 / 129.100 / 144.100 |
-| Bajo | 88.400 / 90.600 / 92.500 | 89.800 / 95.400 / 100.600 | 90.900 / 102.600 / 114.100 | 100.300 / 113.200 / 125.900 |
-| Limitado | 88.000 / 90.100 / 92.100 | 88.800 / 94.300 / 99.400 | 89.100 / 100.600 / 111.700 | 97.900 / 110.500 / 122.800 |
+| Orgánico (`base`) | 92.900 / 94.100 / 95.300 | 98.600 / 102.000 / 105.100 | 106.500 / 114.000 / 121.200 | 114.100 / 129.100 / 144.100 |
+| Bajo | 89.400 / 90.600 / 91.700 | 92.200 / 95.400 / 98.200 | 96.000 / 102.600 / 108.900 | 100.300 / 113.200 / 125.900 |
+| Limitado | 88.900 / 90.100 / 91.200 | 91.100 / 94.200 / 97.000 | 94.100 / 100.600 / 106.700 | 97.900 / 110.500 / 122.800 |
 | Sensibilidad PIB (con 2023) | 91.700 / 104.100 / 119.200 | 108.700 / 129.500 / 156.100 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
 | Sensibilidad PIB (sin 2023) | 86.200 / 97.700 / 111.900 | 92.800 / 110.700 / 133.700 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
 
-Dispersión del Monte Carlo: nivel del consumo por habitante (σ 8,4 %) y de los turistas (σ 7,9 %), sorteados una vez por simulación (`dem.mc.noise_rho` = 1: trayectorias suaves) y abiertos progresivamente en 20 años (`dem.mc.noise_ramp_years`: cono desde el dato de 2025, σ completa en 2045); el bootstrap de escalas solo reparte la carga entre los meses de cada año.
+Dispersión del Monte Carlo: nivel del consumo por habitante (σ 8,4 %) y de los turistas (σ 7,9 %), sorteados una vez por simulación (`dem.mc.noise_rho` = 1: trayectorias suaves) y abiertos progresivamente hasta el final del horizonte (`dem.mc.noise_ramp_years` = 36: cono desde el dato de 2025, σ completa en 2061); el bootstrap de escalas solo reparte la carga entre los meses de cada año.
 
 ## Dónde están las simulaciones y cómo validarlas
 | Paso | Código |
