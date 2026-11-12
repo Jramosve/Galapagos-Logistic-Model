@@ -391,3 +391,14 @@ def test_export_simulations_matches_formula(tmp_path, monkeypatch):
     sc = make_sc(tmp_path, n=20, demand_workbook=wb, driver_mode="total")
     path, err = rep.export_simulations(str(tmp_path / "sc.yaml"))
     assert path.exists() and err < 1e-5
+
+
+def test_noise_ramp_opens_gradually(tmp_path):
+    p = chain(set_param("dem.int.sigma_level", base=0.084), set_param("dem.mc.noise_rho", base=1.0),
+              set_param("dem.mc.noise_ramp_years", base=20, unit="years"))
+    wb = make_wb(tmp_path, {"parametros": p})
+    f = np.asarray(run_demand(make_sc(tmp_path, n=4000, demand_workbook=wb)).draws["factor_consumo_por_habitante"])
+    sd = np.log(f).std(axis=0)
+    assert sd[0] == 0 and sd[5] == pytest.approx(0.084 * 5 / 20, rel=0.1)
+    assert sd[20] == pytest.approx(0.084, rel=0.1) and sd[30] == pytest.approx(0.084, rel=0.1)
+    assert f[:, 10].mean() == pytest.approx(1.0, abs=0.01)

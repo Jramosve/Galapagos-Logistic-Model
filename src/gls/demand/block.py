@@ -106,6 +106,8 @@ def level_noise(reg: Registry, rng, n: int, Y: int, sd: float) -> np.ndarray:
     Persistencia dem.mc.noise_rho (AR(1) estacionario desde el primer año proyectado):
     1 = un único nivel por simulación para todo el horizonte (trayectorias suaves);
     0 = independiente cada año. Sin el parámetro, 0.
+    Rampa dem.mc.noise_ramp_years (opcional): la desviación crece linealmente desde 0 en el año
+    base hasta su valor completo en ese número de años (abanico en forma de cono).
     """
     rho = float(reg.get("dem.mc.noise_rho")) if "dem.mc.noise_rho" in reg else 0.0
     u = np.zeros((n, Y))
@@ -115,7 +117,13 @@ def level_noise(reg: Registry, rng, n: int, Y: int, sd: float) -> np.ndarray:
         k = np.sqrt(max(0.0, 1 - rho ** 2))
         for t in range(2, Y):
             u[:, t] = rho * u[:, t - 1] + k * eps[:, t]
-    f = np.exp(u - sd ** 2 / 2)
+    if "dem.mc.noise_ramp_years" in reg:                    # la incertidumbre se abre con el plazo
+        T = float(reg.get("dem.mc.noise_ramp_years"))
+        w = np.minimum(1.0, np.arange(Y) / T)[None, :]
+        u = u * w
+        f = np.exp(u - (sd * w) ** 2 / 2)
+    else:
+        f = np.exp(u - sd ** 2 / 2)
     f[:, 0] = 1.0
     return f
 
