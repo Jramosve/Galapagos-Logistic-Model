@@ -21,7 +21,7 @@ from gls.config.paths import PROJECT_ROOT
 from gls.config.sources.oxford_economics import read_growth
 from gls.config.sources.sptmf_workbook import read as read_sptmf
 
-EXCLUDED = (2014, 2018, 2023, 2024)  # selección de ALG (Javi, 11/11/2026)
+EXCLUDED = (2018, 2023, 2024)  # selección de ALG (Javi, 12/11/2026)
 
 
 def sheet_gdp(path) -> dict[int, float]:
@@ -49,7 +49,7 @@ def build(df_path, oe_path, out: Path) -> Path:
     sp.title = "supuestos"
     sp.append(["Supuesto", "Valor", "Fuente"])
     sp.append(["Noches de estancia", 8, "ALG (Javi), 11/11/2026"])
-    sp.append(["Consumo relativo de los turistas", 1.1, "ALG (Javi), 11/11/2026"])
+    sp.append(["Factor de los turistas en la población estática", 1.0, "Hoja ALG 12/11/2026 (sin el 1,1)"])
     sp.append(["Años excluidos (selección ALG)", ", ".join(map(str, EXCLUDED)), "ALG (Javi), 11/11/2026"])
     for c in sp[1]:
         c.font = hdr
@@ -82,8 +82,8 @@ def build(df_path, oe_path, out: Path) -> Path:
     K, L, M = f"datos!K3:K{last}", f"datos!L3:L{last}", f"datos!M3:M{last}"
     G, I = f"datos!G3:G{last}", f"datos!I3:I{last}"
     rows = [
-        ("1. Tu gráfico", "PIB hoja", "Crec. consumo", K, L, "Ejes del gráfico de la hoja: explica el PIB con el consumo. Debe dar 0,431 / 0,0164 / 0,855"),
-        ("2. Para proyectar, PIB de la hoja", "Crec. consumo", "PIB hoja", L, K, "Misma muestra con los ejes cambiados: es la que sirve para proyectar el consumo"),
+        ("1. Tu gráfico", "PIB hoja", "Crec. consumo", K, L, "Contraste con ejes invertidos (versión anterior de la hoja)"),
+        ("2. Especificación ALG (x = PIB hoja, y = consumo)", "Crec. consumo", "PIB hoja", L, K, "Con la hoja actualizada (2016 = 2,13 %, 2021 = 9,8 %) da 1,8971 / −0,0541 / R² 0,9148; con el PIB del archivo en data/raw puede diferir"),
         ("3. Para proyectar, PIB oficial (modelo)", "Crec. consumo", "PIB Oxford/BCE", L, M, "Igual que la 2 con el PIB oficial (difiere en 2013, 2017 y 2021)"),
         ("4. Todos los años, PIB oficial", "Crec. consumo", "PIB Oxford/BCE", G, I, "Sin excluir años (contraste)"),
     ]

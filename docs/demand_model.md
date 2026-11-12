@@ -75,8 +75,7 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 ## Regresión intensidad–PIB (sensibilidad)
 **Especificación (ALG, 11/11/2026).** Crecimiento anual del consumo por habitante equivalente (carga SPTMF / población estática con 8 noches × 1,1) frente al crecimiento real del PIB de Ecuador, 2013–2025.
 
-**Años excluidos y motivo (Javi):**
-- 2014: shock petrolero nacional, con impacto insular indirecto no demostrado.
+**Años excluidos y motivo (Javi; 2014 reincorporado el 12/11/2026):**
 - 2018: expansión del turismo y del gasto turístico en Galápagos.
 - 2023: +23 % de visitantes respecto a 2022.
 - 2024: −15 % de visitantes respecto a 2023 y contracción del PIB del 2 %.
@@ -106,7 +105,7 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 | Residentes (input 1) | Senda INEC/ALG | `sendas.residents` |
 | Turistas (input 2) | Escenario orgánico / bajo / limitado | `dem.vis.*`, hoja `regimenes` |
 | Población estática | Residentes + turistas × 8 / 365 × 1,1 | `dem.visitors.stay_nights`, `dem.int.rel.*` |
-| Consumo por habitante | g = −2,06 % + b · PIB + e; b ~ N(1,697; 0,214); e ~ N(0; 3,4 %) | `dem.int.gdp.*`, `sendas.gdp_growth` |
+| Consumo por habitante | g = −2,44 % + b · PIB + e; b ~ N(1,897; 0,205); e ~ N(0; 3,1 %) | `dem.int.gdp.*`, `sendas.gdp_growth` |
 
 **Escenarios de turistas** (no se sortean; Monte Carlo dentro de cada uno, con ruido de nivel del 7,9 %):
 | Escenario | 2026–2029 | Desde 2030 | Turistas 2061 (P50) |
@@ -118,14 +117,16 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 **Carga de entrada (t; P10 / P50 / P90):**
 | Escenario | 2029 | 2045 | 2061 |
 |---|---|---|---|
-| Orgánico | 89.000 / 99.800 / 111.000 | 103.200 / 131.300 / 166.300 | 91.600 / 123.600 / 169.100 |
-| Bajo | 85.800 / 96.100 / 106.900 | 93.200 / 118.200 / 149.400 | 80.500 / 108.800 / 148.300 |
-| Limitado | 85.400 / 95.600 / 106.300 | 91.500 / 115.900 / 146.500 | 78.700 / 106.200 / 144.900 |
-| Sensibilidad sin anclaje | 79.100 / 89.000 / 99.200 | 57.200 / 73.300 / 93.400 | 31.500 / 43.000 / 59.200 |
+| Orgánico | 90.000 / 100.100 / 110.500 | 104.400 / 130.300 / 162.500 | 89.000 / 117.800 / 157.800 |
+| Bajo | 86.800 / 96.500 / 106.600 | 94.400 / 117.300 / 145.700 | 78.400 / 103.400 / 137.700 |
+| Limitado | 86.300 / 96.000 / 106.100 | 92.600 / 115.000 / 142.800 | 76.500 / 100.900 / 134.400 |
+| Sensibilidad sin anclaje | 79.800 / 88.900 / 98.300 | 57.000 / 71.600 / 89.700 | 29.800 / 39.700 / 53.500 |
 
 El consumo por habitante llega a su máximo hacia 2041–2045 y luego cae, porque Oxford Economics desacelera el PIB hasta el 0,25 % en 2060 y por debajo del 1,21 % la intensidad baja.
 
 Actualizar el PIB: `python -m gls.config.sources.oxford_economics data/raw/<descarga>.csv --write`.
+
+**Especificación vigente (Javi, 12/11/2026):** x = crecimiento del PIB (hoja ALG), y = crecimiento del consumo por habitante (población estática sin el 1,1), 2013–2025 sin 2018, 2023 y 2024: y = 1,8971x − 0,0541, n = 10, R² = 0,9148 (reproducida exactamente). Con el PIB oficial Oxford/BCE: 1,7369x − 0,0550, R² = 0,880.
 
 **Auditoría de la regresión:** `python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv` genera `outputs/regresion_consumo_pib.xlsx` con fórmulas nativas de Excel y gráficos con línea de tendencia:
 | Regresión | Y | X | Pendiente | Constante | R² |

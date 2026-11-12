@@ -22,4 +22,4 @@ percentiles:             # validados contra gov.pct.* del registro
 demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
 
 overrides:
-  dem.int.gdp.intercept: -0.0495            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*
+  dem.int.gdp.intercept: -0.0541            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*
