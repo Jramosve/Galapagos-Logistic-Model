@@ -124,7 +124,18 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 | Sensibilidad PIB (con 2023) | 91.700 / 104.100 / 119.200 | 108.700 / 129.500 / 156.100 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
 | Sensibilidad PIB (sin 2023) | 86.200 / 97.700 / 111.900 | 92.800 / 110.700 / 133.700 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
 
-Dispersión del Monte Carlo: ruido transitorio del consumo por habitante (σ 8,4 %), volatilidad de los turistas y escalas mensuales.
+Dispersión del Monte Carlo: nivel del consumo por habitante (σ 8,4 %) y de los turistas (σ 7,9 %), sorteados una vez por simulación (`dem.mc.noise_rho` = 1: trayectorias suaves); el bootstrap de escalas solo reparte la carga entre los meses de cada año.
+
+## Dónde están las simulaciones y cómo validarlas
+| Paso | Código |
+|---|---|
+| Lectura del escenario y del registro | `src/gls/config/scenario.py`, `src/gls/config/demand_workbook.py` |
+| Orquestación (llama a B1 con el escenario) | `src/gls/orchestrator.py` → `run_demand` |
+| Motor de B1 (todas las simulaciones a la vez, vectorizado con numpy) | `src/gls/demand/block.py` → `run` |
+| Sorteos | `stats.py` → `sample` (distribuciones del registro); `block.py` → `level_noise` (nivel del consumo y de los turistas), `visitor_growth` (escenarios de turistas), `intensity_growth` (consumo por habitante), `_bootstrap` (escalas mensuales), `_events`, `_regime` |
+| Percentiles (B7) | `src/gls/evaluation/demand_report.py` → `fans` |
+| Auditoría | `python -m gls.reports --simulaciones base` → `outputs/simulaciones_base.xlsx`: residentes, turistas y factor de consumo de cada simulación, total del modelo y hoja `verificacion` que recalcula el total con fórmulas de Excel (máx. diferencia en `parametros!B12`) |
+| Tests | `tests/test_demand_block.py` (cada capa del Monte Carlo) |
 
 
 

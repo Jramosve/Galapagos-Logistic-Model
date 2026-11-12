@@ -364,3 +364,30 @@ def test_constant_intensity_with_level_noise(tmp_path):
     assert r10.mean() == pytest.approx(1.0, abs=0.01)              # P50 / media sin cambio
     assert r10.std() == pytest.approx(0.084, rel=0.1)
     assert r36.std() == pytest.approx(r10.std(), rel=0.1)          # no se acumula
+
+
+@pytest.mark.parametrize("rho", [1.0, 0.0])
+def test_noise_persistence(tmp_path, rho):
+    p = chain(set_param("dem.growth.residents", base=0.01), set_param("dem.int.sigma_level", base=0.084),
+              set_param("dem.mc.noise_rho", base=rho))
+    wb = make_wb(tmp_path, {"parametros": p})
+    d = run_demand(make_sc(tmp_path, n=500, demand_workbook=wb))
+    f = np.asarray(d.draws["factor_consumo_por_habitante"])
+    tot = annual_inbound_by_island(d).sum(axis=2)
+    assert f[:, 0] == pytest.approx(1.0) and tot[:, 0] == pytest.approx(tot[0, 0])
+    assert f[:, 1:].mean() == pytest.approx(1.0, abs=0.01)
+    if rho == 1.0:   # un único nivel por simulación: trayectorias suaves y crecientes
+        assert np.allclose(f[:, 1:], f[:, [1]])
+        assert (np.diff(tot[:, 1:], axis=1) > 0).all()
+    else:
+        assert np.corrcoef(f[:, 5], f[:, 6])[0, 1] == pytest.approx(0.0, abs=0.15)
+
+
+def test_export_simulations_matches_formula(tmp_path, monkeypatch):
+    import gls.reports as rep
+    monkeypatch.setattr(rep, "OUTPUTS", tmp_path)
+    p = chain(set_param("dem.int.sigma_level", base=0.084), set_param("dem.mc.noise_rho", base=1.0))
+    wb = make_wb(tmp_path, {"parametros": p})
+    sc = make_sc(tmp_path, n=20, demand_workbook=wb, driver_mode="total")
+    path, err = rep.export_simulations(str(tmp_path / "sc.yaml"))
+    assert path.exists() and err < 1e-5

@@ -100,6 +100,26 @@ def path_index(reg: Registry, driver: str, years: list[int]) -> np.ndarray | Non
     return v / v[0]
 
 
+def level_noise(reg: Registry, rng, n: int, Y: int, sd: float) -> np.ndarray:
+    """Factor multiplicativo de ruido de nivel [n, Y], 1 en el año base y media 1 (exp(u − σ²/2)).
+
+    Persistencia dem.mc.noise_rho (AR(1) estacionario desde el primer año proyectado):
+    1 = un único nivel por simulación para todo el horizonte (trayectorias suaves);
+    0 = independiente cada año. Sin el parámetro, 0.
+    """
+    rho = float(reg.get("dem.mc.noise_rho")) if "dem.mc.noise_rho" in reg else 0.0
+    u = np.zeros((n, Y))
+    if Y > 1:
+        u[:, 1] = rng.normal(0.0, sd, n)
+        eps = rng.normal(0.0, sd, size=(n, Y))
+        k = np.sqrt(max(0.0, 1 - rho ** 2))
+        for t in range(2, Y):
+            u[:, t] = rho * u[:, t - 1] + k * eps[:, t]
+    f = np.exp(u - sd ** 2 / 2)
+    f[:, 0] = 1.0
+    return f
+
+
 def visitor_growth(reg: Registry, rng, n: int, years: list[int], scenario: str, notes: list[str]) -> np.ndarray:
     """Factor de visitantes [n, Y] (1 en el año base), antes del techo del régimen (input 2).
 
@@ -107,7 +127,7 @@ def visitor_growth(reg: Registry, rng, n: int, years: list[int], scenario: str, 
     - hasta dem.vis.target_until: g = target_elast × dem.vis.target_growth (objetivo nacional),
       si el escenario define target_elast; si no, la regla del PIB desde el primer año;
     - después: g = gdp_elast × crecimiento del PIB (senda dem.path.gdp_growth).
-    Ruido de nivel (MC): factor exp(u − σ²/2), u ~ N(0, dem.vis.noise_sd), independiente por año.
+    Ruido de nivel (MC): level_noise con σ = dem.vis.noise_sd y persistencia dem.mc.noise_rho.
     Sin dem.vis.<escenario>.*: tasa constante dem.growth.visitors (compatibilidad).
     """
     Y, tt = len(years), np.arange(len(years))
@@ -127,10 +147,7 @@ def visitor_growth(reg: Registry, rng, n: int, years: list[int], scenario: str, 
         g = np.where(early, et * reg.get("dem.vis.target_growth"), g)
     f = np.concatenate([np.ones((n, 1)), np.cumprod(1 + g, axis=1)], axis=1)
     if "dem.vis.noise_sd" in reg:
-        sd = reg.get("dem.vis.noise_sd")
-        u = rng.normal(0.0, sd, size=(n, Y))
-        u[:, 0] = 0.0
-        f = f * np.exp(u - sd ** 2 / 2 * (tt > 0))
+        f = f * level_noise(reg, rng, n, Y, reg.get("dem.vis.noise_sd"))
     notes.append(f"Turistas: escenario '{scenario}'" + (" con ruido anual" if "dem.vis.noise_sd" in reg else ""))
     return f
 
@@ -223,21 +240,17 @@ def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, 
         if "dem.int.gdp.sigma" in reg:                     # ruido en el crecimiento (se acumula)
             g = g + rng.normal(0.0, reg.get("dem.int.gdp.sigma"), size=g.shape)
         f = np.concatenate([np.ones((n, 1)), np.cumprod(1 + g, axis=1)], axis=1)
-        if "dem.int.gdp.sigma_level" in reg:               # ruido de nivel transitorio (no se acumula)
-            sd = reg.get("dem.int.gdp.sigma_level")
-            u = rng.normal(0.0, sd, size=f.shape)
-            u[:, 0] = 0.0
-            f = f * np.exp(u - sd ** 2 / 2 * (np.arange(Y) > 0))
+        if "dem.int.gdp.sigma_level" in reg:               # ruido de nivel (no se acumula)
+            f = f * level_noise(reg, rng, n, Y, reg.get("dem.int.gdp.sigma_level"))
         notes.append("Intensidad del consumo ligada al PIB (regresión ALG; pendiente muestreada y ruido anual)")
         return f
     gi = sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg else np.zeros(n)
     f = (1 + gi[:, None]) ** np.arange(Y)[None, :]
-    if "dem.int.sigma_level" in reg:                       # ruido de nivel transitorio (no se acumula)
+    if "dem.int.sigma_level" in reg:                       # ruido de nivel (no se acumula)
         sd = reg.get("dem.int.sigma_level")
-        u = rng.normal(0.0, sd, size=f.shape)
-        u[:, 0] = 0.0
-        f = f * np.exp(u - sd ** 2 / 2 * (np.arange(Y) > 0))
-        notes.append(f"Consumo por habitante con ruido de nivel transitorio (σ {sd:.1%})")
+        f = f * level_noise(reg, rng, n, Y, sd)
+        rho = reg.get("dem.mc.noise_rho") if "dem.mc.noise_rho" in reg else 0.0
+        notes.append(f"Consumo por habitante con ruido de nivel (σ {sd:.1%}, persistencia {rho:g})")
     return f
 
 
@@ -365,5 +378,8 @@ def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = No
     yc = {"sim": coords["sim"], "year": years}
     res_cube = new_cube(("sim", "year"), yc, "persons", values=(R0 * G["residents"]).astype(np.float32))
     vis_cube = new_cube(("sim", "year"), yc, "visitors/year", values=(V0 * v_fac).astype(np.float32))
+    draws = {"factor_consumo_por_habitante": G["intensity"], "factor_construccion": G["construction"],
+             "factor_agro": G["agro"], "base_t": T0, "r_comp": r_comp, "v_comp": v_comp, "E0": E0,
+             "R0": R0, "V0": V0}
     return DemandCube(fields={"t": t_cube, "m3": m3_cube, "pop_eq": pop, "residents": res_cube, "visitors": vis_cube},
-                      stub=False, notes=notes, regimes=picked)
+                      stub=False, notes=notes, regimes=picked, draws=draws)

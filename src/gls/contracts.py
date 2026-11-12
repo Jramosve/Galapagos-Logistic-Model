@@ -109,6 +109,7 @@ class DemandCube(CubeBundle):
     }
     notes: list[str] = field(default_factory=list)
     regimes: list[str] = field(default_factory=list)  # régimen de política de cada simulación
+    draws: dict = field(default_factory=dict)          # sorteos por simulación (trazabilidad y auditoría)
 
 
 # --------------------------------------------------------------------------- B2

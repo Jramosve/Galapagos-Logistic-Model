@@ -24,6 +24,10 @@ OUTPUTS = PROJECT_ROOT / "outputs"
 
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "--simulaciones":
+        path, err = export_simulations(argv[1] if len(argv) > 1 else "base")
+        print(f"Simulaciones: {path} (máx. diferencia modelo vs fórmula: {err:.2e})")
+        return 0
     if argv and argv[0] == "--comparar":
         path, _ = compare(argv[1:] or ["base"])
         print(f"Resultados: {path}")
@@ -122,6 +126,88 @@ def compare(names: list[str], path=None):
     path = path or OUTPUTS / "forecast_demanda_escenarios.xlsx"
     wb.save(path)
     return path, res
+
+
+
+def export_simulations(name: str, path=None):
+    """Exporta cada simulación de un escenario con una hoja que recalcula el total anual con fórmulas.
+
+    Total(s, y) = T0 · (r_comp · R(y)/R0 + v_comp · V(s, y)/V0) / E0 · f(s, y)
+    con R = residentes, V = turistas de la simulación s y f = factor del consumo por habitante.
+    Válido en modo total sin Dirichlet ni eventos (el reparto por mes, isla y categoría no cambia el total anual).
+    """
+    import numpy as np
+    import openpyxl
+    from openpyxl.styles import Font
+
+    from gls.orchestrator import annual_inbound_by_island
+
+    sc = load_scenario(name)
+    d = run_demand(sc)
+    dr = d.draws
+    years = d.fields["t"].coords["year"]
+    n = sc.simulation.n_sims
+    tot = annual_inbound_by_island(d).sum(axis=2)                     # [sim, year]
+    V = np.asarray(d.fields["visitors"].values, float)
+    R = np.asarray(d.fields["residents"].values, float)[0]
+    f = np.asarray(dr["factor_consumo_por_habitante"], float)
+    wb = openpyxl.Workbook()
+    bold = Font(bold=True)
+    ws = wb.active
+    ws.title = "parametros"
+    rows = [("T0 (t, año base)", dr["base_t"]), ("R0 (residentes base)", dr["R0"]), ("V0 (turistas base)", dr["V0"]),
+            ("r_comp = R0 × 1", dr["r_comp"]), ("v_comp = V0 × 8 / 365 × 1,1", dr["v_comp"]), ("E0 = r_comp + v_comp", dr["E0"])]
+    for i, (k, v) in enumerate(rows, start=1):
+        ws.cell(i, 1, k).font = bold
+        ws.cell(i, 2, float(v))
+    ws.cell(8, 1, "Escenario").font = bold
+    ws.cell(8, 2, sc.name)
+    ws.cell(9, 1, "Simulaciones").font = bold
+    ws.cell(9, 2, n)
+    ws.cell(10, 1, "Semilla").font = bold
+    ws.cell(10, 2, sc.simulation.seed)
+    ws.cell(12, 1, "Máx. diferencia relativa modelo vs fórmula").font = bold
+    ws.column_dimensions["A"].width = 44
+
+    def grid(title, arr, fmt):
+        g = wb.create_sheet(title)
+        g.append(["sim"] + years)
+        for s in range(n):
+            g.append([s] + [round(float(x), 6) for x in arr[s]])
+        for row in g.iter_rows(min_row=2, min_col=2):
+            for c in row:
+                c.number_format = fmt
+        return g
+
+    gr = wb.create_sheet("residentes")
+    gr.append(["año"] + years)
+    gr.append(["residentes"] + [float(x) for x in R])
+    grid("turistas", V, "#,##0")
+    grid("factor_consumo", f, "0.0000")
+    grid("modelo_t", tot, "#,##0")
+    gv = wb.create_sheet("verificacion")
+    gv.append(["sim"] + years)
+    L = openpyxl.utils.get_column_letter
+    for s in range(n):
+        r = s + 2
+        row = [s]
+        for j in range(len(years)):
+            c = L(j + 2)
+            row.append(f"=parametros!$B$1*(parametros!$B$4*residentes!{c}$2/parametros!$B$2"
+                       f"+parametros!$B$5*turistas!{c}{r}/parametros!$B$3)/parametros!$B$6*factor_consumo!{c}{r}")
+        gv.append(row)
+    gd = wb.create_sheet("diferencia")
+    gd.append(["sim"] + years)
+    for s in range(n):
+        r = s + 2
+        gd.append([s] + [f"=verificacion!{L(j + 2)}{r}/modelo_t!{L(j + 2)}{r}-1" for j in range(len(years))])
+    last = L(len(years) + 1)
+    ws.cell(12, 2, f"=MAX(MAX(diferencia!B2:{last}{n + 1}),-MIN(diferencia!B2:{last}{n + 1}))").number_format = "0.000000%"
+    OUTPUTS.mkdir(exist_ok=True)
+    path = path or OUTPUTS / f"simulaciones_{sc.name}.xlsx"
+    wb.save(path)
+    check = tot / (dr["base_t"] * (dr["r_comp"] * R[None, :] / dr["R0"] + dr["v_comp"] * V / dr["V0"]) / dr["E0"] * f)
+    return path, float(np.max(np.abs(check - 1)))
 
 
 if __name__ == "__main__":
