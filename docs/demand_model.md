@@ -117,13 +117,13 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 **Carga de entrada (t; P10 / P50 / P90), consumo por habitante constante:**
 | Escenario | 2029 | 2035 | 2045 | 2061 |
 |---|---|---|---|---|
-| Orgánico (`base`) | 87.800 / 93.900 / 100.400 | 95.500 / 101.900 / 108.900 | 105.900 / 113.600 / 121.700 | 120.300 / 128.900 / 138.200 |
-| Bajo | 84.600 / 90.500 / 96.500 | 89.300 / 95.300 / 101.600 | 95.600 / 102.300 / 109.400 | 106.000 / 113.200 / 120.900 |
-| Limitado | 84.200 / 90.000 / 96.000 | 88.300 / 94.200 / 100.300 | 93.800 / 100.300 / 107.300 | 103.500 / 110.400 / 117.800 |
+| Orgánico (`base`) | 82.900 / 93.900 / 106.800 | 89.900 / 101.600 / 115.100 | 100.700 / 114.100 / 129.000 | 112.900 / 128.600 / 146.400 |
+| Bajo | 79.800 / 90.400 / 102.700 | 84.100 / 95.100 / 107.700 | 90.800 / 102.700 / 115.800 | 99.400 / 112.800 / 127.900 |
+| Limitado | 79.500 / 89.900 / 102.200 | 83.100 / 93.900 / 106.400 | 89.100 / 100.700 / 113.400 | 96.900 / 110.100 / 124.800 |
 | Sensibilidad PIB (con 2023) | 91.700 / 104.100 / 119.200 | 108.700 / 129.500 / 156.100 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
 | Sensibilidad PIB (sin 2023) | 86.200 / 97.700 / 111.900 | 92.800 / 110.700 / 133.700 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
 
-Con el consumo por habitante constante, la dispersión del Monte Carlo solo viene de la volatilidad de los turistas y de las escalas mensuales.
+Dispersión del Monte Carlo: ruido transitorio del consumo por habitante (σ 8,4 %), volatilidad de los turistas y escalas mensuales.
 
 
 

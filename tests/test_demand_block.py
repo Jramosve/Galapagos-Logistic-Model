@@ -352,3 +352,15 @@ def test_intensity_level_noise_is_transitory(tmp_path):
     assert r10.mean() == pytest.approx(1.02 ** 10, rel=0.01)
     # transitorio: la dispersión no crece con el horizonte
     assert (r36 / 1.02 ** 36).std() == pytest.approx((r10 / 1.02 ** 10).std(), rel=0.1)
+
+
+def test_constant_intensity_with_level_noise(tmp_path):
+    wb = make_wb(tmp_path, {"parametros": chain(set_param("dem.growth.intensity", base=0.0, unit="1/year"),
+                                                set_param("dem.int.sigma_level", base=0.084))})
+    d = run_demand(make_sc(tmp_path, n=4000, demand_workbook=wb))
+    v = d.fields["t"].sel(direction="in", category="viveres").sum(axis=(2, 3))
+    r10, r36 = v[:, 10] / v[:, 0], v[:, 36] / v[:, 0]
+    assert v[:, 0] == pytest.approx(v[0, 0])                       # año base sin ruido
+    assert r10.mean() == pytest.approx(1.0, abs=0.01)              # P50 / media sin cambio
+    assert r10.std() == pytest.approx(0.084, rel=0.1)
+    assert r36.std() == pytest.approx(r10.std(), rel=0.1)          # no se acumula

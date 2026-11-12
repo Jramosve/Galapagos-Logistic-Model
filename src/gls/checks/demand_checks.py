@@ -102,7 +102,9 @@ def check_intensity_driver(sc: Scenario, reg: Registry) -> CheckResult:
     name = "demanda.intensidad"
     if sc.intensity_driver == "fixed":
         g = reg.get("dem.growth.intensity") if "dem.growth.intensity" in reg else None
-        return from_issues(name, [], ok_message=f"Tendencia fija de intensidad: {g:.1%}/año" if g is not None else "Sin tendencia de intensidad")
+        sd = f"; ruido de nivel σ {reg.get('dem.int.sigma_level'):.1%}" if "dem.int.sigma_level" in reg else ""
+        return from_issues(name, [], ok_message=(f"Consumo por habitante con tendencia fija de {g:.1%}/año{sd}" if g is not None
+                                                 else "Sin tendencia de intensidad"))
     issues = [f"falta {k}" for k in ("dem.int.gdp.slope", "dem.int.gdp.intercept") if k not in reg]
     base = int(reg.get("dem.base_year"))
     end = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)

@@ -212,7 +212,8 @@ def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, 
       simulación). Ruido opcional: dem.int.gdp.sigma (en el crecimiento, acumulativo) o
       dem.int.gdp.sigma_level (en el nivel, transitorio: factor exp(u − σ²/2) por año);
       PIB = senda dem.path.gdp_growth.
-    - fixed: tasa dem.growth.intensity (muestreada por simulación).
+    - fixed: tasa dem.growth.intensity (muestreada por simulación) y, si está definido,
+      ruido de nivel transitorio dem.int.sigma_level (no se acumula: el P50 no cambia).
     """
     Y = len(years)
     if driver == "gdp":
@@ -230,7 +231,14 @@ def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, 
         notes.append("Intensidad del consumo ligada al PIB (regresión ALG; pendiente muestreada y ruido anual)")
         return f
     gi = sample(reg.param("dem.growth.intensity"), rng, n) if "dem.growth.intensity" in reg else np.zeros(n)
-    return (1 + gi[:, None]) ** np.arange(Y)[None, :]
+    f = (1 + gi[:, None]) ** np.arange(Y)[None, :]
+    if "dem.int.sigma_level" in reg:                       # ruido de nivel transitorio (no se acumula)
+        sd = reg.get("dem.int.sigma_level")
+        u = rng.normal(0.0, sd, size=f.shape)
+        u[:, 0] = 0.0
+        f = f * np.exp(u - sd ** 2 / 2 * (np.arange(Y) > 0))
+        notes.append(f"Consumo por habitante con ruido de nivel transitorio (σ {sd:.1%})")
+    return f
 
 
 def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = None,
