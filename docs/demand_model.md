@@ -118,13 +118,13 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 **Carga de entrada (t; P10 / P50 / P90), consumo por habitante constante:**
 | Escenario | 2029 | 2035 | 2045 | 2061 |
 |---|---|---|---|---|
-| Orgánico (`base`) | 82.900 / 93.900 / 106.800 | 89.900 / 101.600 / 115.100 | 100.700 / 114.100 / 129.000 | 112.900 / 128.600 / 146.400 |
-| Bajo | 79.800 / 90.400 / 102.700 | 84.100 / 95.100 / 107.700 | 90.800 / 102.700 / 115.800 | 99.400 / 112.800 / 127.900 |
-| Limitado | 79.500 / 89.900 / 102.200 | 83.100 / 93.900 / 106.400 | 89.100 / 100.700 / 113.400 | 96.900 / 110.100 / 124.800 |
+| Orgánico (`base`) | 91.800 / 94.100 / 96.100 | 96.000 / 102.100 / 107.700 | 100.800 / 114.000 / 127.300 | 114.100 / 129.100 / 144.100 |
+| Bajo | 88.400 / 90.600 / 92.500 | 89.800 / 95.400 / 100.600 | 90.900 / 102.600 / 114.100 | 100.300 / 113.200 / 125.900 |
+| Limitado | 88.000 / 90.100 / 92.100 | 88.800 / 94.300 / 99.400 | 89.100 / 100.600 / 111.700 | 97.900 / 110.500 / 122.800 |
 | Sensibilidad PIB (con 2023) | 91.700 / 104.100 / 119.200 | 108.700 / 129.500 / 156.100 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
 | Sensibilidad PIB (sin 2023) | 86.200 / 97.700 / 111.900 | 92.800 / 110.700 / 133.700 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
 
-Dispersión del Monte Carlo: nivel del consumo por habitante (σ 8,4 %) y de los turistas (σ 7,9 %), sorteados una vez por simulación (`dem.mc.noise_rho` = 1: trayectorias suaves); el bootstrap de escalas solo reparte la carga entre los meses de cada año.
+Dispersión del Monte Carlo: nivel del consumo por habitante (σ 8,4 %) y de los turistas (σ 7,9 %), sorteados una vez por simulación (`dem.mc.noise_rho` = 1: trayectorias suaves) y abiertos progresivamente en 20 años (`dem.mc.noise_ramp_years`: cono desde el dato de 2025, σ completa en 2045); el bootstrap de escalas solo reparte la carga entre los meses de cada año.
 
 ## Dónde están las simulaciones y cómo validarlas
 | Paso | Código |
