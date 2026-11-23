@@ -30,7 +30,11 @@ ISLAND_LABEL = {"santa_cruz": "Santa Cruz", "san_cristobal": "San Cristóbal", "
 SCENARIO_LABEL = {"base": "Turistas orgánico (base)", "turistas_bajo": "Turistas bajo", "turistas_limitado": "Turistas limitado",
                   "sensibilidad_regresion_pib": "Sensibilidad: regresión con el PIB",
                   "sensibilidad_regresion_sin_2023": "Sensibilidad: regresión sin 2023"}
-STATUS_COLOR = {"viable": GREEN, "condicionado_inversion": AMBER, "requiere_estudio": LIGHT, "inviable": RED}
+DECISION_LABEL = {"guayaquil": "Terminal en Guayaquil", "buque_principal": "Buque principal", "itinerario": "Itinerario rutas 1/2",
+                  "op_sc": "Operación en San Cristóbal", "op_sz": "Operación en Santa Cruz", "infra_sc": "Obras en San Cristóbal",
+                  "infra_sz": "Obras en Santa Cruz", "hub": "Hub", "ruta3": "Ruta 3 (Isabela y Floreana)",
+                  "flota_transbordo": "Flota de transbordo"}
+STATUS_COLOR = {"viable": GREEN, "condicionado_inversion": AMBER, "requiere_estudio": BLUE, "inviable": RED}
 STATUS_LABEL = {"viable": "Viable", "condicionado_inversion": "Condicionado a inversión",
                 "requiere_estudio": "Requiere estudio", "inviable": "Inviable"}
 # Posición esquemática para el mapa (no geográfica; Guayaquil a la derecha y a escala comprimida).
@@ -40,6 +44,7 @@ NODE_XY = {
     "itabaca_fondeo": (4.0, 4.4), "itabaca_muelle": (3.0, 4.4), "puerto_ayora": (3.0, 3.2),
     "baltra_hub": (3.6, 5.6), "isabela_fondeo": (1.0, 2.0), "puerto_villamil": (0.0, 2.0),
     "floreana_fondeo": (2.6, 0.4), "puerto_velasco_ibarra": (1.6, 0.4),
+    "storeocean": (10.0, 2.7), "baltra_canal": (3.0, 5.4),
 }
 NODE_SHORT = {
     "puertogal": "PuertoGal", "caraguay": "Caraguay", "gye_terminal_nueva": "Terminal nueva GYE",
@@ -47,6 +52,7 @@ NODE_SHORT = {
     "itabaca_fondeo": "Fondeo Itabaca", "itabaca_muelle": "Muelle Itabaca", "puerto_ayora": "Puerto Ayora",
     "baltra_hub": "Hub Baltra", "isabela_fondeo": "Fondeo Isabela", "puerto_villamil": "Pto. Villamil",
     "floreana_fondeo": "Fondeo Floreana", "puerto_velasco_ibarra": "Pto. Velasco Ibarra",
+    "storeocean": "StoreOcean", "baltra_canal": "Muelle canal Baltra (M6)",
 }
 
 
@@ -54,7 +60,7 @@ NODE_TEXTPOS = {"sc_fondeo": "bottom right", "sc_muelle": "bottom left", "sc_des
                 "itabaca_fondeo": "top right", "itabaca_muelle": "top left", "puerto_ayora": "bottom center",
                 "isabela_fondeo": "bottom right", "puerto_villamil": "top center", "floreana_fondeo": "bottom right",
                 "puerto_velasco_ibarra": "bottom left", "baltra_hub": "top center", "puertogal": "top center",
-                "caraguay": "middle right", "gye_terminal_nueva": "bottom center"}
+                "caraguay": "middle right", "gye_terminal_nueva": "bottom center", "baltra_canal": "top left"}
 
 
 def table(df: pd.DataFrame, decimals: dict[str, int]) -> pd.DataFrame:
@@ -170,54 +176,82 @@ def checks(scenario: str) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ estilo
+FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif'
 CSS = f"""
 <style>
-  .block-container {{padding-top: 3.2rem; max-width: 1400px;}}
-  h1, h2, h3 {{color: {NAVY}; font-weight: 700;}}
-  h1 {{font-size: 2.0rem;}}
-  [data-testid="stSidebar"] {{background: {PALE}; border-right: 1px solid #D6E6F5;}}
-  [data-testid="stMetric"] {{background: #FFFFFF; border: 1px solid #D6E6F5; border-left: 5px solid {BLUE};
-                             border-radius: 10px; padding: 10px 14px;}}
-  [data-testid="stMetricValue"] {{color: {NAVY};}}
-  .gls-header {{display:flex; align-items:center; justify-content:space-between; padding: 6px 0 12px 0;
-               border-bottom: 3px solid {BLUE}; margin-bottom: 14px;}}
-  .gls-logos {{display:flex; align-items:center; gap: 22px;}}
-  .gls-logos img {{height: 52px;}}
-  .gls-badge {{font-weight:800; font-size: 1.35rem; color:{NAVY}; letter-spacing: .5px;}}
-  .gls-sub {{color:{GREY}; font-size:.85rem; text-align:right;}}
-  .gls-card {{background:#FFFFFF; border:1px solid #D6E6F5; border-radius:10px; padding:12px 16px; margin-bottom:10px;}}
-  .gls-card b {{color:{NAVY};}}
-  .stTabs [data-baseweb="tab"] {{font-weight:600; color:{NAVY};}}
+  html, body, [class*="css"], .stMarkdown, .stDataFrame {{font-family: {FONT};}}
+  .block-container {{padding-top: 2.6rem; padding-bottom: 3rem; max-width: 1320px;}}
+  h1 {{font-size: 1.65rem !important; font-weight: 600 !important; color: {NAVY}; letter-spacing: -.2px; margin-bottom: .1rem;}}
+  h2, h3 {{font-size: 1.05rem !important; font-weight: 600 !important; color: {NAVY}; text-transform: uppercase;
+          letter-spacing: .8px; border-bottom: 1px solid #DCE3EB; padding-bottom: 6px; margin-top: 1.6rem !important;}}
+  p, li {{color: #26364A; font-size: .94rem;}}
+  [data-testid="stSidebar"] {{background: #FFFFFF; border-right: 1px solid #E3E8EE;}}
+  [data-testid="stSidebar"] label p {{font-size: .82rem; color: #4A5A6E;}}
+  [data-testid="stMetric"] {{padding: 4px 0 6px 0; border-top: 2px solid {NAVY};}}
+  [data-testid="stMetricLabel"] p {{font-size: .74rem !important; text-transform: uppercase; letter-spacing: .7px; color: #6B7B8F;}}
+  [data-testid="stMetricValue"] {{color: {NAVY}; font-weight: 600; font-size: 1.55rem;}}
+  [data-testid="stMetricDelta"] {{font-size: .8rem; background: none !important; color: #6B7B8F !important; padding-left: 0;}}
+  .stTabs [data-baseweb="tab-list"] {{gap: 28px; border-bottom: 1px solid #DCE3EB;}}
+  .stTabs [data-baseweb="tab"] {{font-size: .9rem; color: #4A5A6E; padding: 6px 0;}}
+  .stTabs [aria-selected="true"] {{color: {NAVY}; font-weight: 600;}}
+  .gls-header {{display:flex; align-items:center; justify-content:space-between; padding: 0 0 14px 0;
+               border-bottom: 1px solid {NAVY}; margin-bottom: 22px;}}
+  .gls-logos {{display:flex; align-items:center;}}
+  .gls-logos img {{height: 34px; margin-right: 22px; padding-right: 22px; border-right: 1px solid #DCE3EB;}}
+  .gls-logos img:last-child {{border-right: none; margin-right: 0; padding-right: 0;}}
+  .gls-logos img.wide {{height: 24px;}}
+  .gls-logos img.tall {{height: 48px;}}
+  .gls-sub {{color:#6B7B8F; font-size:.76rem; text-align:right; line-height:1.45; letter-spacing:.3px;}}
+  .gls-sub b {{color:{NAVY}; font-weight:600;}}
+  .gls-label {{font-size:.72rem; text-transform:uppercase; letter-spacing:.8px; color:#6B7B8F; margin: 14px 0 4px 0;}}
+  .gls-status {{font-size:.92rem; color:#26364A; padding: 8px 0 10px 0; border-bottom: 1px solid #E3E8EE; margin-bottom: 8px;}}
+  .gls-status .tag {{font-weight:600;}}
+  .gls-list {{margin: 4px 0 10px 0; padding-left: 18px; font-size:.88rem;}}
+  .gls-list li {{margin-bottom: 3px;}}
+  .gls-note {{font-size:.8rem; color:#6B7B8F;}}
 </style>
 """
 
 
-def _logo(name: str, fallback_text: str, fallback_file: str | None = None) -> str:
+def _logo(name: str, alt: str, cls: str = "") -> str:
     for ext, mime in ((".svg", "image/svg+xml"), (".png", "image/png")):
         f = ASSETS / "logos" / f"{name}{ext}"
         if f.exists():
-            return f'<img src="data:{mime};base64,{base64.b64encode(f.read_bytes()).decode()}" alt="{fallback_text}">'
-    if fallback_file and (ASSETS / "logos" / fallback_file).exists():
-        f = ASSETS / "logos" / fallback_file
-        return f'<img src="data:image/svg+xml;base64,{base64.b64encode(f.read_bytes()).decode()}" alt="{fallback_text}">'
-    return f'<span class="gls-badge">{fallback_text}</span>'
+            return f'<img class="{cls}" src="data:{mime};base64,{base64.b64encode(f.read_bytes()).decode()}" alt="{alt}">'
+    return ""
 
 
 def header(title: str, subtitle: str = "") -> None:
     """Cabecera común: logos (app/assets/logos) y título de la página."""
     st.markdown(CSS, unsafe_allow_html=True)
-    logos = "".join([_logo("alg", "ALG"), _logo("dyo", ""), _logo("caf", "CAF"),
-                     _logo("galapagos", "Galápagos", "galapagos_tortuga.svg")])
+    logos = _logo("alg", "ALG") + _logo("caf", "CAF", "tall") + _logo("galapagos", "Galápagos", "wide")
     st.markdown(f'<div class="gls-header"><div class="gls-logos">{logos}</div>'
-                f'<div class="gls-sub">APP Sistema Logístico de Abastecimiento de Galápagos<br>Modelo de alternativas · uso interno</div></div>',
-                unsafe_allow_html=True)
+                f'<div class="gls-sub"><b>APP · Sistema logístico de abastecimiento de Galápagos</b><br>'
+                f'Modelo de alternativas · documento de trabajo · uso interno</div></div>', unsafe_allow_html=True)
     st.title(title)
     if subtitle:
-        st.caption(subtitle)
+        st.markdown(f'<div class="gls-note">{subtitle}</div>', unsafe_allow_html=True)
 
 
-def card(html: str) -> None:
-    st.markdown(f'<div class="gls-card">{html}</div>', unsafe_allow_html=True)
+def label(text: str) -> None:
+    st.markdown(f'<div class="gls-label">{text}</div>', unsafe_allow_html=True)
+
+
+def bullet_list(items: list[str], color: str | None = None) -> None:
+    if items:
+        style = f' style="color:{color}"' if color else ""
+        st.markdown('<ul class="gls-list">' + "".join(f"<li{style}>{x}</li>" for x in items) + "</ul>", unsafe_allow_html=True)
+
+
+def style_fig(fig, height: int = 380):
+    """Estilo de gráfico sobrio: fondo blanco, rejilla fina, tipografía del documento."""
+    fig.update_layout(height=height, template="none", paper_bgcolor="white", plot_bgcolor="white",
+                      font=dict(family=FONT, size=12, color="#26364A"), margin=dict(t=20, b=40, l=60, r=20),
+                      legend=dict(orientation="h", y=-0.15, x=0, font=dict(size=11)), separators=",.",
+                      colorway=[NAVY, BLUE, LIGHT, "#A9C6E4", GREY])
+    fig.update_xaxes(showgrid=False, linecolor="#C9D3DE", ticks="outside", tickcolor="#C9D3DE")
+    fig.update_yaxes(gridcolor="#EEF2F6", linecolor="#C9D3DE", zeroline=False)
+    return fig
 
 
 # --------------------------------------------------------- mapas satelitales
@@ -233,6 +267,36 @@ def map_tables():
     views = pd.read_csv(tb.path / "map_views.csv")
     way = pd.read_csv(tb.path / "map_waypoints.csv")
     return views, way
+
+
+@st.cache_data
+def geometry() -> dict[tuple[str, str], list[tuple[float, float]]]:
+    """Trazados de map_geometry.csv (derrotas del KML de Javi) por par de nodos."""
+    f = tables().path / "map_geometry.csv"
+    if not f.exists():
+        return {}
+    g = pd.read_csv(f).sort_values(["from", "to", "seq"])
+    return {(a, b): list(zip(d["lat"], d["lon"])) for (a, b), d in g.groupby(["from", "to"])}
+
+
+def path_between(a: str, b: str, xy: dict) -> tuple[list, bool]:
+    """Puntos del tramo a→b: derrota del KML si existe (en cualquier sentido); si no, recta. Devuelve (puntos, es_derrota)."""
+    geo = geometry()
+    pts = geo.get((a, b)) or (geo.get((b, a)) or [])[::-1]
+    if not pts:
+        return [xy[a], xy[b]], False
+    pts = list(pts)
+    if haversine(pts[0], xy[a]) > 0.05:
+        pts = [xy[a]] + pts
+    if haversine(pts[-1], xy[b]) > 0.05:
+        pts = pts + [xy[b]]
+    return pts, True
+
+
+def haversine(p, q) -> float:
+    la1, lo1, la2, lo2 = map(math.radians, (*p, *q))
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin((lo2 - lo1) / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
 def _coords(tb) -> dict:
@@ -254,8 +318,6 @@ def satellite_map(plan, view_id: str, height: int = 560):
     views, way = map_tables()
     v = views.set_index("id").loc[view_id]
     xy = _coords(tb)
-    gulf = way[way["applies_to"] == "ORIGEN"]
-    wp = [(float(r.lat), float(r.lon)) for r in gulf.itertuples()]
     flows = [leg["t_year_design"] for leg in plan.legs if isinstance(leg["t_year_design"], (int, float)) and not math.isnan(leg["t_year_design"])]
     fmax = max(flows) if flows else 1.0
     fig = go.Figure()
@@ -266,31 +328,31 @@ def satellite_map(plan, view_id: str, height: int = 560):
         if a not in xy or b not in xy:
             missing |= {n for n in (a, b) if n not in xy}
             continue
-        pts = [xy[a]]
-        origin_side = tb.nodes.set_index("id").loc[a, "island"] == "guayaquil" or tb.nodes.set_index("id").loc[b, "island"] == "guayaquil"
-        if origin_side and m.startswith("maritimo"):
-            pts = [xy[a]] + (wp if tb.nodes.set_index("id").loc[a, "island"] == "guayaquil" else wp[::-1]) + [xy[b]]
-        else:
-            pts.append(xy[b])
+        pts, _ = path_between(a, b, xy)
         t = leg["t_year_design"]
-        w = 2 + 7 * (t / fmax) if isinstance(t, (int, float)) and not math.isnan(t) and t > 0 else 1.5
+        w = 1.5 + 6 * (t / fmax) if isinstance(t, (int, float)) and not math.isnan(t) and t > 0 else 1.5
         colr = MODE_STYLE[m][0]
         fig.add_trace(go.Scattermap(lat=[p[0] for p in pts], lon=[p[1] for p in pts], mode="lines",
-                                    line=dict(width=w, color=colr), name=MODE_LABEL[m], legendgroup=m, showlegend=m not in shown,
+                                    line=dict(width=w, color=colr), name=MODE_LABEL[m], legendgroup=m, showlegend=False,
                                     hovertext=f"{MODE_LABEL[m]} · {leg['link']} · {fmt(t)} t/año (diseño)", hoverinfo="text"))
         shown.add(m)
+    for m in shown:                                   # leyenda con grosor fijo
+        fig.add_trace(go.Scattermap(lat=[None], lon=[None], mode="lines", line=dict(width=3, color=MODE_STYLE[m][0]),
+                                    name=MODE_LABEL[m], legendgroup=m, showlegend=True, hoverinfo="skip"))
     nd = tb.nodes.set_index("id")
     active = [n for n in plan.active_nodes if n in xy]
     fig.add_trace(go.Scattermap(lat=[xy[n][0] for n in active], lon=[xy[n][1] for n in active], mode="markers+text",
-                                marker=dict(size=13, color=[KIND_COLOR.get(nd.loc[n, "kind"], "#FFFFFF") for n in active]),
+                                marker=dict(size=10, color=[KIND_COLOR.get(nd.loc[n, "kind"], "#FFFFFF") for n in active]),
                                 text=[NODE_SHORT.get(n, n) for n in active], textposition="top right",
-                                textfont=dict(color="#FFFFFF", size=12), showlegend=False,
+                                textfont=dict(color="#FFFFFF", size=11, family=FONT), showlegend=False,
                                 hovertext=[f"<b>{nd.loc[n, 'name']}</b><br>{fmt(plan.node_flows_t.get(n, float('nan')))} t/año (diseño)"
                                            f"<br><i>{nd.loc[n, 'coord_status']}</i>" for n in active], hoverinfo="text"))
     fig.update_layout(map=dict(style="white-bg", layers=[SATELLITE, LABELS], center=dict(lat=float(v["lat"]), lon=float(v["lon"])),
                                zoom=float(v["zoom"])),
                       height=height, margin=dict(t=0, b=0, l=0, r=0),
-                      legend=dict(bgcolor="rgba(255,255,255,0.85)", x=0.01, y=0.99, font=dict(color=NAVY)))
+                      font=dict(family=FONT),
+                      legend=dict(bgcolor="rgba(255,255,255,0.9)", bordercolor="#DCE3EB", borderwidth=1, x=0.01, y=0.99,
+                                  font=dict(color=NAVY, size=11)))
     return fig, sorted(missing)
 
 

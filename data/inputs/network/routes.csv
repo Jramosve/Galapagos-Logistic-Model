@@ -7,7 +7,7 @@ r_sz_oo,santa_cruz,hub=ninguno;op_sc=offshore_actual|offshore_optimizado;op_sz=o
 r_sz_od,santa_cruz,hub=ninguno;op_sc=directo_muelle|roro_rampa;op_sz=offshore_actual|offshore_optimizado;itinerario=multiescala,L_or_scm>L_scm_itf>L_itf_itm>L_itm_pa,
 r_sz_do,santa_cruz,hub=ninguno;op_sc=offshore_actual|offshore_optimizado;op_sz=directo_muelle|roro_rampa;itinerario=multiescala,L_or_scf>L_scf_itm>L_itm_pa,
 r_sz_dd,santa_cruz,hub=ninguno;op_sc=directo_muelle|roro_rampa;op_sz=directo_muelle|roro_rampa;itinerario=multiescala,L_or_scm>L_scm_itm>L_itm_pa,
-r_sz_hub,santa_cruz,hub=baltra_lolo|baltra_roro|baltra_multiproposito;op_sz=cruce_desde_hub,L_or_bh>L_bh_itm>L_itm_pa,
+r_sz_hub,santa_cruz,hub=baltra_lolo|baltra_roro|baltra_multiproposito;op_sz=cruce_desde_hub,L_or_bh>L_bh_bc>L_bc_itm>L_itm_pa,
 r_is_r3,isabela,ruta3=actual_paletizada,L_or_isf>L_isf_pv,
 r_is_int,isabela,ruta3=integrada_principal;op_sc=offshore_actual|offshore_optimizado;op_sz=offshore_actual|offshore_optimizado,L_or_scf>L_scf_itf>L_itf_isf>L_isf_pv,
 r_is_hub,isabela,ruta3=feeder_desde_hub,L_or_bh>L_bh_isf>L_isf_pv,

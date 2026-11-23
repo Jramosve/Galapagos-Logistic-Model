@@ -6,7 +6,7 @@ import pytest
 APP = Path(__file__).resolve().parents[1] / "app"
 
 
-@pytest.mark.parametrize("page", ["Inicio.py", "pages/1_Demanda.py", "pages/2_Red_logistica.py"])
+@pytest.mark.parametrize("page", ["Inicio.py", "vistas/resumen.py", "vistas/demanda.py", "vistas/red.py"])
 def test_pages_run(page):
     st = pytest.importorskip("streamlit.testing.v1")
     at = st.AppTest.from_file(str(APP / page), default_timeout=120).run()

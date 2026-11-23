@@ -21,7 +21,6 @@ L_flf_pvi,floreana_fondeo,puerto_velasco_ibarra,gabarra,1,Transbordo a embarcaci
 L_itf_isf,itabaca_fondeo,isabela_fondeo,maritimo_principal,0,Extensión de la ruta principal a Isabela,ALG (Javi) 23/11/2026,supuesto,Opción ruta3 = integrada en la ruta principal
 L_or_bh,ORIGEN,baltra_hub,maritimo_principal,0,Navegación del buque principal al hub de Baltra,ALG (Javi) 23/11/2026,supuesto,
 L_bh_or,baltra_hub,ORIGEN,maritimo_principal,0,Retorno del hub de Baltra al continente,ALG (Javi) 23/11/2026,supuesto,
-L_bh_itm,baltra_hub,itabaca_muelle,cruce_canal,0,Cruce del canal de Itabaca (Baltra a Santa Cruz),ALG (Javi) 23/11/2026,supuesto,Medio de cruce por definir
 L_bh_scf,baltra_hub,sc_fondeo,maritimo_feeder,0,Feeder de Baltra a San Cristóbal con transbordo,ALG (Javi) 23/11/2026,supuesto,
 L_bh_scm,baltra_hub,sc_muelle,maritimo_feeder,0,Feeder de Baltra a San Cristóbal con atraque directo,ALG (Javi) 23/11/2026,supuesto,
 L_bh_isf,baltra_hub,isabela_fondeo,maritimo_feeder,0,Feeder de Baltra a Isabela,ALG (Javi) 23/11/2026,supuesto,
@@ -32,3 +31,5 @@ L_or_itf,ORIGEN,itabaca_fondeo,maritimo_principal,1,Guayaquil–Itabaca directo 
 L_or_itm,ORIGEN,itabaca_muelle,maritimo_principal,0,Guayaquil–Santa Cruz con atraque directo (punto a punto),ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
 L_scf_or,sc_fondeo,ORIGEN,maritimo_principal,1,Retorno San Cristóbal–Guayaquil (Ruta 1 punto a punto),ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
 L_scm_or,sc_muelle,ORIGEN,maritimo_principal,0,Retorno desde el muelle de San Cristóbal (punto a punto),ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
+L_bh_bc,baltra_hub,baltra_canal,terrestre,0,Camión en Baltra del hub (M5) al muelle del canal (M6),KML de Javi 23/11/2026,supuesto,
+L_bc_itm,baltra_canal,itabaca_muelle,cruce_canal,0,Cruce del canal de Itabaca (M6 → M2),KML de Javi 23/11/2026,supuesto,
