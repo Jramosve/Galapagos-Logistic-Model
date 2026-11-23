@@ -1,0 +1,11 @@
+vessel,route,source,status,notes
+FUSION,r12,ALG (lámina 1.1.A; itinerario SPTMF),estimado,
+FUSION 2,r12,ALG (lámina 1.1.A; itinerario SPTMF),estimado,
+FUSION II,r12,ALG (lámina 1.1.A; itinerario SPTMF),estimado,
+FUSION 3,r12,Itinerario SPTMF ruta 1-2 (12/11/2026),verificado,
+ISLA DE LA PLATA,r12,Itinerario SPTMF ruta 1-2 (12/11/2026),verificado,Hace también escala en Isabela
+RS PIONEER,r12,Itinerario SPTMF ruta 1-2 (12/11/2026),verificado,
+VERTOM THEA,r12,Escalas SPTMF 2023–2025 (~2.700 t por escala),estimado,Sin escalas en 2026
+ISABELLA,r3,Itinerario SPTMF ruta 3 (22/10/2026),verificado,
+PAOLA,r3,Itinerario SPTMF ruta 3 (22/10/2026),verificado,
+TANIA II,r3,Lámina ALG (OIM 2021),estimado,Sin escalas desde 2022

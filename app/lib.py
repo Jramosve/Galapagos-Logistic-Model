@@ -26,6 +26,7 @@ from gls.orchestrator import run_demand
 NAVY, BLUE, LIGHT, PALE, TEAL = "#0A2F5C", "#0070C0", "#5B9BD5", "#EAF3FB", "#00A99D"
 GREY, RED, GREEN, AMBER = "#8A9BB0", "#D9534F", "#2E9E6B", "#F0A04B"
 ASSETS = Path(__file__).resolve().parent / "assets"
+FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif'
 ISLAND_LABEL = {"santa_cruz": "Santa Cruz", "san_cristobal": "San Cristóbal", "isabela": "Isabela", "floreana": "Floreana"}
 SCENARIO_LABEL = {"base": "Turistas orgánico (base)", "turistas_bajo": "Turistas bajo", "turistas_limitado": "Turistas limitado",
                   "sensibilidad_regresion_pib": "Sensibilidad: regresión con el PIB",
@@ -61,6 +62,77 @@ NODE_TEXTPOS = {"sc_fondeo": "bottom right", "sc_muelle": "bottom left", "sc_des
                 "isabela_fondeo": "bottom right", "puerto_villamil": "top center", "floreana_fondeo": "bottom right",
                 "puerto_velasco_ibarra": "bottom left", "baltra_hub": "top center", "puertogal": "top center",
                 "caraguay": "middle right", "gye_terminal_nueva": "bottom center", "baltra_canal": "top left"}
+
+
+PILL = {  # estados con color (texto + fondo suave)
+    "PASS": (GREEN, "#E7F4EE"), "WARN": (AMBER, "#FDF1E4"), "FAIL": (RED, "#FBE9E8"), "SKIP": ("#6B7B8F", "#EEF2F6"),
+    "Operativo": (GREEN, "#E7F4EE"), "Pendiente": ("#6B7B8F", "#EEF2F6"),
+    "verificado": (GREEN, "#E7F4EE"), "estimado": (BLUE, "#E6F0FA"), "supuesto": (AMBER, "#FDF1E4"),
+    "pendiente": ("#6B7B8F", "#EEF2F6"), "alta": (RED, "#FBE9E8"), "media": (AMBER, "#FDF1E4"), "baja": ("#6B7B8F", "#EEF2F6"),
+    "fase posterior": ("#6B7B8F", "#EEF2F6"), "sí": (GREEN, "#E7F4EE"), "no": ("#6B7B8F", "#EEF2F6"),
+}
+_NUM = __import__("re").compile(r"^[+\-−]?[\d.]+(,\d+)?\s?%?$|^—$")
+TABLE_CSS = f"""
+<style>
+  .gls-tw {{border:1px solid #DCE3EB; border-radius:6px; overflow:auto; margin: 4px 0 14px 0;}}
+  table.gls-t {{border-collapse:collapse; width:100%; font-family:{FONT}; font-size:.84rem; color:#26364A;}}
+  table.gls-t thead th {{position:sticky; top:0; background:{NAVY}; color:#FFFFFF; font-weight:600; font-size:.76rem;
+                        letter-spacing:.3px; text-align:left; padding:7px 10px; white-space:nowrap; z-index:1;}}
+  table.gls-t thead th.num {{text-align:right;}}
+  table.gls-t td {{padding:6px 10px; border-top:1px solid #EEF2F6; vertical-align:top;}}
+  table.gls-t tbody tr:nth-child(even) td {{background:#F7FAFD;}}
+  table.gls-t tbody tr:hover td {{background:#EAF3FB;}}
+  table.gls-t td.num {{text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap;}}
+  table.gls-t td.first {{color:{NAVY}; font-weight:600; white-space:nowrap;}}
+  table.gls-t td.na {{color:#A7B3C2;}}
+  .gls-pill {{display:inline-block; padding:1px 8px; border-radius:10px; font-size:.74rem; font-weight:600; white-space:nowrap;}}
+</style>
+"""
+
+
+def grid(data, height: int | None = None, first_bold: bool = True, **_ignored) -> None:
+    """Tabla HTML con el estilo del documento (cabecera azul marino, filas alternas, cifras alineadas, estados con color).
+    Acepta un DataFrame o un Styler; los argumentos de st.dataframe se ignoran."""
+    import html as _h
+
+    df = data.data if hasattr(data, "data") and not isinstance(data, pd.DataFrame) else data
+    df = df.copy()
+    cols = list(df.columns)
+    def cell(v):
+        if v is None or (isinstance(v, float) and math.isnan(v)):
+            return "—"
+        if isinstance(v, (int, np.integer)):
+            return fmt(float(v)) if abs(v) >= 10000 else str(v)
+        if isinstance(v, (float, np.floating)):
+            return fmt(v, 0 if abs(v) >= 100 else 2)
+        return str(v)
+    body = []
+    numcol = {}
+    rows = [[cell(v) for v in r] for r in df.itertuples(index=False)]
+    for j, c in enumerate(cols):
+        vals = [r[j] for r in rows if r[j] not in ("", "—")]
+        numcol[j] = bool(vals) and all(_NUM.match(v) for v in vals)
+    for r in rows:
+        tds = []
+        for j, v in enumerate(r):
+            cls = []
+            if numcol[j]:
+                cls.append("num")
+            if j == 0 and first_bold and not numcol[j]:
+                cls.append("first")
+            if v == "—":
+                cls.append("na")
+            if v in PILL:
+                fg, bg = PILL[v]
+                inner = f'<span class="gls-pill" style="color:{fg};background:{bg}">{_h.escape(v)}</span>'
+            else:
+                inner = _h.escape(v).replace("\n", "<br>")
+            tds.append(f'<td class="{" ".join(cls)}">{inner}</td>')
+        body.append("<tr>" + "".join(tds) + "</tr>")
+    head = "".join(f'<th class="{"num" if numcol[j] else ""}">{_h.escape(str(c))}</th>' for j, c in enumerate(cols))
+    style = f' style="max-height:{height}px"' if height else ""
+    st.markdown(TABLE_CSS + f'<div class="gls-tw"{style}><table class="gls-t"><thead><tr>{head}</tr></thead>'
+                f'<tbody>{"".join(body)}</tbody></table></div>', unsafe_allow_html=True)
 
 
 def table(df: pd.DataFrame, decimals: dict[str, int]) -> pd.DataFrame:
@@ -392,3 +464,14 @@ def island_parameters(reg: Registry, view_id: str, nodes: list[str]) -> pd.DataF
             rows.append({"Parámetro": p.name or p.id, "Valor": fmt(p.base, 2 if p.base < 100 else 0), "Unidad": p.unit,
                          "Estado": p.status, "Fuente": p.source, "id": p.id})
     return pd.DataFrame(rows)
+
+
+@st.cache_data(show_spinner="Leyendo las escalas SPTMF…")
+def sptmf_calls():
+    """Escalas por buque y mes (data/raw); None si no está en esta máquina."""
+    from gls.checks import sptmf_calls as sc
+
+    if not sc.RAW.exists():
+        return None, None, None
+    c = sc.calls_table()
+    return c, sc.stats(c, 2024, 2025), sc.stats(c, 2023, 2025)

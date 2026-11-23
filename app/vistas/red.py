@@ -101,7 +101,7 @@ with tab_sat:
         vista = st.radio("Vista", ["ruta", "archipielago", "guayaquil"], format_func=lambda v: {"ruta": "Guayaquil – Galápagos",
                          "archipielago": "Archipiélago", "guayaquil": "Guayaquil"}[v])
         lib.label(f"Demanda de diseño {year} · P{q}")
-        st.dataframe(lib.table(pd.DataFrame({"Isla": [lib.ISLAND_LABEL[i] for i in islands], "2025": [dem_base[i] for i in islands],
+        lib.grid(lib.table(pd.DataFrame({"Isla": [lib.ISLAND_LABEL[i] for i in islands], "2025": [dem_base[i] for i in islands],
                                              f"{year}": [dem_design[i] for i in islands]}), {"2025": 0, f"{year}": 0}),
                      hide_index=True, width="stretch")
         st.markdown('<div class="gls-note">Grosor proporcional a las t/año de diseño. Derrotas, muelles y fondeaderos '
@@ -132,20 +132,20 @@ with tab_isla:
     with c2:
         active = [n for n in vnodes if n in plan.active_nodes]
         lib.label("Nodos y flujos en esta alternativa")
-        st.dataframe(lib.table(pd.DataFrame([{"Nodo": nd.loc[n, "name"], "Tipo": lib.KIND_LABEL.get(nd.loc[n, "kind"], nd.loc[n, "kind"]),
+        lib.grid(lib.table(pd.DataFrame([{"Nodo": nd.loc[n, "name"], "Tipo": lib.KIND_LABEL.get(nd.loc[n, "kind"], nd.loc[n, "kind"]),
                                               "Activo": "sí" if n in active else "no",
                                               f"t/año {year}": plan.node_flows_t.get(n, float("nan"))} for n in vnodes]),
                                {f"t/año {year}": 0}), hide_index=True, width="stretch")
         stops = [v for v in plan.vessels if set(v["stops"]) & set(vnodes)]
         if stops:
             lib.label("Buques que escalan aquí")
-            st.dataframe(lib.table(pd.DataFrame([{"Rol": v["role"], "Itinerario": v.get("itinerary", ""), "Tipo": v["type"],
+            lib.grid(lib.table(pd.DataFrame([{"Rol": v["role"], "Itinerario": v.get("itinerary", ""), "Tipo": v["type"],
                                                   f"Escalas {year}": v["calls_year"], "Intervalo (d)": v["interval_days"]} for v in stops]),
                                    {f"Escalas {year}": 1, "Intervalo (d)": 1}), hide_index=True, width="stretch")
         bg = [b for b in plan.intra_island if b.get("anchorage") in vnodes]
         if bg:
             lib.label("Transbordo a gabarra")
-            st.dataframe(lib.table(pd.DataFrame([{"Fondeo": lib.NODE_SHORT.get(b["anchorage"], b["anchorage"]), "Itinerario": b.get("itinerary", ""),
+            lib.grid(lib.table(pd.DataFrame([{"Fondeo": lib.NODE_SHORT.get(b["anchorage"], b["anchorage"]), "Itinerario": b.get("itinerary", ""),
                                                   "t/escala": b["t_per_call"], "Viajes/escala": b["trips_per_call"],
                                                   "Gabarras": b["barges_required"]} for b in bg]),
                                    {"t/escala": 0, "Viajes/escala": 1, "Gabarras": 0}), hide_index=True, width="stretch")
@@ -154,7 +154,7 @@ with tab_isla:
             lib.label("Situación actual")
             lib.bullet_list(notes)
     lib.label("Parámetros del registro (fuente y estado)")
-    st.dataframe(lib.island_parameters(reg, vid, vnodes), hide_index=True, width="stretch")
+    lib.grid(lib.island_parameters(reg, vid, vnodes), hide_index=True, width="stretch")
 
 with tab_esq:
     c1, c2 = st.columns([3, 2])
@@ -187,11 +187,11 @@ with tab_esq:
         st.markdown('<div class="gls-note">Nodos en rojo: infraestructura nueva. Posiciones esquemáticas.</div>', unsafe_allow_html=True)
     with c2:
         lib.label(f"Demanda de diseño {year} · P{q} y año base 2025")
-        st.dataframe(lib.table(pd.DataFrame({"Isla": [lib.ISLAND_LABEL[i] for i in islands], "2025 (t)": [dem_base[i] for i in islands],
+        lib.grid(lib.table(pd.DataFrame({"Isla": [lib.ISLAND_LABEL[i] for i in islands], "2025 (t)": [dem_base[i] for i in islands],
                                    f"{year} P{q} (t)": [dem_design[i] for i in islands]}), {"2025 (t)": 0, f"{year} P{q} (t)": 0}),
                      hide_index=True, width="stretch")
         lib.label("Rutas por isla")
-        st.dataframe(pd.DataFrame([{"Isla / tramo": k, "Enlaces": " → ".join(p)} for k, p in plan.routes.items()]),
+        lib.grid(pd.DataFrame([{"Isla / tramo": k, "Enlaces": " → ".join(p)} for k, p in plan.routes.items()]),
                      hide_index=True, width="stretch")
 
 
@@ -205,37 +205,38 @@ for v in plan.vessels:
 fmt2 = {c: (lambda x: lib.fmt(x, 1)) for c in ["Escalas 2025", f"Escalas {year}", "Intervalo (d)", "Puerto (d)", "Mar (d)", "Rotación (d)", "Buques"]}
 fmt2 |= {c: (lambda x: lib.fmt(x)) for c in ["t/año", "t/escala"]}
 dec = {c: 1 for c in ["Escalas 2025", f"Escalas {year}", "Intervalo (d)", "Puerto (d)", "Mar (d)", "Rotación (d)", "Buques"]} | {"t/año": 0, "t/escala": 0}
-st.dataframe(lib.table(pd.DataFrame(rows), dec), hide_index=True, width="stretch")
+lib.grid(lib.table(pd.DataFrame(rows), dec), hide_index=True, width="stretch")
 
 c1, c2 = st.columns(2)
 with c1:
     lib.label("Transbordo (gabarras) y cruce del canal")
-    br = [{"Fondeo": b.get("anchorage", b.get("link")), "Itinerario": b.get("itinerary", ""), "t/año": b["t_year"],
-           "t/escala": b.get("t_per_call", float("nan")), "Viajes/escala": b.get("trips_per_call", float("nan")),
-           "Gabarras": b.get("barges_required", float("nan")), "Utilización cruce": b.get("utilization", float("nan"))}
+    br = [{"Fondeo": lib.NODE_SHORT.get(b.get("anchorage", ""), b.get("link")), "t/escala": b.get("t_per_call", float("nan")),
+           "Viajes/escala": b.get("trips_per_call", float("nan")), "Horas de gabarra/escala": b.get("barge_hours_per_call", float("nan")),
+           "Gabarras hoy": b.get("barges_available", float("nan")), "Horas/día necesarias": b.get("required_hours_per_day", float("nan")),
+           "Gabarras necesarias": b.get("barges_required", float("nan"))}
           for b in plan.intra_island]
     if br:
-        st.dataframe(lib.table(pd.DataFrame(br), {"t/año": 0, "t/escala": 0, "Viajes/escala": 1, "Gabarras": 0, "Utilización cruce": 2}),
+        lib.grid(lib.table(pd.DataFrame(br), {"t/escala": 0, "Viajes/escala": 1, "Horas de gabarra/escala": 1, "Gabarras hoy": 0, "Horas/día necesarias": 1, "Gabarras necesarias": 0}),
                      hide_index=True, width="stretch")
     else:
         st.markdown('<div class="gls-note">Sin transbordo en esta configuración.</div>', unsafe_allow_html=True)
 with c2:
     lib.label("Inversiones que exige")
     if plan.infra_needs:
-        st.dataframe(pd.DataFrame([{"Decisión": i["decision"], "Opción": i["option"], "Nodos": ", ".join(i["nodes"]),
+        lib.grid(pd.DataFrame([{"Decisión": i["decision"], "Opción": i["option"], "Nodos": ", ".join(i["nodes"]),
                                     "t/año en el nodo": i["t_year"]} for i in plan.infra_needs]).pipe(lib.table, {"t/año en el nodo": 0}),
                      hide_index=True, width="stretch")
     else:
         st.markdown('<div class="gls-note">Ninguna.</div>', unsafe_allow_html=True)
 
 with st.expander("Flujos por enlace"):
-    st.dataframe(lib.table(pd.DataFrame(plan.legs), {"t_year_base": 0, "t_year_design": 0}),
+    lib.grid(lib.table(pd.DataFrame(plan.legs), {"t_year_base": 0, "t_year_design": 0}),
                  hide_index=True, width="stretch")
 with st.expander(f"Datos pendientes de esta configuración ({len(plan.pending_inputs)})"):
-    st.dataframe(pd.DataFrame([{"id": k, "para qué": v} for k, v in plan.pending_inputs.items()]), hide_index=True, width="stretch")
+    lib.grid(pd.DataFrame([{"id": k, "para qué": v} for k, v in plan.pending_inputs.items()]), hide_index=True, width="stretch")
 if plan.calibration:
     with st.expander("Calibración con 2025"):
-        st.dataframe(lib.table(pd.DataFrame(plan.calibration), {"observed_calls_2025": 0, "model_calls": 1, "observed_t_2025": 0, "model_t": 0}),
+        lib.grid(lib.table(pd.DataFrame(plan.calibration), {"observed_calls_2025": 0, "model_calls": 1, "observed_t_2025": 0, "model_t": 0}),
                      hide_index=True, width="stretch")
 if plan.notes:
     st.markdown('<div class="gls-note">' + "<br>".join(plan.notes) + "</div>", unsafe_allow_html=True)

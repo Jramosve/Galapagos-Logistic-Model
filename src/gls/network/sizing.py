@@ -238,8 +238,16 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
         if win_id in reg:          # ventana de descarga (sin la carga de vacíos)
             stay = look(win_id, "")
         need = (t_call / cap) * cycle / (stay * hours)
+        avail_id = f"net.barge.{fleet_opt}.{f}.count"
+        have = reg.get(avail_id) if avail_id in reg else NAN
+        # horas de gabarra necesarias por escala y horas de trabajo diarias que exige la flota disponible
+        hours_needed = (t_call / cap) * cycle
         barges.append({"link": lid, "anchorage": f, "berth": t, "vessel_role": role, "t_year": q, "t_per_call": t_call,
-                       "trips_per_call": t_call / cap, "barges_required": _ceil(need), "fleet_option": fleet_opt})
+                       "trips_per_call": t_call / cap, "barge_hours_per_call": hours_needed, "barges_available": have,
+                       "required_hours_per_day": hours_needed / (stay * have) if have and not _isnan(have) else NAN,
+                       "barges_required": _ceil(need), "fleet_option": fleet_opt})
+        if not (_isnan(have) or _isnan(_ceil(need))) and _ceil(need) > have:
+            notes.append(f"Gabarras en {f}: se necesitan {_ceil(need):.0f} y hay {have:.0f}")
     if barges:
         avail = look(f"net.barge.{fleet_opt}.count", f"Número de gabarras disponibles ({fleet_opt})")
         req = sum(b["barges_required"] for b in barges)

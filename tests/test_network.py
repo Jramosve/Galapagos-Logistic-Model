@@ -123,9 +123,9 @@ def test_calls_formula_and_nan_for_missing(tables, reg):
     s = size(reg, tables, ev, DEM)
     main = next(v for v in s.vessels if v["role"] == "principal")
     assert main["calls_year"] == pytest.approx((DEM["santa_cruz"] + DEM["san_cristobal"]) / reg.get("net.vessel.convencional.payload_t"))
-    assert not math.isnan(main["rotation_days"]) and math.isnan(main["vessels"])   # falta la disponibilidad
+    assert main["vessels"] == pytest.approx(main["calls_year"] * main["rotation_days"] / 365)   # disponibilidad 100 % (Javi)
     assert not math.isnan(main["sea_days"])                              # derrotas del KML: navegación conocida
-    assert "net.vessel.convencional.availability" in s.pending
+    assert "ops.offshore.work_hours_per_day" in s.pending
 
 
 def test_fleet_formula_with_all_params(tables, reg):

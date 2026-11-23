@@ -16,7 +16,7 @@ st.markdown("Herramienta de trabajo para validar la cadena antes de incorporar c
             "que la demanda esté bien calibrada y sea explicable, y que cada alternativa logística sea coherente con ella.")
 
 st.subheader("Estado de los bloques")
-st.dataframe(pd.DataFrame([
+lib.grid(pd.DataFrame([
     ("B1", "Demanda", "Operativo", "Población estática × consumo por habitante; Monte Carlo de 1.000 simulaciones"),
     ("B2", "Alternativas y red", "Operativo", "Motor de configuración, compatibilidad, rutas, escalas, flota y transbordo"),
     ("B3", "Operación", "Pendiente", "Simulación de eventos (SimPy): colas, esperas, tiempos extremo a extremo"),

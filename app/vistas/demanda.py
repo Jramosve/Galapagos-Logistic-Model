@@ -81,7 +81,7 @@ c2.markdown(f"""
 """)
 show = df.iloc[[0, 1, 5, 10, 20, 30, len(df) - 1]].copy()
 show["Año"] = show["Año"].astype(str)
-st.dataframe(lib.table(show, {"Residentes": 0, "Turistas P50": 0, "Población estática P50": 0, "t por hab. eq. (P50 / pob.)": 3,
+lib.grid(lib.table(show, {"Residentes": 0, "Turistas P50": 0, "Población estática P50": 0, "t por hab. eq. (P50 / pob.)": 3,
                               "Carga P50 (t)": 0}), hide_index=True, width="stretch")
 
 st.subheader("Reparto por isla y categoría")

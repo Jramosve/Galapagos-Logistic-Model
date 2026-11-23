@@ -19,7 +19,7 @@ c = st.columns(4)
 for col, k in zip(c, ["PASS", "WARN", "FAIL", "SKIP"]):
     col.metric(k, int(cnt.get(k, 0)))
 color = {"PASS": lib.GREEN, "WARN": lib.AMBER, "FAIL": lib.RED, "SKIP": lib.GREY}
-st.dataframe(df.style.map(lambda v: f"color:{color.get(v, '')};font-weight:bold", subset=["estado"]),
+lib.grid(df.style.map(lambda v: f"color:{color.get(v, '')};font-weight:bold", subset=["estado"]),
              hide_index=True, width="stretch", height=420)
 st.markdown('<div class="gls-note">SKIP: el bloque que produce el dato aún no existe (B3–B7) o falta un input; nunca se da por bueno.</div>', unsafe_allow_html=True)
 
@@ -35,7 +35,7 @@ queda es ruido del Monte Carlo y la senda de residentes.
 """)
     scn = st.radio("Escenario de turistas", ["organico", "bajo", "limitado"], horizontal=True)
     r = rec[rec["escenario"] == scn].drop(columns="escenario")
-    st.dataframe(lib.table(r, {c: 0 for c in r.columns if c != "paso"}), hide_index=True, width="stretch")
+    lib.grid(lib.table(r, {c: 0 for c in r.columns if c != "paso"}), hide_index=True, width="stretch")
     rr = r.iloc[::-1]
     fig = go.Figure(go.Bar(x=rr["P50 2060"], y=rr["paso"], orientation="h", marker=dict(color="#2F6DB5", line=dict(width=0)),
                            text=[lib.fmt(v) for v in rr["P50 2060"]], textposition="outside", cliponaxis=False,
@@ -46,6 +46,33 @@ queda es ruido del Monte Carlo y la senda de residentes.
     fig.update_yaxes(showgrid=False, tickformat="")
     st.plotly_chart(fig, width="stretch")
 
+st.subheader("Variabilidad de las escalas (SPTMF por buque y mes)")
+calls, s2425, s2325 = lib.sptmf_calls()
+if calls is None:
+    st.markdown('<div class="gls-note">La serie SPTMF no está en data/raw/ en esta máquina.</div>', unsafe_allow_html=True)
+else:
+    st.markdown("Objetivos de calibración de B3: cuánto varía la carga por escala y el número de escalas al mes. "
+                "La serie es mensual, sin fecha de cada escala.")
+    tab = pd.concat([s2425, s2325])
+    tab["ruta"] = tab["ruta"].map({"r12": "Ruta 1-2", "r3": "Ruta 3"})
+    lib.grid(lib.table(tab, {"t/escala media": 0, "t/escala desv.": 0, "CV t/escala": 2, "P10 t/escala": 0, "P90 t/escala": 0,
+                             "escalas/mes media": 2, "CV t/mes": 2}))
+    x = calls[(calls["year"] >= 2023) & (calls["route"] != "otros")].copy()
+    x["mes"] = pd.to_datetime(dict(year=x["year"], month=x["month"], day=1))
+    order = x.groupby("vessel")["route"].first().sort_values(ascending=False).index.tolist()   # plotly dibuja de abajo arriba
+    piv = x.pivot_table(index="vessel", columns="mes", values="t", aggfunc="sum").reindex(order)
+    fig = go.Figure(go.Heatmap(z=piv.values, x=piv.columns, y=[v.title() for v in piv.index], colorscale=[[0, "#EAF3FB"], [1, lib.NAVY]],
+                               xgap=2, ygap=2, colorbar=dict(title=dict(text="t/mes", font=dict(size=11)), thickness=10),
+                               hovertemplate="%{y}<br>%{x|%b %Y}<br>%{z:,.0f} t<extra></extra>"))
+    lib.style_fig(fig, 300)
+    fig.update_layout(margin=dict(l=130, r=40, t=20, b=36))
+    fig.update_yaxes(showgrid=False, tickformat="")
+    fig.update_xaxes(tickformat="%b %y")
+    st.plotly_chart(fig, width="stretch")
+    st.markdown('<div class="gls-note">Toneladas descargadas por buque y mes; celda vacía = sin escala. Ruta 1-2 arriba, Ruta 3 abajo.</div>',
+                unsafe_allow_html=True)
+
 st.subheader("Datos pendientes")
 req = pd.read_csv(lib.tables().path / "data_requests.csv")
-st.dataframe(req, hide_index=True, width="stretch", height=360)
+lib.grid(req.rename(columns={"id": "Dato", "unit": "Unidad", "purpose": "Para qué", "needed_by": "Alternativas",
+                             "pending_source": "Fuente pendiente", "priority": "Prioridad", "status": "Estado"}), height=420)
