@@ -107,7 +107,7 @@ def _size_mixed(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: 
             out.link_flows_t[k] = out.link_flows_t.get(k, 0.0) + v
         for k, v in sz.node_flows_t.items():
             out.node_flows_t[k] = out.node_flows_t.get(k, 0.0) + v
-        out.vessels += [{**v, "itinerary": o} for v in sz.vessels if v["t_year"] != 0]
+        out.vessels += [{**v, "itinerary": o if v["role"] == "principal" else ""} for v in sz.vessels if v["t_year"] != 0]
         out.barges += [{**b, "itinerary": o} for b in sz.barges]
         out.crossings += sz.crossings
         out.violations += sz.violations

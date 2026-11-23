@@ -70,6 +70,8 @@ Amplitud P10–P90: ±1,5 % en 2030, ±6,5 % en 2045 y ±11 % en 2061.
 - Entregables: `Demand Forecast_Results_261112.xlsx` (Cover, Results, Inputs y Montecarlo formulado, que reproduce el modelo con error 1·10⁻⁷), `calculo_sigma.xlsx`, `forecast_demanda_escenarios.xlsx`.
 - Documentación: `CLAUDE.md`, `docs/model_spec.md` (v0.2), `docs/context_update_2026-11-05.md`, `docs/demand_model.md`, `docs/b2_model_spec.md`, `docs/b2_network.md`. 107 tests.
 - `python -m gls.network [--explorar]`: entregables de B2.
+- `streamlit run app/Inicio.py`: dashboard (Demanda, Red logística, Validación).
+- `python -m gls.checks.excel_reconciliation`: conciliación con el Excel de demanda del equipo (Demand_Forecast_Results_261116).
 
 ## Puntos abiertos
 1. **Escenarios propuestos y no decididos:** al alza, consumo por habitante +0,8 %/año (P50 orgánico 2061 ≈ 172.000 t); a la baja, vuelta a la media anterior a 2023 (≈ 105.000 t).
