@@ -12,7 +12,7 @@ import lib
 
 lib.header("Validación", "Checks automáticos del modelo, conciliación con el Excel del equipo y datos pendientes.")
 
-sc = st.selectbox("Escenario", lib.scenarios(), format_func=lambda s: lib.SCENARIO_LABEL.get(s, s))
+sc = st.columns([2, 3])[0].selectbox("Escenario", lib.scenarios(), format_func=lambda s: lib.SCENARIO_LABEL.get(s, s))
 df = lib.checks(sc)
 cnt = df["estado"].value_counts()
 c = st.columns(4)

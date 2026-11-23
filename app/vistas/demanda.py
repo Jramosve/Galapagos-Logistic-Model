@@ -13,13 +13,12 @@ import lib
 
 lib.header("B1 · Demanda", "Tráfico = población estática × consumo por habitante. Monte Carlo con nivel persistente por simulación.")
 
-with st.sidebar:
-    sc = st.selectbox("Escenario", lib.scenarios(), format_func=lambda s: lib.SCENARIO_LABEL.get(s, s))
-    n = st.select_slider("Simulaciones", [100, 250, 500, 1000], value=500)
-    st.markdown("**Supuestos de prueba** · no se guardan")
-    stay = st.number_input("Estancia media (noches)", 1.0, 20.0, 8.0, 0.5)
-    sig_c = st.number_input("σ consumo por habitante", 0.0, 0.3, 0.084, 0.001, format="%.3f")
-    sig_t = st.number_input("σ turistas", 0.0, 0.3, 0.079, 0.001, format="%.3f")
+c = st.columns([3, 2, 2, 2, 2])
+sc = c[0].selectbox("Escenario", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
+n = c[1].selectbox("Simulaciones", [100, 250, 500, 1000], index=2)
+stay = c[2].number_input("Estancia media (noches)", 1.0, 20.0, 8.0, 0.5, help="Supuesto de prueba: no se guarda")
+sig_c = c[3].number_input("σ consumo por habitante", 0.0, 0.3, 0.084, 0.001, format="%.3f", help="Supuesto de prueba: no se guarda")
+sig_t = c[4].number_input("σ turistas", 0.0, 0.3, 0.079, 0.001, format="%.3f", help="Supuesto de prueba: no se guarda")
 ov = {"dem.visitors.stay_nights": stay, "dem.int.sigma_level": sig_c, "dem.vis.noise_sd": sig_t}
 s = lib.demand_summary(sc, n, tuple(sorted(ov.items())))
 years = s["years"]

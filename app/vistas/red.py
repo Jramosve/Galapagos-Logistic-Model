@@ -19,31 +19,40 @@ lib.header("B2 · Alternativas logísticas y red",
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 
-with st.sidebar:
-    preset = st.selectbox("Alternativa de partida", tb.preset_ids, format_func=lambda c: f"{c} · {alts.loc[c, 'label']}")
-    cfg0 = tb.preset(preset)
-    st.markdown("**Decisiones** · cualquier cambio crea una combinación nueva")
-    cfg = {}
-    for d in tb.decision_names:
+st.subheader("Definición de la alternativa")
+c = st.columns([3, 2, 2, 1])
+preset = c[0].selectbox("Alternativa de partida", tb.preset_ids, format_func=lambda x: f"{x} · {alts.loc[x, 'label']}")
+sc = c[1].selectbox("Escenario de demanda", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
+s = lib.demand_summary(sc, 500, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
+                                               "dem.vis.noise_sd": 0.079}.items())))
+year = c[2].slider("Año de dimensionamiento", s["years"][0], s["years"][-1], 2045)
+q = c[3].selectbox("Percentil", [50, 75, 90], index=2, format_func=lambda v: f"P{v}")
+
+cfg0 = tb.preset(preset)
+lib.label("Decisiones · cualquier cambio crea una combinación propia")
+cfg = {}
+names = tb.decision_names
+for i in range(0, len(names), 5):
+    cols = st.columns(5)
+    for col, d in zip(cols, names[i:i + 5]):
         opts = tb.options(d)
-        cfg[d] = st.selectbox(lib.DECISION_LABEL.get(d, d), opts, index=opts.index(cfg0[d]), key=f"{preset}:{d}",
-                              format_func=lambda o, d=d: tb.option(d, o)["label"])
-    st.markdown("**Demanda**")
-    sc = st.selectbox("Escenario", lib.scenarios(), format_func=lambda s: lib.SCENARIO_LABEL.get(s, s))
-    s = lib.demand_summary(sc, 500, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                   "dem.vis.noise_sd": 0.079}.items())))
-    year = st.slider("Año de dimensionamiento", s["years"][0], s["years"][-1], 2045)
-    q = st.select_slider("Percentil de diseño", [50, 75, 90], value=90)
+        cfg[d] = col.selectbox(lib.DECISION_LABEL.get(d, d), opts, index=opts.index(cfg0[d]), key=f"{preset}:{d}",
+                               format_func=lambda o, d=d: tb.option(d, o)["label"])
 
-    st.markdown("**Supuestos de prueba** · no se guardan; sin marcar = dato pendiente")
-    tests = {}
-    def opt_num(label, pid, lo, hi, step, fmt="%.2f"):
-        if st.checkbox(label, key=f"chk:{pid}"):
-            tests[pid] = st.number_input(pid, lo, hi, (lo + hi) / 2, step, format=fmt, key=f"num:{pid}", label_visibility="collapsed")
-    opt_num("Fracción de viajes a las dos islas (f)", "net.itinerary.multistop_share", 0.0, 1.0, 0.05)
-    opt_num("Disponibilidad anual del buque", "net.vessel.convencional.availability", 0.5, 1.0, 0.01)
-    opt_num("Horas de trabajo offshore al día", "ops.offshore.work_hours_per_day", 6.0, 24.0, 1.0, "%.0f")
+tests = {}
+with st.expander("Supuestos de prueba · no se guardan; sin marcar = dato pendiente"):
+    cols = st.columns(3)
 
+    def opt_num(col, label, pid, lo, hi, step, fmt="%.2f"):
+        if col.checkbox(label, key=f"chk:{pid}"):
+            tests[pid] = col.number_input(pid, lo, hi, (lo + hi) / 2, step, format=fmt, key=f"num:{pid}",
+                                          label_visibility="collapsed")
+
+    opt_num(cols[0], "Fracción de viajes a las dos islas (f)", "net.itinerary.multistop_share", 0.0, 1.0, 0.05)
+    opt_num(cols[1], "Disponibilidad anual del buque", "net.vessel.convencional.availability", 0.5, 1.0, 0.01)
+    opt_num(cols[2], "Horas de trabajo offshore al día", "ops.offshore.work_hours_per_day", 6.0, 24.0, 1.0, "%.0f")
+
+st.subheader("Resultado")
 base_reg = load_scenario(sc).resolved_registry()
 reg = lib.registry_with(base_reg, tests)
 islands = s["islands"]
