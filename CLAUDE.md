@@ -71,3 +71,4 @@ Repositorio privado. No subir datos brutos del cliente ni documentos de la CAF o
 - `docs/model_spec.md`: especificación v0.2 (arquitectura v5).
 - `docs/context_update_2026-11-05.md`: acuerdos del chat de diseño del 05/11/2026 y peticiones abiertas.
 - `docs/demand_model.md`: método de B1, cómo rellenar el libro de demanda y los históricos.
+- `docs/context_prompt.md`: prompt de contexto para otra IA o sesión (actualizar al cerrar hitos).
