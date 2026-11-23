@@ -14,5 +14,5 @@ S02,infra_sz=mejora_muelle|rampa_roro|multiproposito,requiere_estudio,Obras mari
 S03,hub=baltra_lolo|baltra_roro|baltra_multiproposito,requiere_estudio,"Hub en Baltra (actual puerto de combustibles): viabilidad ambiental, uso del suelo (FAE), convivencia con carga peligrosa, bioseguridad y cruce del canal de Itabaca",ALG 23/11/2026
 S04,ruta3=integrada_principal,requiere_estudio,Calado y fondeo del buque principal en Isabela y Floreana,ALG 23/11/2026
 S05,guayaquil=G1|G2,requiere_estudio,Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil,ALG 23/11/2026
-R11,hub=baltra_lolo|baltra_roro|baltra_multiproposito;itinerario=punto_a_punto,inviable,Con hub el buque principal hace una sola escala (Baltra): el itinerario es multiescala por definición,ALG 23/11/2026
-R12,ruta3=integrada_principal;itinerario=punto_a_punto,inviable,La Ruta 3 integrada exige un itinerario multiescala,ALG 23/11/2026
+R11,hub=baltra_lolo|baltra_roro|baltra_multiproposito;itinerario=punto_a_punto|mixto,inviable,Con hub el buque principal hace una sola escala (Baltra): el itinerario es multiescala por definición,ALG 23/11/2026
+R12,ruta3=integrada_principal;itinerario=punto_a_punto|mixto,inviable,La Ruta 3 integrada exige un itinerario multiescala,ALG 23/11/2026

@@ -45,13 +45,13 @@ def test_route_paths_are_contiguous(tables):
 
 
 # ------------------------------------------------------------ predefinidas
-@pytest.mark.parametrize("cid,status", [("A", "viable"), ("A1", "condicionado_inversion"), ("B1", "requiere_estudio"),
+@pytest.mark.parametrize("cid,status", [("A", "viable"), ("A2", "viable"), ("A3", "viable"), ("A1", "condicionado_inversion"), ("B1", "requiere_estudio"),
                                         ("B", "requiere_estudio"), ("C", "requiere_estudio"), ("D", "requiere_estudio")])
 def test_presets_status(tables, cid, status):
     ev = evaluate(tables, tables.preset(cid))
     assert ev.status == status, ev.violations
     assert not ev.redundant
-    assert set(ev.routes) >= {"santa_cruz", "san_cristobal", "isabela", "floreana"}
+    assert {k.split("|")[0] for k in ev.routes} >= {"santa_cruz", "san_cristobal", "isabela", "floreana"}
 
 
 def test_hub_routes_every_island_through_baltra(tables):
@@ -111,13 +111,15 @@ def test_explore_subset(tables):
 def test_flows_conserve_demand(tables, reg):
     for cid in tables.preset_ids:
         ev = evaluate(tables, tables.preset(cid))
+        if ev.variants:
+            continue                                      # el mixto tiene su propio test
         s = size(reg, tables, ev, DEM)
         firsts = {ev.routes[i][0] for i in DEM}          # varias islas comparten el primer enlace
         assert sum(s.link_flows_t[l] for l in firsts) == pytest.approx(sum(DEM.values())), cid
 
 
 def test_calls_formula_and_nan_for_missing(tables, reg):
-    ev = evaluate(tables, tables.preset("A"))
+    ev = evaluate(tables, tables.preset("A3"))
     s = size(reg, tables, ev, DEM)
     main = next(v for v in s.vessels if v["role"] == "principal")
     assert main["calls_year"] == pytest.approx((DEM["santa_cruz"] + DEM["san_cristobal"]) / reg.get("net.vessel.convencional.payload_t"))
@@ -127,7 +129,7 @@ def test_calls_formula_and_nan_for_missing(tables, reg):
 
 
 def test_fleet_formula_with_all_params(tables, reg):
-    ev = evaluate(tables, tables.preset("A"))
+    ev = evaluate(tables, tables.preset("A3"))
     r = with_params(reg, **{
         "net__vessel__convencional__speed_kn": 10, "net__vessel__convencional__availability": 0.9,
         "ops__time__port__principal__caraguay__G0": 4,
@@ -144,7 +146,7 @@ def test_fleet_formula_with_all_params(tables, reg):
 
 def test_barge_formula(tables, reg):
     """Gabarras = ⌈(t por escala / capacidad) × ciclo / (días de descarga × horas al día)⌉."""
-    ev = evaluate(tables, tables.preset("A"))
+    ev = evaluate(tables, tables.preset("A3"))
     s0 = size(reg, tables, ev, DEM)
     assert "ops.offshore.work_hours_per_day" in s0.pending
     assert all(math.isnan(b["barges_required"]) for b in s0.barges)
@@ -154,7 +156,7 @@ def test_barge_formula(tables, reg):
     main = next(v for v in s.vessels if v["role"] == "principal")
     t_call = DEM["san_cristobal"] / main["calls_year"]
     cap = reg.get("net.barge.gabarras_actuales.capacity_containers") * reg.get("net.unit.t_per_container")
-    window = reg.get("ops.time.port.principal.sc_fondeo.offshore_actual.discharge")   # sin los vacíos
+    window = reg.get("ops.time.port.principal.sc_fondeo.offshore_actual")   # vacíos en paralelo: la estancia es la descarga
     assert b["trips_per_call"] == pytest.approx(t_call / cap)
     assert b["barges_required"] == math.ceil(t_call / cap * reg.get("ops.barge.sc_fondeo.cycle_hours") / (window * 12))
 
@@ -166,7 +168,7 @@ def test_point_to_point_itinerary(tables, reg):
     s = size(reg, tables, ev, DEM)
     main = [v for v in s.vessels if v["role"] == "principal"]
     assert sorted(v["islands"][0] for v in main) == ["san_cristobal", "santa_cruz"]
-    multi = size(reg, tables, evaluate(tables, tables.preset("A")), DEM)
+    multi = size(reg, tables, evaluate(tables, tables.preset("A3")), DEM)
     assert sum(v["calls_year"] for v in main) == pytest.approx(
         next(v for v in multi.vessels if v["role"] == "principal")["calls_year"])
     sc = next(v for v in main if v["islands"] == ["san_cristobal"])
@@ -176,7 +178,7 @@ def test_point_to_point_itinerary(tables, reg):
 
 
 def test_draft_restriction(tables, reg):
-    ev = evaluate(tables, tables.preset("A"))
+    ev = evaluate(tables, tables.preset("A3"))
     r = with_params(reg, net__vessel__convencional__draft_m=8, net__node__sc_fondeo__draft_m=6)
     assert any("Calado" in v for v in size(r, tables, ev, DEM).violations)
 
@@ -201,3 +203,23 @@ def test_custom_config_in_scenario(tables, reg):
     assert not check_alternatives(sc).failed
     sc.network_configs["D2"]["op_sz"] = "roro_rampa"
     assert check_alternatives(sc).failed
+
+
+def test_mixed_itinerary(tables, reg):
+    """Mixto: f de la carga en viajes a las dos islas y 1 − f en viajes a una isla."""
+    ev = evaluate(tables, tables.preset("A"))
+    assert ev.status == "viable" and set(ev.variants) == {"multiescala", "punto_a_punto"}
+    s0 = size(reg, tables, ev, DEM)
+    assert "net.itinerary.multistop_share" in s0.pending
+    cal = next(c for c in s0.calibration if c["role"] == "principal")
+    assert cal["model_calls"] == pytest.approx((DEM["santa_cruz"] + DEM["san_cristobal"]) / reg.get("net.vessel.convencional.payload_t"))
+    r = with_params(reg, net__itinerary__multistop_share=0.6)
+    s = size(r, tables, ev, DEM)
+    assert s.link_flows_t["L_scf_itf"] == pytest.approx(0.6 * DEM["santa_cruz"])
+    assert s.link_flows_t["L_or_itf"] == pytest.approx(0.4 * DEM["santa_cruz"])
+    assert s.link_flows_t["L_or_scf"] == pytest.approx(DEM["san_cristobal"] + 0.6 * DEM["santa_cruz"])
+    main = [v for v in s.vessels if v["role"] == "principal"]
+    assert {v["itinerary"] for v in main} == {"multiescala", "punto_a_punto"}
+    assert sum(v["calls_year"] for v in main) == pytest.approx(cal["model_calls"])
+    r3 = [v for v in s.vessels if v["role"] == "ruta3"]
+    assert len(r3) == 1 and r3[0]["t_year"] == pytest.approx(DEM["isabela"] + DEM["floreana"])

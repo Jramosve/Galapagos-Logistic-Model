@@ -60,7 +60,7 @@ flowchart LR
 
 ## A: Comparador: configuración actual sin inversiones
 
-Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = multiescala; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
+Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = mixto; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
 
 ```mermaid
 %% A
@@ -81,20 +81,22 @@ flowchart LR
     caraguay ==>|principal| sc_fondeo
     sc_fondeo -->|gabarra| sc_muelle
     sc_muelle -->|terrestre| sc_desconsolidacion
-    sc_fondeo ==>|principal| itabaca_fondeo
-    itabaca_fondeo -->|gabarra| itabaca_muelle
-    itabaca_muelle -->|terrestre| puerto_ayora
     caraguay -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
     isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| caraguay
     floreana_fondeo -.->|ruta3| caraguay
+    sc_fondeo ==>|principal| itabaca_fondeo
+    itabaca_fondeo -->|gabarra| itabaca_muelle
+    itabaca_muelle -->|terrestre| puerto_ayora
+    caraguay ==>|principal| itabaca_fondeo
+    sc_fondeo ==>|principal| caraguay
 ```
 
 ## A1: Comparador optimizado
 
-Estado: **condicionado_inversion**. guayaquil = G3; buque_principal = convencional; itinerario = multiescala; op_sc = offshore_optimizado; op_sz = offshore_optimizado; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_nuevas
+Estado: **condicionado_inversion**. guayaquil = G3; buque_principal = convencional; itinerario = mixto; op_sc = offshore_optimizado; op_sz = offshore_optimizado; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_nuevas
 
 ```mermaid
 %% A1
@@ -115,18 +117,20 @@ flowchart LR
     caraguay ==>|principal| sc_fondeo
     sc_fondeo -->|gabarra| sc_muelle
     sc_muelle -->|terrestre| sc_desconsolidacion
-    sc_fondeo ==>|principal| itabaca_fondeo
-    itabaca_fondeo -->|gabarra| itabaca_muelle
-    itabaca_muelle -->|terrestre| puerto_ayora
     caraguay -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
     isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| caraguay
     floreana_fondeo -.->|ruta3| caraguay
+    sc_fondeo ==>|principal| itabaca_fondeo
+    itabaca_fondeo -->|gabarra| itabaca_muelle
+    itabaca_muelle -->|terrestre| puerto_ayora
+    caraguay ==>|principal| itabaca_fondeo
+    sc_fondeo ==>|principal| caraguay
 ```
 
-## A2: Comparador con rutas 1 y 2 punto a punto
+## A2: Comparador, cota: todos los viajes a una sola isla
 
 Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = punto_a_punto; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
 
@@ -159,6 +163,40 @@ flowchart LR
     itabaca_fondeo -->|gabarra| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
     sc_fondeo ==>|principal| caraguay
+```
+
+## A3: Comparador, cota: todos los viajes a las dos islas
+
+Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = multiescala; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
+
+```mermaid
+%% A3
+flowchart LR
+    sc_muelle["Muelle de Puerto Baquerizo Moreno"]
+    sc_fondeo["Fondeo de San Cristóbal"]
+    sc_desconsolidacion["Zona de desconsolidación de San Cristóbal"]
+    puertogal["PuertoGal"]
+    puerto_villamil["Puerto Villamil"]
+    puerto_velasco_ibarra["Puerto Velasco Ibarra"]
+    puerto_ayora["Puerto Ayora"]
+    itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
+    itabaca_fondeo["Fondeo del canal de Itabaca"]
+    isabela_fondeo["Fondeo de Puerto Villamil"]
+    floreana_fondeo["Fondeo de Floreana"]
+    caraguay["Puerto de Caraguay"]
+    puertogal -->|terrestre| caraguay
+    caraguay ==>|principal| sc_fondeo
+    sc_fondeo -->|gabarra| sc_muelle
+    sc_muelle -->|terrestre| sc_desconsolidacion
+    sc_fondeo ==>|principal| itabaca_fondeo
+    itabaca_fondeo -->|gabarra| itabaca_muelle
+    itabaca_muelle -->|terrestre| puerto_ayora
+    caraguay -.->|ruta3| isabela_fondeo
+    isabela_fondeo -->|gabarra| puerto_villamil
+    isabela_fondeo -.->|ruta3| floreana_fondeo
+    floreana_fondeo -->|gabarra| puerto_velasco_ibarra
+    itabaca_fondeo ==>|principal| caraguay
+    floreana_fondeo -.->|ruta3| caraguay
 ```
 
 ## B1: Terminal multipropósito en Guayaquil con offshore optimizado

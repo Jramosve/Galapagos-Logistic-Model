@@ -44,7 +44,7 @@ Los parámetros numéricos viven en el registro (`input_registry.csv`), con esto
 ## 3. Decisiones independientes
 | Decisión | Opciones |
 |---|---|
-| `itinerario` | multiescala (un viaje descarga en San Cristóbal y Santa Cruz) · punto a punto (Ruta 1 San Cristóbal y Ruta 2 Santa Cruz separadas; lámina ALG 1.1.A) |
+| `itinerario` | multiescala (un viaje descarga en San Cristóbal y Santa Cruz) · punto a punto (cada viaje a una sola isla) · **mixto** (situación actual: una fracción f, `net.itinerary.multistop_share`, en viajes a las dos islas; el resto a una sola) |
 | `guayaquil` | G0 actual (PuertoGal + Caraguay) · G1 terminal RoRo · G2 multipropósito · G3 optimización de lo actual |
 | `buque_principal` | convencional · LoLo (sin grúas) · RoRo · multipropósito |
 | `op_sc`, `op_sz` | offshore actual · offshore optimizado · atraque directo · rampa RoRo; en Santa Cruz, además, cruce desde el hub |
@@ -87,6 +87,14 @@ Cada fórmula devuelve NaN si le falta un parámetro.
 - **Gabarras por fondeo** = ⌈(t por escala / capacidad) × ciclo (h) / (estancia en fondeo (d) × horas de trabajo al día)⌉. El resultado se compara con las disponibles.
 - **Cruce del canal**: utilización = t/año / (capacidad diaria × 365).
 - **Capacidad requerida por nodo** = t/año que llegan al nodo. Se compara con `net.node.<nodo>.capacity_t_year`.
+
+## 5 bis. Itinerario mixto
+Se evalúa cada itinerario puro y se une el resultado:
+- se dimensiona cada uno con su parte de la carga de la ruta 1/2 (f y 1 − f);
+- se suman flujos, escalas y buques-día;
+- la Ruta 3 se cuenta una sola vez.
+
+Las escalas totales no dependen de f (carga / carga por escala); la rotación y la flota sí. La calibración usa las escalas totales, así que funciona aunque f esté pendiente. Los comparadores A2 (f = 0) y A3 (f = 1) acotan el resultado.
 
 ## 6. Salida: `ServicePlan` (contrato ampliado, compatible con B3–B6)
 - `alternative` (id de la configuración) y `family` (A–D);

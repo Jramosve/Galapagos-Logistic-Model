@@ -34,10 +34,10 @@ REQUEST_KINDS = [
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
-    ("itinerario.rutas_1_2", "na", "Lámina: 'tres rutas punto a punto' y 185 / 65 contenedores por buque. Si cada buque sirve una sola isla, "
-     "hacen falta 24,6 t por contenedor y más escalas a San Cristóbal que a Santa Cruz; si 'punto a punto' significa Guayaquil–islas sin "
-     "escalas intermedias y cada buque descarga en las dos, salen 11,4 t por contenedor y 28 escalas. ¿Cuál es?", "Javi / Seporgalsa", "alta"),
-    ("vacios.islas", "days", "¿Los 3 d de carga de vacíos en cada isla son adicionales a la descarga de la lámina (5 d y 2–2,5 d)?", "Javi", "alta"),
+    ("itinerario.multiescala", "fraction", "Itinerario mixto: fracción de la carga (o de los viajes) de la ruta 1/2 que hace las dos islas en el "
+     "mismo viaje (net.itinerary.multistop_share). Lista de escalas de 2025 con la isla de descarga", "Seporgalsa / SPTMF / armadores", "alta"),
+    ("tiempos.prensa", "days", "Estancia en islas 7,25 d (5 + 2,25, vacíos en paralelo) frente a 12–15 d de prensa: ¿esperas de inspección, "
+     "clima o libre plática?", "Javi / visita de campo", "media"),
     ("gabarras.numero", "count", "Número de gabarras del OPC en San Cristóbal y en Santa Cruz", "Seporgalsa", "alta"),
     ("rotacion.retorno", "nm", "Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación)", "Javi", "alta"),
     ("rotacion.atraque_guayaquil", "days", "Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d)",

@@ -41,6 +41,7 @@ class Evaluation:
     governing: dict[str, tuple[str, str]] = field(default_factory=dict)  # nodo → (decisión, opción)
     required: set[str] = field(default_factory=set)          # capacidades exigidas (cap@nodo)
     redundant: list[str] = field(default_factory=list)       # inversiones que nada utiliza
+    variants: dict[str, "Evaluation"] = field(default_factory=dict)  # itinerario mixto: una evaluación por itinerario puro
 
     @property
     def conditions(self) -> list[str]:
@@ -84,6 +85,43 @@ def complete(tables: NetworkTables, config: dict[str, str]) -> tuple[dict[str, s
 
 
 def evaluate(tables: NetworkTables, config: dict[str, str]) -> Evaluation:
+    """Evalúa una configuración. Con itinerario mixto (opción con transfer = mixto) evalúa cada
+    itinerario puro de la decisión y une el resultado: unos viajes hacen las dos islas y otros una."""
+    itin = tables.decisions_with_role("itinerary")
+    if itin and config.get(itin[0]) in tables.options(itin[0]) and tables.option(itin[0], config[itin[0]])["transfer"] == "mixto":
+        return _evaluate_mixed(tables, config, itin[0])
+    return _evaluate_pure(tables, config)
+
+
+def _evaluate_mixed(tables: NetworkTables, config: dict[str, str], dec: str) -> Evaluation:
+    pures = [o for o in tables.options(dec) if tables.option(dec, o)["transfer"] not in ("mixto", "")]
+    evs = {o: _evaluate_pure(tables, {**config, dec: o}) for o in pures}
+    ev = _evaluate_pure(tables, config, check_routes=False)       # reglas propias del mixto (p. ej. con hub)
+    ev.variants = evs
+    ev.routes, ev.route_ids = {}, {}
+    for o, e in evs.items():
+        ev.violations += [f"[{o}] {v}" for v in e.violations]
+        ev.studies += [s for s in e.studies if s not in ev.studies]
+        ev.redundant = sorted(set(ev.redundant) & set(e.redundant)) if ev.redundant else list(e.redundant)
+        ev.routes.update({f"{k}|{o}": p for k, p in e.routes.items()})
+        ev.route_ids.update({f"{k}|{o}": r for k, r in e.route_ids.items()})
+        ev.active_nodes = list(dict.fromkeys(ev.active_nodes + e.active_nodes))
+        ev.active_links = list(dict.fromkeys(ev.active_links + e.active_links))
+        ev.required |= e.required
+        ev.governing.update(e.governing)
+    ev.redundant = sorted(set.intersection(*(set(e.redundant) for e in evs.values()))) if evs else []
+    status = "viable"
+    if ev.investments:
+        status = _worse(status, "condicionado_inversion")
+    if ev.studies:
+        status = _worse(status, "requiere_estudio")
+    if ev.violations:
+        status = "inviable"
+    ev.status = status
+    return ev
+
+
+def _evaluate_pure(tables: NetworkTables, config: dict[str, str], check_routes: bool = True) -> Evaluation:
     config, issues = complete(tables, config)
     ev = Evaluation(config=config)
     if issues:
@@ -126,7 +164,7 @@ def evaluate(tables: NetworkTables, config: dict[str, str]) -> Evaluation:
                 fail(f"Isla {key}: más de una ruta modelada ({ev.route_ids[key]}, {r['id']})")
             ev.routes[key] = r["path"].split(">")
             ev.route_ids[key] = r["id"]
-    for i in DESTINATION_ISLANDS:
+    for i in DESTINATION_ISLANDS if check_routes else ():
         if i not in ev.routes:
             fail(f"Isla {i}: ninguna ruta modelada para esta combinación")
 
