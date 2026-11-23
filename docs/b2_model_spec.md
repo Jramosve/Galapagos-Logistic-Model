@@ -44,6 +44,7 @@ Los parámetros numéricos viven en el registro (`input_registry.csv`), con esto
 ## 3. Decisiones independientes
 | Decisión | Opciones |
 |---|---|
+| `itinerario` | multiescala (un viaje descarga en San Cristóbal y Santa Cruz) · punto a punto (Ruta 1 San Cristóbal y Ruta 2 Santa Cruz separadas; lámina ALG 1.1.A) |
 | `guayaquil` | G0 actual (PuertoGal + Caraguay) · G1 terminal RoRo · G2 multipropósito · G3 optimización de lo actual |
 | `buque_principal` | convencional · LoLo (sin grúas) · RoRo · multipropósito |
 | `op_sc`, `op_sz` | offshore actual · offshore optimizado · atraque directo · rampa RoRo; en Santa Cruz, además, cruce desde el hub |
@@ -119,6 +120,7 @@ El reparto provisional por isla (Isabela 8,5 %) no cuadra con la carga observada
 ## 9. Limitaciones de esta versión
 - La Ruta 3 integrada solo se modela con transbordo offshore en San Cristóbal y en Itabaca.
 - Con hub, San Cristóbal se sirve en feeder, con transbordo o con atraque directo; la rampa RoRo para feeders no está modelada.
-- Un único tipo de feeder, y la misma flota de gabarras para todos los fondeos.
+- Un único tipo de feeder, y la misma flota de gabarras para todos los fondeos. Isabela y Floreana usan en realidad barcazas de agentes locales sin OPC, así que su cálculo de gabarras es solo orientativo.
+- Gabarras: capacidad en contenedores × t por contenedor; la ventana es la descarga sin la carga de vacíos.
 - Sin restricciones de marea, de ventana horaria ni del canal de acceso de Guayaquil: eso corresponde a B3.
 - La iteración de flota con B3 (`net.fleet.max_iterations`) sigue en una sola iteración hasta que B3 sea real.

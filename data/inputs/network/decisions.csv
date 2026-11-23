@@ -7,6 +7,8 @@ buque_principal,main_vessel,convencional,Buque de carga general con medios propi
 buque_principal,main_vessel,lolo,Portacontenedores sin grúas propias,,,,,,,,,0,ALG (Javi) 23/11/2026,supuesto,Requisitos en vessel_types.csv
 buque_principal,main_vessel,roro,Buque RoRo,,,,,,,,,0,ALG (Javi) 23/11/2026,supuesto,Requisitos en vessel_types.csv
 buque_principal,main_vessel,multiproposito,Buque multipropósito con grúas propias,,,,,,,,,0,ALG (Javi) 23/11/2026,supuesto,Requisitos en vessel_types.csv
+itinerario,itinerary,multiescala,Un viaje del buque principal descarga en San Cristóbal y en Santa Cruz,,,multiescala,,,,,,0,ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,Rotación descrita por Javi (23/11/2026); 185 + 65 contenedores por buque (lámina p. 6)
+itinerario,itinerary,punto_a_punto,Ruta 1 (San Cristóbal) y Ruta 2 (Santa Cruz) separadas,,,punto_a_punto,,,,,,0,ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,Lámina ALG p. 1: tres rutas punto a punto
 op_sc,island_op,offshore_actual,Transbordo offshore actual en San Cristóbal,san_cristobal,sc_fondeo,offshore,,sc_fondeo;sc_muelle;sc_desconsolidacion,,,,0,ALG (Javi) 23/11/2026,supuesto,
 op_sc,island_op,offshore_optimizado,Transbordo offshore con nuevas gabarras,san_cristobal,sc_fondeo,offshore,,sc_fondeo;sc_muelle;sc_desconsolidacion,,,,0,ALG (Javi) 23/11/2026,supuesto,Exige flota_transbordo = gabarras_nuevas
 op_sc,island_op,directo_muelle,Atraque directo en Puerto Baquerizo Moreno,san_cristobal,sc_muelle,directo,,sc_muelle;sc_desconsolidacion,,,atraque_directo@sc_muelle,0,ALG (Javi) 23/11/2026,supuesto,

@@ -44,7 +44,7 @@ def run(reg: Registry, alternative: str, iteration: int, annual_demand_t: dict[s
     status = "inviable" if violations else ev.status
     return ServicePlan(
         alternative=alternative, iteration=iteration, legs=legs, vessels=des.vessels,
-        frequency_per_month=main["frequency_per_month"] if main else float("nan"),
+        frequency_per_month=sum(v["frequency_per_month"] for v in des.vessels if v["role"] == "principal") if main else float("nan"),
         cargo_unit=tables.vessel(ev.vessel_types["principal"])["cargo_units"] if ev.vessel_types else None,
         intra_island=des.barges + des.crossings, stub=False, family=family, config=cfg, status=status,
         conditions=(["inviable"] if violations and "inviable" not in ev.conditions else []) + ev.conditions,

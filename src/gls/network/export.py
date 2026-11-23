@@ -34,21 +34,31 @@ REQUEST_KINDS = [
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
-    ("rotacion.retorno", "nm", "Distancia (o días) de regreso Itabaca–Guayaquil: completa la rotación del buque principal",
-     "Javi", "alta"),
-    ("rotacion.santa_cruz_vs_san_cristobal", "days", "Confirmar descarga 2,5 d en Santa Cruz (60 % de la carga) y 5 d en San Cristóbal (32 %): "
-     "el 23/11 se invirtieron respecto a la versión anterior", "Javi", "alta"),
+    ("itinerario.rutas_1_2", "na", "¿Rutas 1 y 2 punto a punto (lámina ALG p. 1) o un viaje que descarga en las dos islas (rotación de Javi, "
+     "185 + 65 contenedores por buque)? Fija el comparador (A multiescala o A2 punto a punto)", "Javi / Seporgalsa", "alta"),
+    ("rotacion.retorno", "nm", "Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación)", "Javi", "alta"),
+    ("rotacion.tiempos_islas", "days", "Descarga: lámina ALG ~5 d en Santa Cruz y 2–2,5 d en San Cristóbal; Javi (23/11) dio lo contrario. "
+     "Se usa la lámina; a validar en visita de campo", "Javi / visita de campo", "alta"),
+    ("rotacion.atraque_guayaquil", "days", "Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d)",
+     "Seporgalsa / armadores", "alta"),
     ("buques.rs_pioneer", "na", "Papel de RS Pioneer (32.200 t y 11 escalas en 2025; 7 escalas en 2026) y Vertom Thea (9 escalas en 2025), "
-     "ausentes de la lista de cuatro buques", "Javi / SPTMF", "alta"),
+     "ausentes de la lámina y de la lista de Javi", "Javi / SPTMF", "alta"),
+    ("buques.ruta3", "na", "Ruta 3: la lámina cita Paola y Tania II (OIM 2021); la SPTMF registra Isabella desde 2023 (11 escalas, 405 t). "
+     "¿Isabella sustituye a Tania II? ¿Cómo llega a Isabela el 8 % (≈7.000 t) si la Ruta 3 llevó ≈4.460 t?", "Javi / SPTMF", "alta"),
+    ("gabarra.capacidad", "containers/trip", "Gabarra: 2 camiones de 40 pies por viaje (lámina) frente a 4 camiones u 8 TEU (Javi); número de gabarras",
+     "Javi / Seporgalsa", "alta"),
+    ("contenedores.reparto", "count", "185 / 65 contenedores por buque (74 / 26 %) frente a 60 / 32 % en toneladas: peso por contenedor por isla",
+     "Seporgalsa / armadores", "media"),
+    ("carretera.santa_cruz", "km", "Itabaca–Puerto Ayora: 48 km (lámina p. 6) o 39,7 km hasta los patios del CGREG (p. 1)", "Javi", "baja"),
     ("reparto.isla.sptmf", "fraction", "Cifras SPTMF sin redondear y año (hoy 60 / 32 / 8 / <1 %)", "SPTMF", "media"),
-    ("buques.ruta", "count", "Qué buques sirven la Ruta 3 (Isabella, Paola) y si el buque principal descarga carga de Isabela: "
-     "el 8 % de Isabela (≈7.000 t) supera las 4.460 t del Isabella en 2025", "Javi (fotos de la cadena)", "alta"),
     ("unidad.carga", "fraction", "Reparto de la carga por unidad (contenedor, paletizada, suelta, rodada) por categoría", "ABG / armadores", "alta"),
-    ("teu.t", "t/m3", "Toneladas por TEU y por palé por categoría (conversión t → unidades)", "Armadores / OPG", "media"),
+    ("teu.t", "t/TEU", "Toneladas por TEU y por palé por categoría (conversión t → unidades)", "Armadores / OPG", "media"),
     ("gye.terminal.ubicacion", "na", "Ubicación candidata de la terminal nueva en Guayaquil (estuario o Posorja): fija distancias y calados",
      "MIT / ALG", "alta"),
     ("baltra.distancias", "nm", "Distancias de Baltra a Guayaquil, San Cristóbal, Isabela y Floreana (opción de hub)", "Javi", "media"),
-    ("baltra.uso_suelo", "na", "Suelo disponible en Baltra (FAE, aeropuerto) y viabilidad de un hub", "MIT / DPNG / FAE", "media"),
+    ("clima.san_cristobal", "days", "Días de parada de la grúa por viento y oleaje en el fondeo de Tijeretas", "Seporgalsa / INOCAR", "media"),
+    ("retorno.volumen", "t/year", "Volumen y composición de la carga de retorno por buque y ruta; quién paga vacíos y residuos", "Armadores / OPC / ABG", "media"),
+    ("baltra.uso_suelo", "na", "Suelo disponible en Baltra (FAE, aeropuerto, puerto de combustibles) y viabilidad de un hub", "MIT / DPNG / FAE", "media"),
     ("cruceros.aprovisionamiento", "t/year", "Puerto de aprovisionamiento de los cruceros (asignación de su carga)", "DPNG / armadores", "media"),
 ]
 
@@ -120,7 +130,7 @@ def data_requests(tables: NetworkTables, plans: dict) -> pd.DataFrame:
         out.append({"id": pid, "unit": unit, "purpose": purpose, "needed_by": "todas", "pending_source": src,
                     "priority": prio, "status": "pendiente"})
     df = pd.DataFrame(out)
-    df["_o"] = df["priority"].map({"alta": 0, "media": 1}).fillna(2)
+    df["_o"] = df["priority"].map({"alta": 0, "media": 1, "baja": 2}).fillna(3)
     return df.sort_values(["_o", "id"]).drop(columns="_o").reset_index(drop=True)
 
 

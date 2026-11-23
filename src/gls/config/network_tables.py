@@ -39,7 +39,7 @@ REQUIRED_COLUMNS = {
     "routes": {"id", "island", "when", "path"},
     "alternatives": {"config_id", "family", "label", "source", "status"},
 }
-ROLES = frozenset({"origin", "main_vessel", "island_op", "island_infra", "hub", "ruta3", "transfer_fleet"})
+ROLES = frozenset({"origin", "main_vessel", "itinerary", "island_op", "island_infra", "hub", "ruta3", "transfer_fleet"})
 RULE_STATUSES = ("inviable", "requiere_estudio")
 LINK_MODES = frozenset({"maritimo_principal", "maritimo_feeder", "maritimo_ruta3", "gabarra", "terrestre", "cruce_canal"})
 # Rol del buque que recorre cada modo marítimo (vocabulario, no parámetro).

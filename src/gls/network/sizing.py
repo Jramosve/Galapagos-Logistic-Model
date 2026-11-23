@@ -105,6 +105,11 @@ def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[st
         notes.append("Flujos de retorno (vacíos, residuos, reciclables) en NaN hasta tener los coeficientes de salida de B1")
 
     # ------------------------------------------------------- buques de línea
+    # Multiescala: un bucle con todas las islas del rol. Punto a punto: un bucle por isla
+    # (cada viaje sirve una sola isla y vuelve desde ella).
+    itin = tables.decisions_with_role("itinerary")
+    p2p = bool(itin) and tables.option(itin[0], ev.config[itin[0]])["transfer"] == "punto_a_punto"
+    returns = [p for k, p in ev.routes.items() if k.startswith("retorno:")]
     loops = {"principal": "maritimo_principal", "ruta3": "maritimo_ruta3"}
     vessels, calls_of = [], {}
     for role, mode in loops.items():
@@ -112,22 +117,30 @@ def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[st
         if not served:
             continue
         vt = ev.vessel_types[role]
-        load = sum(served.values())
         payload = look(f"net.vessel.{vt}.payload_t", f"Carga media por escala del buque {vt} (t/escala)")
-        calls = load / payload
-        legs = [lid for lid in ev.active_links if tables.link(lid)["mode"] == mode]
-        stops = {n for lid in legs for n in _resolved(tables, lid, ev.origin)[:2]}
         speed = look(f"net.vessel.{vt}.speed_kn", f"Velocidad de servicio del buque {vt}")
-        sea = sum(look.dist(*_resolved(tables, lid, ev.origin)[:2], f"Distancia del tramo {lid} (rotación)") for lid in legs) / speed / 24
-        port = sum(_port_time(look, ev, role, n) for n in stops)
-        rotation = sea + port
         avail = look(f"net.vessel.{vt}.availability", f"Disponibilidad anual del buque {vt} (fracción del año operativa)")
-        n = calls * rotation / (365 * avail)
-        calls_of[role] = calls
-        vessels.append({"role": role, "type": vt, "islands": sorted(served), "t_year": load, "payload_t": payload,
-                        "calls_year": calls, "frequency_per_month": calls / 12, "interval_days": 365 / calls if calls else NAN,
-                        "port_days": port, "sea_days": sea, "rotation_days": rotation, "vessels": n, "vessels_ceil": _ceil(n),
-                        "stops": sorted(stops)})
+        groups = [[i] for i in served] if (p2p and role == "principal") else [sorted(served)]
+        for g in groups:
+            nodes_g = {n for i in g for lid in ev.routes[i] for n in _resolved(tables, lid, ev.origin)[:2]}
+            legs = [lid for i in g for lid in ev.routes[i] if tables.link(lid)["mode"] == mode]
+            legs += [lid for p in returns for lid in p
+                     if tables.link(lid)["mode"] == mode and _resolved(tables, lid, ev.origin)[0] in nodes_g]
+            legs = list(dict.fromkeys(legs))
+            stops = {n for lid in legs for n in _resolved(tables, lid, ev.origin)[:2]}
+            load = sum(served[i] for i in g)
+            calls = load / payload
+            sea = sum(look.dist(*_resolved(tables, lid, ev.origin)[:2], f"Distancia del tramo {lid} (rotación)") for lid in legs) / speed / 24
+            port = sum(_port_time(look, ev, role, n) for n in stops)
+            rotation = sea + port
+            n = calls * rotation / (365 * avail)
+            for i in g:
+                calls_of[f"{role}:{i}"] = calls
+            calls_of[role] = calls_of.get(role, 0.0) + calls
+            vessels.append({"role": role, "type": vt, "islands": g, "t_year": load, "payload_t": payload,
+                            "calls_year": calls, "frequency_per_month": calls / 12, "interval_days": 365 / calls if calls else NAN,
+                            "port_days": port, "sea_days": sea, "rotation_days": rotation, "vessels": n, "vessels_ceil": _ceil(n),
+                            "stops": sorted(stops), "legs": legs})
 
     # -------------------------------------------------------------- feeders
     feeder = by_role.get("feeder", {})
@@ -154,12 +167,17 @@ def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[st
     # ------------------------------------------------------------- gabarras
     fleet_dec = tables.decisions_with_role("transfer_fleet")[0]
     fleet_opt = ev.config[fleet_dec]
-    cap_id = f"net.barge.{fleet_opt}.capacity_t"
-    if cap_id not in reg and f"net.barge.{fleet_opt}.capacity_teu" in reg:
-        # Capacidad en t = TEU por viaje × t por TEU (si falta la conversión, NaN).
-        cap = look(f"net.barge.{fleet_opt}.capacity_teu", "") * look("net.unit.t_per_teu", "Toneladas medias por TEU (conversión de la capacidad de las gabarras)")
+    # Capacidad por viaje: en t; o en contenedores × t/contenedor; o en TEU × t/TEU. Si falta la conversión, NaN.
+    if f"net.barge.{fleet_opt}.capacity_t" in reg:
+        cap = look(f"net.barge.{fleet_opt}.capacity_t", "")
+    elif f"net.barge.{fleet_opt}.capacity_containers" in reg:
+        cap = look(f"net.barge.{fleet_opt}.capacity_containers", "") * look(
+            "net.unit.t_per_container", "Toneladas medias por contenedor (conversión de la capacidad de las gabarras)")
+    elif f"net.barge.{fleet_opt}.capacity_teu" in reg:
+        cap = look(f"net.barge.{fleet_opt}.capacity_teu", "") * look(
+            "net.unit.t_per_teu", "Toneladas medias por TEU (conversión de la capacidad de las gabarras)")
     else:
-        cap = look(cap_id, f"Capacidad de carga por viaje de la gabarra ({fleet_opt})")
+        cap = look(f"net.barge.{fleet_opt}.capacity_t", f"Capacidad de carga por viaje de la gabarra ({fleet_opt})")
     hours = look("ops.offshore.work_hours_per_day", "Horas de trabajo al día en el transbordo offshore")
     barges = []
     for lid in ev.active_links:
@@ -172,10 +190,15 @@ def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[st
         arrivals = {MODE_VESSEL_ROLE.get(tables.link(x)["mode"]) for p in ev.routes.values() for x in p
                     if _resolved(tables, x, ev.origin)[1] == f and MODE_VESSEL_ROLE.get(tables.link(x)["mode"])}
         role = sorted(arrivals)[0] if arrivals else None
-        calls = calls_of.get(f"feeder:{f}") if role == "feeder" else calls_of.get(role, NAN)
+        isl = next((k for k, p in ev.routes.items() if lid in p and not k.startswith("retorno:")), None)
+        calls = calls_of.get(f"feeder:{f}") if role == "feeder" else calls_of.get(f"{role}:{isl}", calls_of.get(role, NAN))
         t_call = q / calls if calls else NAN
         cycle = look(f"ops.barge.{f}.cycle_hours", f"Ciclo de la gabarra {f}–{t} (carga, travesía, descarga, regreso)")
         stay = _port_time(look, ev, role or "principal", f)
+        dec, opt = ev.governing.get(f, ("", "sin_decision"))
+        win_id = f"ops.time.port.{role or 'principal'}.{f}.{opt}.discharge"
+        if win_id in reg:          # ventana de descarga (sin la carga de vacíos)
+            stay = look(win_id, "")
         need = (t_call / cap) * cycle / (stay * hours)
         barges.append({"link": lid, "anchorage": f, "berth": t, "vessel_role": role, "t_year": q, "t_per_call": t_call,
                        "trips_per_call": t_call / cap, "barges_required": _ceil(need), "fleet_option": fleet_opt})
@@ -216,11 +239,13 @@ def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[st
 
     # --------------------------------------------------- calibración con 2025
     calibration = []
-    for v in vessels:
-        pid = f"net.baseline.{v['role']}.calls.2025"
+    for role in dict.fromkeys(v["role"] for v in vessels):
+        pid = f"net.baseline.{role}.calls.2025"
         if pid in reg:
             obs = reg.get(pid)
-            calibration.append({"role": v["role"], "observed_calls_2025": obs, "model_calls": v["calls_year"],
-                                "observed_t_2025": obs * reg.get(f"net.baseline.{v['role']}.payload_t")
-                                if f"net.baseline.{v['role']}.payload_t" in reg else NAN, "model_t": v["t_year"]})
+            vs = [v for v in vessels if v["role"] == role]
+            pay = f"net.baseline.{role}.payload_t"
+            calibration.append({"role": role, "observed_calls_2025": obs, "model_calls": sum(v["calls_year"] for v in vs),
+                                "observed_t_2025": obs * reg.get(pay) if pay in reg else NAN,
+                                "model_t": sum(v["t_year"] for v in vs)})
     return Sizing(link_flows, node_flows, vessels, barges, crossings, infra, calibration, violations, notes, look.pending)

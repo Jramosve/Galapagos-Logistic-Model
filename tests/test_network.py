@@ -143,25 +143,36 @@ def test_fleet_formula_with_all_params(tables, reg):
 
 
 def test_barge_formula(tables, reg):
+    """Gabarras = ⌈(t por escala / capacidad) × ciclo / (días de descarga × horas al día)⌉."""
     ev = evaluate(tables, tables.preset("A"))
-    r = with_params(reg, net__barge__gabarras_actuales__capacity_t=100, ops__offshore__work_hours_per_day=12,
-                    ops__barge__sc_fondeo__cycle_hours=4)
+    s0 = size(reg, tables, ev, DEM)
+    assert "ops.offshore.work_hours_per_day" in s0.pending
+    assert all(math.isnan(b["barges_required"]) for b in s0.barges)
+    r = with_params(reg, ops__offshore__work_hours_per_day=12)
     s = size(r, tables, ev, DEM)
     b = next(x for x in s.barges if x["anchorage"] == "sc_fondeo")
     main = next(v for v in s.vessels if v["role"] == "principal")
     t_call = DEM["san_cristobal"] / main["calls_year"]
-    assert b["t_per_call"] == pytest.approx(t_call)
-    stay = r.get("ops.time.port.principal.sc_fondeo.offshore_actual")
-    assert b["barges_required"] == math.ceil(t_call / 100 * 4 / (stay * 12))
+    cap = reg.get("net.barge.gabarras_actuales.capacity_containers") * reg.get("net.unit.t_per_container")
+    window = reg.get("ops.time.port.principal.sc_fondeo.offshore_actual.discharge")   # sin los vacíos
+    assert b["trips_per_call"] == pytest.approx(t_call / cap)
+    assert b["barges_required"] == math.ceil(t_call / cap * reg.get("ops.barge.sc_fondeo.cycle_hours") / (window * 12))
 
 
-def test_barge_capacity_from_teu(tables, reg):
-    ev = evaluate(tables, tables.preset("A"))
-    s0 = size(reg, tables, ev, DEM)
-    assert "net.unit.t_per_teu" in s0.pending and all(math.isnan(b["trips_per_call"]) for b in s0.barges)
-    r = with_params(reg, net__unit__t_per_teu=10)
-    b = next(x for x in size(r, tables, ev, DEM).barges if x["anchorage"] == "sc_fondeo")
-    assert b["trips_per_call"] == pytest.approx(b["t_per_call"] / (8 * 10))
+def test_point_to_point_itinerary(tables, reg):
+    """Punto a punto: un bucle por isla; las escalas totales no cambian y cada isla tiene su rotación."""
+    ev = evaluate(tables, tables.preset("A2"))
+    assert ev.feasible and ev.route_ids["santa_cruz"] == "r_sz_p2p_off"
+    s = size(reg, tables, ev, DEM)
+    main = [v for v in s.vessels if v["role"] == "principal"]
+    assert sorted(v["islands"][0] for v in main) == ["san_cristobal", "santa_cruz"]
+    multi = size(reg, tables, evaluate(tables, tables.preset("A")), DEM)
+    assert sum(v["calls_year"] for v in main) == pytest.approx(
+        next(v for v in multi.vessels if v["role"] == "principal")["calls_year"])
+    sc = next(v for v in main if v["islands"] == ["san_cristobal"])
+    assert set(sc["legs"]) == {"L_or_scf", "L_scf_or"}
+    assert not math.isnan(sc["sea_days"])            # 600 nm ida y vuelta conocidos
+    assert evaluate(tables, cfg(tables, "C", itinerario="punto_a_punto")).status == "inviable"
 
 
 def test_draft_restriction(tables, reg):
