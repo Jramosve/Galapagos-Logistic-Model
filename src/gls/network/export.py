@@ -44,8 +44,8 @@ EXTRA_REQUESTS = [
      "Seporgalsa / armadores", "alta"),
     ("buques.rs_pioneer", "na", "Papel de RS Pioneer (32.200 t y 11 escalas en 2025; 7 escalas en 2026) y Vertom Thea (9 escalas en 2025), "
      "ausentes de la lámina y de la lista de Javi", "Javi / SPTMF", "alta"),
-    ("buques.ruta3", "na", "Ruta 3: la lámina cita Paola y Tania II (OIM 2021); la SPTMF registra Isabella desde 2023 (11 escalas, 405 t). "
-     "¿Isabella sustituye a Tania II? ¿Cómo llega a Isabela el 8 % (≈7.000 t) si la Ruta 3 llevó ≈4.460 t?", "Javi / SPTMF", "alta"),
+    ("ruta3.carga", "t/year", "Ruta 3 (Isabella y Paola): ¿cómo llega a Isabela el 8 % de la carga (≈7.000 t) si en 2025 el Isabella llevó ≈4.460 t "
+     "y Paola no tuvo escalas?", "Javi / SPTMF", "alta"),
     ("contenedores.reparto", "count", "185 / 65 contenedores por buque (74 / 26 %) frente a 60 / 32 % en toneladas: peso por contenedor por isla",
      "Seporgalsa / armadores", "media"),
     ("carretera.santa_cruz", "km", "Itabaca–Puerto Ayora: 48 km (lámina p. 6) o 39,7 km hasta los patios del CGREG (p. 1)", "Javi", "baja"),
