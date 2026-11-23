@@ -156,7 +156,7 @@ def test_barge_formula(tables, reg):
     main = next(v for v in s.vessels if v["role"] == "principal")
     t_call = DEM["san_cristobal"] / main["calls_year"]
     cap = reg.get("net.barge.gabarras_actuales.capacity_containers") * reg.get("net.unit.t_per_container")
-    window = reg.get("ops.time.port.principal.sc_fondeo.offshore_actual")   # vacíos en paralelo: la estancia es la descarga
+    window = reg.get("ops.time.port.principal.sc_fondeo.offshore_actual.discharge")   # ventana = días de descarga
     assert b["trips_per_call"] == pytest.approx(t_call / cap)
     assert b["barges_required"] == math.ceil(t_call / cap * reg.get("ops.barge.sc_fondeo.cycle_hours") / (window * 12))
 
@@ -210,7 +210,7 @@ def test_mixed_itinerary(tables, reg):
     ev = evaluate(tables, tables.preset("A"))
     assert ev.status == "viable" and set(ev.variants) == {"multiescala", "punto_a_punto"}
     s0 = size(reg, tables, ev, DEM)
-    assert "net.itinerary.multistop_share" in s0.pending
+    assert "net.itinerary.multistop_share" not in s0.pending          # dato del itinerario SPTMF
     cal = next(c for c in s0.calibration if c["role"] == "principal")
     assert cal["model_calls"] == pytest.approx((DEM["santa_cruz"] + DEM["san_cristobal"]) / reg.get("net.vessel.convencional.payload_t"))
     r = with_params(reg, net__itinerary__multistop_share=0.6)

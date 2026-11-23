@@ -35,12 +35,15 @@ queda es ruido del Monte Carlo y la senda de residentes.
 """)
     scn = st.radio("Escenario de turistas", ["organico", "bajo", "limitado"], horizontal=True)
     r = rec[rec["escenario"] == scn].drop(columns="escenario")
-    st.dataframe(r.style.format({c: "{:,.0f}" for c in r.columns if c != "paso"}), hide_index=True, width="stretch")
-    fig = go.Figure(go.Bar(x=r["paso"], y=r["P50 2060"], marker_color=lib.NAVY, text=[lib.fmt(v) for v in r["P50 2060"]],
-                           textposition="outside"))
-    lib.style_fig(fig, 340)
-    fig.update_layout(yaxis_title="P50 2060 (t)")
-    fig.update_yaxes(range=[r["P50 2060"].min() * 0.95, r["P50 2060"].max() * 1.02])
+    st.dataframe(lib.table(r, {c: 0 for c in r.columns if c != "paso"}), hide_index=True, width="stretch")
+    rr = r.iloc[::-1]
+    fig = go.Figure(go.Bar(x=rr["P50 2060"], y=rr["paso"], orientation="h", marker=dict(color="#2F6DB5", line=dict(width=0)),
+                           text=[lib.fmt(v) for v in rr["P50 2060"]], textposition="outside", cliponaxis=False,
+                           hovertemplate="%{y}<br>P50 2060: %{x:,.0f} t<extra></extra>"))
+    lib.style_fig(fig, 300)
+    fig.update_layout(margin=dict(l=330, r=60, t=20, b=36), bargap=0.4, xaxis_title="P50 2060 (t)")
+    fig.update_xaxes(range=[rr["P50 2060"].min() * 0.9, rr["P50 2060"].max() * 1.04], showgrid=True, gridcolor="#EEF2F6", tickformat=",.0f")
+    fig.update_yaxes(showgrid=False, tickformat="")
     st.plotly_chart(fig, width="stretch")
 
 st.subheader("Datos pendientes")

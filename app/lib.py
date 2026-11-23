@@ -95,27 +95,40 @@ def fmt(v, d=0) -> str:
 
 
 # ------------------------------------------------------------------------ B1
-@st.cache_data(show_spinner="Ejecutando el Monte Carlo de demanda…")
+CHUNK = 1000            # simulaciones por tanda (el cubo mensual de 1.000 simulaciones ocupa ~115 MB)
+ISLAND_COLOR = {"santa_cruz": "#2F6DB5", "san_cristobal": "#D9822B", "isabela": "#23977F", "floreana": "#8E6BBF"}  # validada (CVD)
+
+
+@st.cache_data(show_spinner="Ejecutando el Monte Carlo de demanda…", max_entries=6)
 def demand_summary(scenario: str, n_sims: int, overrides: tuple = ()) -> dict:
-    """Corre B1 y devuelve resúmenes pequeños (por simulación y año)."""
-    sc = load_scenario(scenario)
-    sc.simulation.n_sims = n_sims
-    sc.overrides = {**sc.overrides, **dict(overrides)}
-    reg = sc.resolved_registry()
-    d = run_demand(sc, reg)
-    t = d.fields["t"]
-    v = t.sel(direction="in")                                  # [sim, year, month, island, category]
-    years = t.coords["year"]
-    total = np.nansum(v, axis=(2, 3, 4))                        # [sim, year]
-    island = np.nansum(v, axis=(2, 4))                          # [sim, year, island]
-    cat = np.nansum(v, axis=(2, 3)).mean(axis=0)                # [year, category] media
-    month = np.nansum(v[:, 0], axis=(2, 3)).mean(axis=0)        # perfil del año base
-    res = d.fields["residents"].values
-    vis = d.fields["visitors"].values
-    stay = reg.get("dem.visitors.stay_nights") if "dem.visitors.stay_nights" in reg else float("nan")
-    return {"years": years, "total": total, "island": island, "islands": t.coords["island"], "cat": cat,
-            "cats": t.coords["category"], "month": month, "residents": res, "visitors": vis, "notes": d.notes,
-            "description": sc.description, "tourism": sc.tourism_scenario, "n": n_sims}
+    """Corre B1 en tandas de 1.000 simulaciones (semilla + k) y devuelve resúmenes por simulación y año."""
+    sc0 = load_scenario(scenario)
+    seed0 = sc0.simulation.seed
+    parts, notes = [], []
+    done, k = 0, 0
+    while done < n_sims:
+        sc = load_scenario(scenario)
+        sc.simulation.n_sims = min(CHUNK, n_sims - done)
+        sc.simulation.seed = seed0 + k
+        sc.overrides = {**sc.overrides, **dict(overrides)}
+        reg = sc.resolved_registry()
+        d = run_demand(sc, reg)
+        t = d.fields["t"]
+        v = t.sel(direction="in")                              # [sim, year, month, island, category]
+        parts.append({"total": np.nansum(v, axis=(2, 3, 4)), "island": np.nansum(v, axis=(2, 4)),
+                      "cat": np.nansum(v, axis=(2, 3)).sum(axis=0), "residents": np.asarray(d.fields["residents"].values),
+                      "visitors": np.asarray(d.fields["visitors"].values)})
+        notes = d.notes
+        coords = t.coords
+        done += sc.simulation.n_sims
+        k += 1
+        del d, t, v
+    cat = sum(p["cat"] for p in parts) / n_sims
+    return {"years": coords["year"], "total": np.concatenate([p["total"] for p in parts]),
+            "island": np.concatenate([p["island"] for p in parts]), "islands": coords["island"], "cat": cat,
+            "cats": coords["category"], "residents": np.concatenate([p["residents"] for p in parts]),
+            "visitors": np.concatenate([p["visitors"] for p in parts]), "notes": notes,
+            "description": sc0.description, "tourism": sc0.tourism_scenario, "n": n_sims, "chunks": k}
 
 
 def pct(a: np.ndarray, q, axis=0):
@@ -246,12 +259,20 @@ def bullet_list(items: list[str], color: str | None = None) -> None:
 def style_fig(fig, height: int = 380):
     """Estilo de gráfico sobrio: fondo blanco, rejilla fina, tipografía del documento."""
     fig.update_layout(height=height, template="none", paper_bgcolor="white", plot_bgcolor="white",
-                      font=dict(family=FONT, size=12, color="#26364A"), margin=dict(t=20, b=40, l=60, r=20),
-                      legend=dict(orientation="h", y=-0.15, x=0, font=dict(size=11)), separators=",.",
-                      colorway=[NAVY, BLUE, LIGHT, "#A9C6E4", GREY])
-    fig.update_xaxes(showgrid=False, linecolor="#C9D3DE", ticks="outside", tickcolor="#C9D3DE")
-    fig.update_yaxes(gridcolor="#EEF2F6", linecolor="#C9D3DE", zeroline=False)
+                      font=dict(family=FONT, size=12, color="#4A5A6E"), margin=dict(t=36, b=36, l=64, r=96),
+                      legend=dict(orientation="h", y=1.08, x=0, yanchor="bottom", font=dict(size=11), bgcolor="rgba(0,0,0,0)"),
+                      separators=",.", hoverlabel=dict(bgcolor="white", bordercolor="#C9D3DE", font=dict(family=FONT, size=12, color=NAVY)))
+    fig.update_xaxes(showgrid=False, showline=True, linecolor="#C9D3DE", linewidth=1, ticks="outside", ticklen=4,
+                     tickcolor="#C9D3DE", tickfont=dict(size=11))
+    fig.update_yaxes(gridcolor="#EEF2F6", gridwidth=1, showline=False, zeroline=False, tickformat=",.0f",
+                     tickfont=dict(size=11), title_font=dict(size=11, color="#6B7B8F"))
     return fig
+
+
+def end_label(fig, x, y, text, color=NAVY, yshift=0):
+    """Etiqueta directa al final de una serie (en vez de leyenda)."""
+    fig.add_annotation(x=x, y=y, text=text, showarrow=False, xanchor="left", xshift=8, yshift=yshift,
+                       font=dict(size=11, color=color, family=FONT))
 
 
 # --------------------------------------------------------- mapas satelitales
