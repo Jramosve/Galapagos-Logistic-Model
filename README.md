@@ -50,3 +50,7 @@ streamlit run app/Inicio.py
 Páginas: Demanda (B1), Red logística (B2: alternativas predefinidas o combinaciones propias, con supuestos
 de prueba que no se guardan) y Validación (checks, calibración y conciliación con el Excel de demanda del equipo,
 `python -m gls.checks.excel_reconciliation`).
+
+Logos: coloca los archivos oficiales en `app/assets/logos/` (`alg.png`, `caf.png`, `dyo.png`, `galapagos.png`; ver
+`LEEME.md`). Las imágenes de satélite (Esri World Imagery) las descarga el navegador: hace falta conexión a internet.
+Las coordenadas de los nodos están en `data/inputs/network/nodes.csv` (lat, lon) y las vistas del mapa en `map_views.csv`.

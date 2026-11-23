@@ -4,7 +4,9 @@ Las coordenadas de los nodos son esquemáticas (presentación del mapa), no dato
 """
 from __future__ import annotations
 
+import base64
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -20,7 +22,10 @@ from gls.network import run as network_run
 from gls.network.engine import evaluate
 from gls.orchestrator import run_demand
 
-BLUE, LIGHT, GREY, RED, GREEN, AMBER = "#0B3D91", "#5B8FD9", "#8A94A6", "#C0392B", "#2E8B57", "#D68910"
+# Paleta ALG (láminas del proyecto): azules, blanco y acentos suaves.
+NAVY, BLUE, LIGHT, PALE, TEAL = "#0A2F5C", "#0070C0", "#5B9BD5", "#EAF3FB", "#00A99D"
+GREY, RED, GREEN, AMBER = "#8A9BB0", "#D9534F", "#2E9E6B", "#F0A04B"
+ASSETS = Path(__file__).resolve().parent / "assets"
 ISLAND_LABEL = {"santa_cruz": "Santa Cruz", "san_cristobal": "San Cristóbal", "isabela": "Isabela", "floreana": "Floreana"}
 SCENARIO_LABEL = {"base": "Turistas orgánico (base)", "turistas_bajo": "Turistas bajo", "turistas_limitado": "Turistas limitado",
                   "sensibilidad_regresion_pib": "Sensibilidad: regresión con el PIB",
@@ -61,8 +66,16 @@ def table(df: pd.DataFrame, decimals: dict[str, int]) -> pd.DataFrame:
     return out
 
 
-MODE_STYLE = {"maritimo_principal": (BLUE, "solid", 3), "maritimo_feeder": (LIGHT, "dash", 2), "maritimo_ruta3": (AMBER, "dash", 2),
-              "gabarra": (GREY, "dot", 2), "terrestre": ("#555555", "solid", 1), "cruce_canal": (GREY, "dashdot", 2)}
+MODE_STYLE = {"maritimo_principal": (BLUE, "solid", 3), "maritimo_feeder": (TEAL, "dash", 2), "maritimo_ruta3": (AMBER, "dash", 2),
+              "gabarra": ("#9CC3E6", "dot", 2), "terrestre": (GREY, "solid", 1), "cruce_canal": (TEAL, "dashdot", 2)}
+MODE_LABEL = {"maritimo_principal": "Buque principal (rutas 1/2)", "maritimo_feeder": "Feeder desde Baltra",
+              "maritimo_ruta3": "Ruta 3 (Isabela y Floreana)", "gabarra": "Gabarra / barcaza", "terrestre": "Camión",
+              "cruce_canal": "Cruce del canal de Itabaca"}
+KIND_COLOR = {"fondeo": "#FFD166", "puerto_isla": "#FFFFFF", "puerto_origen": "#FFFFFF", "centro_consolidacion": "#9CC3E6",
+              "almacen": "#9CC3E6", "centro_distribucion": "#9CC3E6", "hub": TEAL}
+KIND_LABEL = {"fondeo": "Fondeadero", "puerto_isla": "Muelle", "puerto_origen": "Puerto de origen",
+              "centro_consolidacion": "Patio de consolidación", "almacen": "Patio / desconsolidación",
+              "centro_distribucion": "Patio de destino", "hub": "Hub logístico"}
 
 
 def scenarios() -> list[str]:
@@ -154,3 +167,145 @@ def checks(scenario: str) -> pd.DataFrame:
     res = run_all(load_scenario(scenario))
     return pd.DataFrame([{"check": r.check, "estado": r.status.value, "mensaje": r.message, "detalle": "\n".join(r.items)}
                          for r in res])
+
+
+# ------------------------------------------------------------------ estilo
+CSS = f"""
+<style>
+  .block-container {{padding-top: 3.2rem; max-width: 1400px;}}
+  h1, h2, h3 {{color: {NAVY}; font-weight: 700;}}
+  h1 {{font-size: 2.0rem;}}
+  [data-testid="stSidebar"] {{background: {PALE}; border-right: 1px solid #D6E6F5;}}
+  [data-testid="stMetric"] {{background: #FFFFFF; border: 1px solid #D6E6F5; border-left: 5px solid {BLUE};
+                             border-radius: 10px; padding: 10px 14px;}}
+  [data-testid="stMetricValue"] {{color: {NAVY};}}
+  .gls-header {{display:flex; align-items:center; justify-content:space-between; padding: 6px 0 12px 0;
+               border-bottom: 3px solid {BLUE}; margin-bottom: 14px;}}
+  .gls-logos {{display:flex; align-items:center; gap: 22px;}}
+  .gls-logos img {{height: 52px;}}
+  .gls-badge {{font-weight:800; font-size: 1.35rem; color:{NAVY}; letter-spacing: .5px;}}
+  .gls-sub {{color:{GREY}; font-size:.85rem; text-align:right;}}
+  .gls-card {{background:#FFFFFF; border:1px solid #D6E6F5; border-radius:10px; padding:12px 16px; margin-bottom:10px;}}
+  .gls-card b {{color:{NAVY};}}
+  .stTabs [data-baseweb="tab"] {{font-weight:600; color:{NAVY};}}
+</style>
+"""
+
+
+def _logo(name: str, fallback_text: str, fallback_file: str | None = None) -> str:
+    for ext, mime in ((".svg", "image/svg+xml"), (".png", "image/png")):
+        f = ASSETS / "logos" / f"{name}{ext}"
+        if f.exists():
+            return f'<img src="data:{mime};base64,{base64.b64encode(f.read_bytes()).decode()}" alt="{fallback_text}">'
+    if fallback_file and (ASSETS / "logos" / fallback_file).exists():
+        f = ASSETS / "logos" / fallback_file
+        return f'<img src="data:image/svg+xml;base64,{base64.b64encode(f.read_bytes()).decode()}" alt="{fallback_text}">'
+    return f'<span class="gls-badge">{fallback_text}</span>'
+
+
+def header(title: str, subtitle: str = "") -> None:
+    """Cabecera común: logos (app/assets/logos) y título de la página."""
+    st.markdown(CSS, unsafe_allow_html=True)
+    logos = "".join([_logo("alg", "ALG"), _logo("dyo", ""), _logo("caf", "CAF"),
+                     _logo("galapagos", "Galápagos", "galapagos_tortuga.svg")])
+    st.markdown(f'<div class="gls-header"><div class="gls-logos">{logos}</div>'
+                f'<div class="gls-sub">APP Sistema Logístico de Abastecimiento de Galápagos<br>Modelo de alternativas · uso interno</div></div>',
+                unsafe_allow_html=True)
+    st.title(title)
+    if subtitle:
+        st.caption(subtitle)
+
+
+def card(html: str) -> None:
+    st.markdown(f'<div class="gls-card">{html}</div>', unsafe_allow_html=True)
+
+
+# --------------------------------------------------------- mapas satelitales
+SATELLITE = {"sourcetype": "raster", "below": "traces", "sourceattribution": "Imagen: Esri, Maxar, Earthstar Geographics",
+             "source": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"]}
+LABELS = {"sourcetype": "raster", "below": "traces",
+          "source": ["https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"]}
+
+
+@st.cache_data
+def map_tables():
+    tb = load_network_tables()
+    views = pd.read_csv(tb.path / "map_views.csv")
+    way = pd.read_csv(tb.path / "map_waypoints.csv")
+    return views, way
+
+
+def _coords(tb) -> dict:
+    n = tb.nodes
+    out = {}
+    for r in n.itertuples():
+        try:
+            out[r.id] = (float(r.lat), float(r.lon))
+        except (TypeError, ValueError):
+            pass
+    return out
+
+
+def satellite_map(plan, view_id: str, height: int = 560):
+    """Mapa satelital con los flujos de la configuración (ancho de línea ∝ t/año de diseño)."""
+    import plotly.graph_objects as go
+
+    tb = tables()
+    views, way = map_tables()
+    v = views.set_index("id").loc[view_id]
+    xy = _coords(tb)
+    gulf = way[way["applies_to"] == "ORIGEN"]
+    wp = [(float(r.lat), float(r.lon)) for r in gulf.itertuples()]
+    flows = [leg["t_year_design"] for leg in plan.legs if isinstance(leg["t_year_design"], (int, float)) and not math.isnan(leg["t_year_design"])]
+    fmax = max(flows) if flows else 1.0
+    fig = go.Figure()
+    shown = set()
+    missing = set()
+    for leg in plan.legs:
+        a, b, m = leg["from"], leg["to"], leg["mode"]
+        if a not in xy or b not in xy:
+            missing |= {n for n in (a, b) if n not in xy}
+            continue
+        pts = [xy[a]]
+        origin_side = tb.nodes.set_index("id").loc[a, "island"] == "guayaquil" or tb.nodes.set_index("id").loc[b, "island"] == "guayaquil"
+        if origin_side and m.startswith("maritimo"):
+            pts = [xy[a]] + (wp if tb.nodes.set_index("id").loc[a, "island"] == "guayaquil" else wp[::-1]) + [xy[b]]
+        else:
+            pts.append(xy[b])
+        t = leg["t_year_design"]
+        w = 2 + 7 * (t / fmax) if isinstance(t, (int, float)) and not math.isnan(t) and t > 0 else 1.5
+        colr = MODE_STYLE[m][0]
+        fig.add_trace(go.Scattermap(lat=[p[0] for p in pts], lon=[p[1] for p in pts], mode="lines",
+                                    line=dict(width=w, color=colr), name=MODE_LABEL[m], legendgroup=m, showlegend=m not in shown,
+                                    hovertext=f"{MODE_LABEL[m]} · {leg['link']} · {fmt(t)} t/año (diseño)", hoverinfo="text"))
+        shown.add(m)
+    nd = tb.nodes.set_index("id")
+    active = [n for n in plan.active_nodes if n in xy]
+    fig.add_trace(go.Scattermap(lat=[xy[n][0] for n in active], lon=[xy[n][1] for n in active], mode="markers+text",
+                                marker=dict(size=13, color=[KIND_COLOR.get(nd.loc[n, "kind"], "#FFFFFF") for n in active]),
+                                text=[NODE_SHORT.get(n, n) for n in active], textposition="top right",
+                                textfont=dict(color="#FFFFFF", size=12), showlegend=False,
+                                hovertext=[f"<b>{nd.loc[n, 'name']}</b><br>{fmt(plan.node_flows_t.get(n, float('nan')))} t/año (diseño)"
+                                           f"<br><i>{nd.loc[n, 'coord_status']}</i>" for n in active], hoverinfo="text"))
+    fig.update_layout(map=dict(style="white-bg", layers=[SATELLITE, LABELS], center=dict(lat=float(v["lat"]), lon=float(v["lon"])),
+                               zoom=float(v["zoom"])),
+                      height=height, margin=dict(t=0, b=0, l=0, r=0),
+                      legend=dict(bgcolor="rgba(255,255,255,0.85)", x=0.01, y=0.99, font=dict(color=NAVY)))
+    return fig, sorted(missing)
+
+
+def island_parameters(reg: Registry, view_id: str, nodes: list[str]) -> pd.DataFrame:
+    """Parámetros del registro que hablan de los nodos o de la isla de la vista."""
+    terms = set(nodes) | {view_id}
+    if view_id in ("santa_cruz", "itabaca"):
+        terms |= {"santa_cruz", "itabaca"}
+    if view_id == "guayaquil":
+        terms |= {"caraguay", "puertogal"}
+    rows = []
+    for p in reg.params:
+        if not p.id.startswith(("net.", "ops.", "cost.")) or p.base is None:
+            continue
+        if any(t in p.id for t in terms):
+            rows.append({"Parámetro": p.name or p.id, "Valor": fmt(p.base, 2 if p.base < 100 else 0), "Unidad": p.unit,
+                         "Estado": p.status, "Fuente": p.source, "id": p.id})
+    return pd.DataFrame(rows)

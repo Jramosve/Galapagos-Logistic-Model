@@ -15,7 +15,7 @@ import lib
 from gls.config.scenario import load_scenario
 
 st.set_page_config(page_title="Red logística", page_icon="🚢", layout="wide")
-st.title("B2 · Alternativas logísticas y red")
+lib.header("B2 · Alternativas logísticas y red")
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 
@@ -65,42 +65,108 @@ for v in plan.studies:
 for v in plan.redundant:
     st.warning(f"Inversión sin uso: {v} (configuración dominada)")
 
-c1, c2 = st.columns([3, 2])
-with c1:
-    fig = go.Figure()
-    nodes = set()
-    for leg in plan.legs:
-        a, b = leg["from"], leg["to"]
-        if a not in lib.NODE_XY or b not in lib.NODE_XY:
-            continue
-        nodes |= {a, b}
-        colr, dash, w = lib.MODE_STYLE[leg["mode"]]
-        t = leg["t_year_design"]
-        fig.add_trace(go.Scatter(x=[lib.NODE_XY[a][0], lib.NODE_XY[b][0]], y=[lib.NODE_XY[a][1], lib.NODE_XY[b][1]],
-                                 mode="lines", line=dict(color=colr, dash=dash, width=w), showlegend=False,
-                                 hovertext=f"{leg['link']} · {leg['mode']} · {lib.fmt(t)} t/año", hoverinfo="text"))
-    nd = tb.nodes.set_index("id")
-    xs = [lib.NODE_XY[n][0] for n in nodes]
-    ys = [lib.NODE_XY[n][1] for n in nodes]
-    fig.add_trace(go.Scatter(x=xs, y=ys, mode="markers+text", text=[lib.NODE_SHORT.get(n, n) for n in nodes], textposition=[lib.NODE_TEXTPOS.get(n, "top center") for n in nodes],
-                             textfont=dict(size=11), marker=dict(size=10, color=[lib.RED if nd.loc[n, "existing"] == "0" else lib.BLUE for n in nodes]),
-                             showlegend=False, hovertext=[f"{n}: {lib.fmt(plan.node_flows_t.get(n, float('nan')))} t/año" for n in nodes],
-                             hoverinfo="text"))
-    for m, (colr, dash, w) in lib.MODE_STYLE.items():
-        fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", line=dict(color=colr, dash=dash, width=w), name=m.replace("maritimo_", "marítimo ")))
-    fig.add_annotation(x=10.0, y=3.9, text="Guayaquil (≈600 mn)", showarrow=False, font=dict(size=10, color=lib.GREY))
-    fig.update_layout(height=460, margin=dict(t=10, b=10, l=10, r=10), xaxis=dict(visible=False), yaxis=dict(visible=False, range=[-0.2, 6.3]), xaxis_range=[-0.8, 10.8],
-                      legend=dict(orientation="h", y=-0.05), plot_bgcolor="white")
-    st.plotly_chart(fig, width="stretch")
-    st.caption("Nodos en rojo: infraestructura nueva. Posiciones esquemáticas.")
-with c2:
-    st.markdown(f"**Demanda de diseño {year} (P{q})** y año base 2025 (media)")
-    st.dataframe(lib.table(pd.DataFrame({"Isla": [lib.ISLAND_LABEL[i] for i in islands], "2025 (t)": [dem_base[i] for i in islands],
-                               f"{year} P{q} (t)": [dem_design[i] for i in islands]}), {"2025 (t)": 0, f"{year} P{q} (t)": 0}),
-                 hide_index=True, width="stretch")
-    st.markdown("**Rutas por isla**")
-    st.dataframe(pd.DataFrame([{"Isla / tramo": k, "Enlaces": " → ".join(p)} for k, p in plan.routes.items()]),
-                 hide_index=True, width="stretch")
+tab_sat, tab_isla, tab_esq = st.tabs(["🛰️ Mapa satelital", "🔎 Detalle por isla", "🧭 Esquema y rutas"])
+
+with tab_sat:
+    c1, c2 = st.columns([3, 1])
+    with c2:
+        vista = st.radio("Vista", ["ruta", "archipielago"], format_func=lambda v: {"ruta": "Guayaquil – Galápagos",
+                         "archipielago": "Archipiélago"}[v])
+        st.markdown(f"**Demanda de diseño {year} (P{q})**")
+        st.dataframe(lib.table(pd.DataFrame({"Isla": [lib.ISLAND_LABEL[i] for i in islands], "2025": [dem_base[i] for i in islands],
+                                             f"{year}": [dem_design[i] for i in islands]}), {"2025": 0, f"{year}": 0}),
+                     hide_index=True, width="stretch")
+        st.caption("Ancho de línea proporcional a las t/año de diseño. Trazados esquemáticos; posiciones aproximadas, "
+                   "a validar (columnas lat/lon de `nodes.csv`).")
+    with c1:
+        fig, missing = lib.satellite_map(plan, vista, height=600)
+        st.plotly_chart(fig, width="stretch", config={"scrollZoom": True})
+        if missing:
+            st.caption(f"Sin ubicación todavía (no se dibujan): {', '.join(missing)}.")
+
+with tab_isla:
+    views, _ = lib.map_tables()
+    det = views[views["nodes"].notna() & (views["nodes"] != "")]
+    vid = st.selectbox("Isla o puerto", list(det["id"]), format_func=lambda v: det.set_index("id").loc[v, "label"])
+    vnodes = det.set_index("id").loc[vid, "nodes"].split(";")
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        fig, _ = lib.satellite_map(plan, vid, height=560)
+        nd = tb.nodes.set_index("id")
+        xy = {n: (float(nd.loc[n, "lat"]), float(nd.loc[n, "lon"])) for n in vnodes if nd.loc[n, "lat"] != ""}
+        fig.add_trace(go.Scattermap(lat=[xy[n][0] for n in xy], lon=[xy[n][1] for n in xy], mode="markers+text",
+                                    marker=dict(size=18, color=[lib.KIND_COLOR.get(nd.loc[n, "kind"], "#FFFFFF") for n in xy], opacity=0.9),
+                                    text=[f"{lib.KIND_LABEL.get(nd.loc[n, 'kind'], '')}: {lib.NODE_SHORT.get(n, n)}" for n in xy],
+                                    textposition="bottom right", textfont=dict(color="#FFFFFF", size=13), showlegend=False,
+                                    hoverinfo="skip"))
+        st.plotly_chart(fig, width="stretch", config={"scrollZoom": True})
+        st.caption("Fondeadero en amarillo, muelle en blanco, patios en azul claro. Posiciones aproximadas, a validar.")
+    with c2:
+        active = [n for n in vnodes if n in plan.active_nodes]
+        st.markdown("**Nodos y flujos en esta alternativa**")
+        st.dataframe(lib.table(pd.DataFrame([{"Nodo": nd.loc[n, "name"], "Tipo": lib.KIND_LABEL.get(nd.loc[n, "kind"], nd.loc[n, "kind"]),
+                                              "Activo": "sí" if n in active else "no",
+                                              f"t/año {year}": plan.node_flows_t.get(n, float("nan"))} for n in vnodes]),
+                               {f"t/año {year}": 0}), hide_index=True, width="stretch")
+        stops = [v for v in plan.vessels if set(v["stops"]) & set(vnodes)]
+        if stops:
+            st.markdown("**Buques que escalan aquí**")
+            st.dataframe(lib.table(pd.DataFrame([{"Rol": v["role"], "Itinerario": v.get("itinerary", ""), "Tipo": v["type"],
+                                                  f"Escalas {year}": v["calls_year"], "Intervalo (d)": v["interval_days"]} for v in stops]),
+                                   {f"Escalas {year}": 1, "Intervalo (d)": 1}), hide_index=True, width="stretch")
+        bg = [b for b in plan.intra_island if b.get("anchorage") in vnodes]
+        if bg:
+            st.markdown("**Transbordo a gabarra**")
+            st.dataframe(lib.table(pd.DataFrame([{"Fondeo": lib.NODE_SHORT.get(b["anchorage"], b["anchorage"]), "Itinerario": b.get("itinerary", ""),
+                                                  "t/escala": b["t_per_call"], "Viajes/escala": b["trips_per_call"],
+                                                  "Gabarras": b["barges_required"]} for b in bg]),
+                                   {"t/escala": 0, "Viajes/escala": 1, "Gabarras": 0}), hide_index=True, width="stretch")
+        notes = [f"**{lib.NODE_SHORT.get(n, n)}**: {nd.loc[n, 'notes']}" for n in vnodes if nd.loc[n, "notes"]]
+        if notes:
+            st.markdown("**Situación actual**")
+            for x in notes:
+                st.markdown(f"- {x}")
+    st.markdown("**Parámetros del registro de esta isla** (fuente y estado)")
+    st.dataframe(lib.island_parameters(reg, vid, vnodes), hide_index=True, width="stretch")
+
+with tab_esq:
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        fig = go.Figure()
+        nodes = set()
+        for leg in plan.legs:
+            a, b = leg["from"], leg["to"]
+            if a not in lib.NODE_XY or b not in lib.NODE_XY:
+                continue
+            nodes |= {a, b}
+            colr, dash, w = lib.MODE_STYLE[leg["mode"]]
+            t = leg["t_year_design"]
+            fig.add_trace(go.Scatter(x=[lib.NODE_XY[a][0], lib.NODE_XY[b][0]], y=[lib.NODE_XY[a][1], lib.NODE_XY[b][1]],
+                                     mode="lines", line=dict(color=colr, dash=dash, width=w), showlegend=False,
+                                     hovertext=f"{leg['link']} · {leg['mode']} · {lib.fmt(t)} t/año", hoverinfo="text"))
+        nd = tb.nodes.set_index("id")
+        xs = [lib.NODE_XY[n][0] for n in nodes]
+        ys = [lib.NODE_XY[n][1] for n in nodes]
+        fig.add_trace(go.Scatter(x=xs, y=ys, mode="markers+text", text=[lib.NODE_SHORT.get(n, n) for n in nodes], textposition=[lib.NODE_TEXTPOS.get(n, "top center") for n in nodes],
+                                 textfont=dict(size=11), marker=dict(size=10, color=[lib.RED if nd.loc[n, "existing"] == "0" else lib.BLUE for n in nodes]),
+                                 showlegend=False, hovertext=[f"{n}: {lib.fmt(plan.node_flows_t.get(n, float('nan')))} t/año" for n in nodes],
+                                 hoverinfo="text"))
+        for m, (colr, dash, w) in lib.MODE_STYLE.items():
+            fig.add_trace(go.Scatter(x=[None], y=[None], mode="lines", line=dict(color=colr, dash=dash, width=w), name=m.replace("maritimo_", "marítimo ")))
+        fig.add_annotation(x=10.0, y=3.9, text="Guayaquil (≈600 mn)", showarrow=False, font=dict(size=10, color=lib.GREY))
+        fig.update_layout(height=460, margin=dict(t=10, b=10, l=10, r=10), xaxis=dict(visible=False), yaxis=dict(visible=False, range=[-0.2, 6.3]), xaxis_range=[-0.8, 10.8],
+                          legend=dict(orientation="h", y=-0.05), plot_bgcolor="white")
+        st.plotly_chart(fig, width="stretch")
+        st.caption("Nodos en rojo: infraestructura nueva. Posiciones esquemáticas.")
+    with c2:
+        st.markdown(f"**Demanda de diseño {year} (P{q})** y año base 2025 (media)")
+        st.dataframe(lib.table(pd.DataFrame({"Isla": [lib.ISLAND_LABEL[i] for i in islands], "2025 (t)": [dem_base[i] for i in islands],
+                                   f"{year} P{q} (t)": [dem_design[i] for i in islands]}), {"2025 (t)": 0, f"{year} P{q} (t)": 0}),
+                     hide_index=True, width="stretch")
+        st.markdown("**Rutas por isla**")
+        st.dataframe(pd.DataFrame([{"Isla / tramo": k, "Enlaces": " → ".join(p)} for k, p in plan.routes.items()]),
+                     hide_index=True, width="stretch")
+
 
 st.subheader("Buques, escalas y flota")
 rows = []

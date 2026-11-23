@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Galápagos">
+  <circle cx="60" cy="60" r="58" fill="#EAF3FB" stroke="#0070C0" stroke-width="3"/>
+  <path d="M14 78 Q30 70 44 78 T74 78 T106 78" fill="none" stroke="#7FB2E0" stroke-width="3" stroke-linecap="round"/>
+  <path d="M18 88 Q34 80 48 88 T78 88 T104 88" fill="none" stroke="#B9D6F0" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="85" cy="54" rx="9" ry="7" fill="#0A2F5C"/>
+  <circle cx="88" cy="52" r="1.6" fill="#FFFFFF"/>
+  <ellipse cx="38" cy="66" rx="7" ry="4.5" fill="#0A2F5C" transform="rotate(-25 38 66)"/>
+  <ellipse cx="74" cy="67" rx="7" ry="4.5" fill="#0A2F5C" transform="rotate(25 74 67)"/>
+  <path d="M30 60 Q32 34 56 31 Q80 34 80 60 Z" fill="#0070C0"/>
+  <path d="M30 60 L80 60" stroke="#0A2F5C" stroke-width="3"/>
+  <path d="M55 33 L55 59 M41 39 L48 59 M69 39 L62 59 M34 50 L76 50" stroke="#B9D6F0" stroke-width="2.2" fill="none"/>
+  <path d="M28 60 L22 64" stroke="#0A2F5C" stroke-width="3" stroke-linecap="round"/>
+</svg>

@@ -7,34 +7,35 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 import streamlit as st
 
-st.set_page_config(page_title="Modelo logístico Galápagos", page_icon="⚓", layout="wide")
+st.set_page_config(page_title="Modelo logístico Galápagos", page_icon="🐢", layout="wide")
+import lib
 
-st.title("Modelo logístico del sistema de abastecimiento de Galápagos")
-st.caption("ALG – Durán y Osorio · APP Galápagos · Bloque 1 (prefactibilidad). Uso interno.")
+lib.header("Modelo logístico del sistema de abastecimiento",
+           "ALG – Durán y Osorio para CAF y MIT · Bloque 1: prefactibilidad y comparador. El modelo `gls` se ejecuta en vivo.")
 
-st.markdown("""
-Este dashboard ejecuta el modelo `gls` en vivo. Sirve para **validar la cadena** antes de añadir costes,
-finanzas y medio ambiente. Primero, que la demanda está bien calibrada y se entiende. Después, que cada
-alternativa logística es coherente con esa demanda.
-""")
+st.markdown("Este dashboard sirve para **validar la cadena** antes de añadir costes, finanzas y medio ambiente: "
+            "que la demanda esté bien calibrada y se entienda, y que cada alternativa logística sea coherente con ella.")
 
-c = st.columns(7)
-blocks = [("B1", "Demanda", "Activo"), ("B2", "Red logística", "Activo"), ("B3", "Operación (SimPy)", "Pendiente"),
-          ("B4", "CapEx / OpEx", "Pendiente"), ("B5", "Finanzas", "Pendiente"), ("B6", "Ambiental", "Pendiente"),
-          ("B7", "Decisión", "Pendiente")]
-for col, (b, name, state) in zip(c, blocks):
-    col.metric(b, name, state, delta_color="normal" if state == "Activo" else "off")
+blocks = [("B1", "Demanda", True), ("B2", "Red logística", True), ("B3", "Operación (SimPy)", False),
+          ("B4", "CapEx / OpEx", False), ("B5", "Finanzas", False), ("B6", "Ambiental", False), ("B7", "Decisión", False)]
+cols = st.columns(7)
+for c, (b, name, on) in zip(cols, blocks):
+    colr = lib.BLUE if on else "#C9D6E3"
+    c.markdown(f"<div style='border:1px solid #D6E6F5;border-top:5px solid {colr};border-radius:10px;padding:10px;text-align:center;"
+               f"background:{'#FFFFFF' if on else '#F7FAFD'}'><div style='font-weight:800;color:{lib.NAVY};font-size:1.2rem'>{b}</div>"
+               f"<div style='color:{lib.NAVY};font-size:.9rem'>{name}</div><div style='color:{lib.BLUE if on else lib.GREY};"
+               f"font-size:.8rem;font-weight:600'>{'Activo' if on else 'Pendiente'}</div></div>", unsafe_allow_html=True)
 
 st.subheader("Cómo usarlo")
-st.markdown("""
-1. **Demanda**: elige el escenario de turistas y el número de simulaciones. Muestra el abanico P10–P90, la
-   población estática, el reparto por isla y la calibración con 2025 (87.563 t, SPTMF).
-2. **Red logística**: elige una alternativa predefinida o compón la tuya decisión a decisión. Muestra si es
-   viable, las rutas, los flujos por enlace, las escalas, la flota y las gabarras. Los datos que faltan
-   salen como "—" y aparecen en la lista de pendientes. Puedes probar valores en "Supuestos de prueba";
-   no se guardan.
-3. **Validación**: checks automáticos del modelo, calibración de la red con 2025 y conciliación con el
-   Excel de demanda del equipo.
-""")
-st.info("Regla del modelo: lo que no se conoce es NaN (—), nunca cero. Las cifras llevan fuente y estado en el "
-        "registro `data/inputs/input_registry.csv`.")
+c1, c2, c3 = st.columns(3)
+with c1:
+    lib.card("<b>📈 Demanda</b><br>Escenario de turistas y simulaciones. Abanico P10–P90, población estática, "
+             "consumo por habitante, reparto por isla y categoría, calibración con 2025 (87.563 t, SPTMF).")
+with c2:
+    lib.card("<b>🚢 Red logística</b><br>Alternativa predefinida o combinación propia. Viabilidad, mapa satelital "
+             "de los flujos, detalle de cada isla (fondeadero, muelle, patios), escalas, flota y gabarras.")
+with c3:
+    lib.card("<b>✅ Validación</b><br>Checks automáticos, calibración de la red con 2025, conciliación con el Excel "
+             "de demanda del equipo y lista de datos pendientes.")
+st.info("Regla del modelo: lo que no se conoce sale como «—» (NaN), nunca como cero. Cada cifra tiene fuente y estado en "
+        "el registro `data/inputs/input_registry.csv`. Los «supuestos de prueba» del dashboard no se guardan.")

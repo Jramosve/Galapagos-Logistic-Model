@@ -11,7 +11,7 @@ import streamlit as st
 import lib
 
 st.set_page_config(page_title="Validación", page_icon="✅", layout="wide")
-st.title("Validación de la cadena")
+lib.header("Validación de la cadena")
 
 sc = st.selectbox("Escenario", lib.scenarios(), format_func=lambda s: lib.SCENARIO_LABEL.get(s, s))
 df = lib.checks(sc)
