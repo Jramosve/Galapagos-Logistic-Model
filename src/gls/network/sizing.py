@@ -154,7 +154,12 @@ def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[st
     # ------------------------------------------------------------- gabarras
     fleet_dec = tables.decisions_with_role("transfer_fleet")[0]
     fleet_opt = ev.config[fleet_dec]
-    cap = look(f"net.barge.{fleet_opt}.capacity_t", f"Capacidad de carga por viaje de la gabarra ({fleet_opt})")
+    cap_id = f"net.barge.{fleet_opt}.capacity_t"
+    if cap_id not in reg and f"net.barge.{fleet_opt}.capacity_teu" in reg:
+        # Capacidad en t = TEU por viaje × t por TEU (si falta la conversión, NaN).
+        cap = look(f"net.barge.{fleet_opt}.capacity_teu", "") * look("net.unit.t_per_teu", "Toneladas medias por TEU (conversión de la capacidad de las gabarras)")
+    else:
+        cap = look(cap_id, f"Capacidad de carga por viaje de la gabarra ({fleet_opt})")
     hours = look("ops.offshore.work_hours_per_day", "Horas de trabajo al día en el transbordo offshore")
     barges = []
     for lid in ev.active_links:

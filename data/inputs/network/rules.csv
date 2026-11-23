@@ -11,6 +11,6 @@ R09,ruta3=integrada_principal;op_sc=directo_muelle|roro_rampa,inviable,Ruta 3 in
 R10,ruta3=integrada_principal;hub=baltra_lolo|baltra_roro|baltra_multiproposito,inviable,Con hub Isabela y Floreana se sirven en feeder o con la Ruta 3 independiente,ALG 23/11/2026
 S01,infra_sc=mejora_muelle|rampa_roro|multiproposito,requiere_estudio,Obras marinas en San Cristóbal: batimetría (Bloque 2) y autorización DPNG / Reserva Marina,ALG 23/11/2026
 S02,infra_sz=mejora_muelle|rampa_roro|multiproposito,requiere_estudio,Obras marinas en Santa Cruz: ubicación batimetría y autorización DPNG / Reserva Marina,ALG 23/11/2026
-S03,hub=baltra_lolo|baltra_roro|baltra_multiproposito,requiere_estudio,Hub en Baltra: viabilidad ambiental territorial y de uso del suelo; acceso y cruce del canal de Itabaca,ALG 23/11/2026
+S03,hub=baltra_lolo|baltra_roro|baltra_multiproposito,requiere_estudio,"Hub en Baltra (actual puerto de combustibles): viabilidad ambiental, uso del suelo (FAE), convivencia con carga peligrosa, bioseguridad y cruce del canal de Itabaca",ALG 23/11/2026
 S04,ruta3=integrada_principal,requiere_estudio,Calado y fondeo del buque principal en Isabela y Floreana,ALG 23/11/2026
 S05,guayaquil=G1|G2,requiere_estudio,Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil,ALG 23/11/2026

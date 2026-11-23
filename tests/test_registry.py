@@ -27,7 +27,7 @@ def test_datos_de_partida_loaded():
     islands = ["santa_cruz", "san_cristobal", "isabela", "floreana"]
     assert reg.get("dem.cargo.in.2025.total") == 87563
     assert sum(reg.get(f"dem.cargo.island.share.{i}") for i in islands) == pytest.approx(1.0)
-    assert all(reg.param(f"dem.cargo.island.share.{i}").status == "supuesto" for i in islands)
+    assert all(reg.param(f"dem.cargo.island.share.{i}").status == "estimado" for i in islands)  # SPTMF redondeado (23/11/2026)
     # Las cifras 2025 de la propuesta no se marcan como verificadas.
     assert reg.param("dem.cargo.in.2025.total").status == "verificado"  # dato oficial SPTMF
     # La cifra OIM de 77.000 t es una proyección 2025, no un dato 2021.
@@ -105,7 +105,7 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "dem.cargo.in.2019.total_sptmf", 
                 "dem.growth.residents", "dem.growth.visitors", "dem.int.gdp.slope", "dem.int.gdp.intercept", "dem.int.gdp.sigma", "dem.int.gdp.sigma_level", "dem.int.sigma_level", "dem.mc.noise_rho", "dem.mc.noise_ramp_years",
                 "dem.vis.noise_sd", "dem.vis.target_growth", "dem.vis.target_until",
-                "ops.offshore.work_hours_per_day"}  # B2: pendiente; se lee con Lookup y da NaN (data_requests)  # alternativas: senda/dem.vis.* o tasa constante
+                "ops.offshore.work_hours_per_day", "net.unit.t_per_teu"}  # B2: pendiente; se lee con Lookup y da NaN (data_requests)  # alternativas: senda/dem.vis.* o tasa constante
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario

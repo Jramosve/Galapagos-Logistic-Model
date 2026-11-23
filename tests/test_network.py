@@ -122,8 +122,8 @@ def test_calls_formula_and_nan_for_missing(tables, reg):
     main = next(v for v in s.vessels if v["role"] == "principal")
     assert main["calls_year"] == pytest.approx((DEM["santa_cruz"] + DEM["san_cristobal"]) / reg.get("net.vessel.convencional.payload_t"))
     assert math.isnan(main["rotation_days"]) and math.isnan(main["vessels"])
-    assert "net.vessel.convencional.speed_kn" in s.pending
-    assert "ops.time.port.principal.caraguay.G0" in s.pending
+    assert "net.dist.itabaca_fondeo.caraguay.nm" in s.pending          # retorno Itabaca–Guayaquil
+    assert "net.vessel.convencional.availability" in s.pending
 
 
 def test_fleet_formula_with_all_params(tables, reg):
@@ -137,7 +137,8 @@ def test_fleet_formula_with_all_params(tables, reg):
     main = next(v for v in s.vessels if v["role"] == "principal")
     sea = (600 + 50 + 620) / 10 / 24
     assert main["sea_days"] == pytest.approx(sea)
-    assert main["rotation_days"] == pytest.approx(sea + 4 + 2.5 + 5)
+    port = sum(r.get(f"ops.time.port.principal.{n}") for n in ("caraguay.G0", "sc_fondeo.offshore_actual", "itabaca_fondeo.offshore_actual"))
+    assert main["rotation_days"] == pytest.approx(sea + port)
     assert main["vessels"] == pytest.approx(main["calls_year"] * main["rotation_days"] / (365 * 0.9))
 
 
@@ -150,7 +151,17 @@ def test_barge_formula(tables, reg):
     main = next(v for v in s.vessels if v["role"] == "principal")
     t_call = DEM["san_cristobal"] / main["calls_year"]
     assert b["t_per_call"] == pytest.approx(t_call)
-    assert b["barges_required"] == math.ceil(t_call / 100 * 4 / (2.5 * 12))
+    stay = r.get("ops.time.port.principal.sc_fondeo.offshore_actual")
+    assert b["barges_required"] == math.ceil(t_call / 100 * 4 / (stay * 12))
+
+
+def test_barge_capacity_from_teu(tables, reg):
+    ev = evaluate(tables, tables.preset("A"))
+    s0 = size(reg, tables, ev, DEM)
+    assert "net.unit.t_per_teu" in s0.pending and all(math.isnan(b["trips_per_call"]) for b in s0.barges)
+    r = with_params(reg, net__unit__t_per_teu=10)
+    b = next(x for x in size(r, tables, ev, DEM).barges if x["anchorage"] == "sc_fondeo")
+    assert b["trips_per_call"] == pytest.approx(b["t_per_call"] / (8 * 10))
 
 
 def test_draft_restriction(tables, reg):

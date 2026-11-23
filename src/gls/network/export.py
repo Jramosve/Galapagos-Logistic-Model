@@ -22,10 +22,11 @@ REQUEST_KINDS = [
     (".payload_t", "t/call", "Javi / armadores: fichas técnicas (TPM, TEU, m de carril) y ocupación media", "alta"),
     (".speed_kn", "knots", "Javi / armadores: velocidad de servicio", "alta"),
     (".availability", "fraction", "Javi / armadores: días operativos al año (varada, mantenimiento)", "media"),
-    (".draft_m", "m", "Javi / armadores (buques); batimetría Bloque 2 / INOCAR (nodos)", "alta"),
+    (".draft_m", "m", "Javi / armadores (buques); batimetría Bloque 2 / INOCAR (nodos)", "fase posterior"),
     (".nm", "nm", "Javi: cartas náuticas o derrotas AIS", "alta"),
     ("ops.time.port.", "days", "OPG (Seporgalsa) / Javi: registro de tiempos por escala", "alta"),
     (".capacity_t_year", "t/year", "OPG / ALG: capacidad actual de muelle, patio y desconsolidación", "media"),
+    ("net.unit.t_per_teu", "t/TEU", "Armadores / OPG: toneladas medias por TEU lleno", "alta"),
     ("net.barge.", "t/trip", "OPG / operadores de gabarras: flota, capacidad y estado", "alta"),
     ("ops.barge.", "hours", "OPG / Javi: ciclo de la gabarra (carga, travesía, descarga, regreso)", "alta"),
     ("ops.offshore.", "hours", "OPG / Javi: jornada de trabajo en el transbordo", "alta"),
@@ -33,17 +34,20 @@ REQUEST_KINDS = [
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
-    ("rotacion.desglose", "days", "Desglose de la rotación actual (espera en Guayaquil, carga, navegación, fondeo, descarga, vacíos): "
-     "2,5 + 5 = 7,5 d en islas frente a 12–15 d de descarga registrados y ~33 d de rotación implícita (11 escalas/año)",
-     "Javi / armadores / OPG", "alta"),
-    ("reparto.isla.sptmf", "fraction", "Reparto oficial de la carga por isla: con el reparto provisional el modelo da a la Ruta 3 7.600 t "
-     "(19 escalas) frente a 4.455 t (11 escalas) observadas en 2025", "SPTMF / ABG", "alta"),
-    ("buques.ruta", "count", "Qué buques sirven la ruta principal y cuáles la Ruta 3 (y si el principal descarga en Isabela)",
-     "SPTMF / Javi", "alta"),
+    ("rotacion.retorno", "nm", "Distancia (o días) de regreso Itabaca–Guayaquil: completa la rotación del buque principal",
+     "Javi", "alta"),
+    ("rotacion.santa_cruz_vs_san_cristobal", "days", "Confirmar descarga 2,5 d en Santa Cruz (60 % de la carga) y 5 d en San Cristóbal (32 %): "
+     "el 23/11 se invirtieron respecto a la versión anterior", "Javi", "alta"),
+    ("buques.rs_pioneer", "na", "Papel de RS Pioneer (32.200 t y 11 escalas en 2025; 7 escalas en 2026) y Vertom Thea (9 escalas en 2025), "
+     "ausentes de la lista de cuatro buques", "Javi / SPTMF", "alta"),
+    ("reparto.isla.sptmf", "fraction", "Cifras SPTMF sin redondear y año (hoy 60 / 32 / 8 / <1 %)", "SPTMF", "media"),
+    ("buques.ruta", "count", "Qué buques sirven la Ruta 3 (Isabella, Paola) y si el buque principal descarga carga de Isabela: "
+     "el 8 % de Isabela (≈7.000 t) supera las 4.460 t del Isabella en 2025", "Javi (fotos de la cadena)", "alta"),
     ("unidad.carga", "fraction", "Reparto de la carga por unidad (contenedor, paletizada, suelta, rodada) por categoría", "ABG / armadores", "alta"),
     ("teu.t", "t/m3", "Toneladas por TEU y por palé por categoría (conversión t → unidades)", "Armadores / OPG", "media"),
     ("gye.terminal.ubicacion", "na", "Ubicación candidata de la terminal nueva en Guayaquil (estuario o Posorja): fija distancias y calados",
      "MIT / ALG", "alta"),
+    ("baltra.distancias", "nm", "Distancias de Baltra a Guayaquil, San Cristóbal, Isabela y Floreana (opción de hub)", "Javi", "media"),
     ("baltra.uso_suelo", "na", "Suelo disponible en Baltra (FAE, aeropuerto) y viabilidad de un hub", "MIT / DPNG / FAE", "media"),
     ("cruceros.aprovisionamiento", "t/year", "Puerto de aprovisionamiento de los cruceros (asignación de su carga)", "DPNG / armadores", "media"),
 ]
@@ -108,7 +112,7 @@ def data_requests(tables: NetworkTables, plans: dict) -> pd.DataFrame:
             if frag in r["id"]:
                 unit, src, prio = u, s, pr
                 break
-        if "A" in r["needed_by"]:
+        if "A" in r["needed_by"] and prio != "fase posterior":   # calados: fase posterior (Javi, 23/11/2026)
             prio = "alta"
         out.append({"id": r["id"], "unit": unit, "purpose": r["purpose"], "needed_by": ";".join(r["needed_by"]),
                     "pending_source": src, "priority": prio, "status": "pendiente"})

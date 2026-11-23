@@ -200,7 +200,7 @@ flowchart LR
 
 Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G2; buque_principal = multiproposito; op_sc = offshore_optimizado; op_sz = cruce_desde_hub; infra_sc = ninguna; infra_sz = ninguna; hub = baltra_multiproposito; ruta3 = feeder_desde_hub; flota_transbordo = gabarras_nuevas
 
-- S03: Hub en Baltra: viabilidad ambiental territorial y de uso del suelo; acceso y cruce del canal de Itabaca
+- S03: Hub en Baltra (actual puerto de combustibles): viabilidad ambiental, uso del suelo (FAE), convivencia con carga peligrosa, bioseguridad y cruce del canal de Itabaca
 - S05: Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil
 
 ```mermaid
