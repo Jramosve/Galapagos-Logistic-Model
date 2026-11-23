@@ -104,7 +104,8 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "dem.mc.bootstrap.exclude_from", "dem.mc.bootstrap.exclude_to",
                 "dem.cargo.in.2019.total_sptmf", 
                 "dem.growth.residents", "dem.growth.visitors", "dem.int.gdp.slope", "dem.int.gdp.intercept", "dem.int.gdp.sigma", "dem.int.gdp.sigma_level", "dem.int.sigma_level", "dem.mc.noise_rho", "dem.mc.noise_ramp_years",
-                "dem.vis.noise_sd", "dem.vis.target_growth", "dem.vis.target_until"}  # alternativas: senda/dem.vis.* o tasa constante
+                "dem.vis.noise_sd", "dem.vis.target_growth", "dem.vis.target_until",
+                "ops.offshore.work_hours_per_day"}  # B2: pendiente; se lee con Lookup y da NaN (data_requests)  # alternativas: senda/dem.vis.* o tasa constante
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario

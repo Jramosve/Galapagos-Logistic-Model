@@ -1,0 +1,221 @@
+"""Flujos por enlace y necesidades preliminares de flota e infraestructura de una configuración.
+
+Fórmulas (todas devuelven NaN si falta algún parámetro, y el id que falta queda en
+`pending`; nunca se rellena con un valor plausible):
+
+- Escalas/año de un buque = carga que transporta (t/año) / carga media por escala (t/escala).
+- Rotación (días) = Σ estancias en puerto (origen y cada escala) + Σ distancias / velocidad / 24.
+- Buques = escalas × rotación / (365 × disponibilidad).
+- Feeders (hub): por isla, ciclo = 2 × distancia hub–isla / velocidad / 24 + estancia en hub + estancia en isla.
+- Gabarras en un fondeo = ⌈(t por escala / capacidad de la gabarra) × ciclo fondeo–muelle (h)
+  / (estancia del buque en el fondeo (d) × horas de trabajo al día)⌉.
+- Cruce del canal: utilización = t/año / (capacidad t/día × 365).
+- Capacidad requerida en cada nodo = t/año que pasan por él; disponible = `net.node.<nodo>.capacity_t_year`.
+"""
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass, field
+
+from gls.config.network_tables import MODE_VESSEL_ROLE, ORIGIN_TOKEN, NetworkTables
+from gls.config.registry import Registry
+from gls.config.vocab import DESTINATION_ISLANDS
+
+from .engine import Evaluation
+
+NAN = float("nan")
+
+
+@dataclass
+class Lookup:
+    """Lectura del registro que anota lo que falta."""
+
+    reg: Registry
+    pending: dict[str, str] = field(default_factory=dict)   # id → para qué se necesita
+
+    def __call__(self, pid: str, purpose: str) -> float:
+        if pid in self.reg:
+            v = self.reg.param(pid).base
+            if v is not None:
+                return float(v)
+        self.pending.setdefault(pid, purpose)
+        return NAN
+
+    def dist(self, a: str, b: str, purpose: str) -> float:
+        for pid in (f"net.dist.{a}.{b}.nm", f"net.dist.{b}.{a}.nm"):
+            if pid in self.reg:
+                return self(pid, purpose)
+        return self(f"net.dist.{a}.{b}.nm", purpose)
+
+
+def _isnan(x) -> bool:
+    return isinstance(x, float) and math.isnan(x)
+
+
+def _ceil(x: float) -> float:
+    return NAN if _isnan(x) else float(math.ceil(x - 1e-9))
+
+
+@dataclass
+class Sizing:
+    link_flows_t: dict[str, float]
+    node_flows_t: dict[str, float]
+    vessels: list[dict]
+    barges: list[dict]
+    crossings: list[dict]
+    infra: list[dict]
+    calibration: list[dict]
+    violations: list[str]
+    notes: list[str]
+    pending: dict[str, str]
+
+
+def _resolved(tables, lid, origin):
+    lk = tables.link(lid)
+    return tuple(origin if x == ORIGIN_TOKEN else x for x in (lk["from"], lk["to"])) + (lk["mode"],)
+
+
+def _port_time(look: Lookup, ev: Evaluation, role: str, node: str) -> float:
+    dec, opt = ev.governing.get(node, ("", "sin_decision"))
+    return look(f"ops.time.port.{role}.{node}.{opt}", f"Estancia del buque {role} en {node} con {dec}={opt} (rotación)")
+
+
+def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[str, float]) -> Sizing:
+    look = Lookup(reg)
+    notes, violations = [], []
+    t_isl = {i: float(demand_t.get(i, NAN)) for i in DESTINATION_ISLANDS}
+
+    # ---------------------------------------------------------------- flujos
+    link_flows: dict[str, float] = {}
+    node_flows: dict[str, float] = {}
+    by_role: dict[str, dict[str, float]] = {}      # rol de buque → isla → t/año
+    for key, path in ev.routes.items():
+        is_return = key.startswith("retorno:")
+        q = NAN if is_return else t_isl[key]
+        for lid in path:
+            f, t, mode = _resolved(tables, lid, ev.origin)
+            link_flows[lid] = link_flows.get(lid, 0.0) + q      # NaN se propaga
+            if not is_return:
+                node_flows[t] = node_flows.get(t, 0.0) + q
+                role = MODE_VESSEL_ROLE.get(mode)
+                if role:
+                    by_role.setdefault(role, {})[key] = q
+    if any(k.startswith("retorno:") for k in ev.routes):
+        look.pending.setdefault("dem.out_coef.*", "Coeficientes de salida por categoría de B1 (vacíos, residuos, retorno): flujos de retorno")
+        notes.append("Flujos de retorno (vacíos, residuos, reciclables) en NaN hasta tener los coeficientes de salida de B1")
+
+    # ------------------------------------------------------- buques de línea
+    loops = {"principal": "maritimo_principal", "ruta3": "maritimo_ruta3"}
+    vessels, calls_of = [], {}
+    for role, mode in loops.items():
+        served = by_role.get(role, {})
+        if not served:
+            continue
+        vt = ev.vessel_types[role]
+        load = sum(served.values())
+        payload = look(f"net.vessel.{vt}.payload_t", f"Carga media por escala del buque {vt} (t/escala)")
+        calls = load / payload
+        legs = [lid for lid in ev.active_links if tables.link(lid)["mode"] == mode]
+        stops = {n for lid in legs for n in _resolved(tables, lid, ev.origin)[:2]}
+        speed = look(f"net.vessel.{vt}.speed_kn", f"Velocidad de servicio del buque {vt}")
+        sea = sum(look.dist(*_resolved(tables, lid, ev.origin)[:2], f"Distancia del tramo {lid} (rotación)") for lid in legs) / speed / 24
+        port = sum(_port_time(look, ev, role, n) for n in stops)
+        rotation = sea + port
+        avail = look(f"net.vessel.{vt}.availability", f"Disponibilidad anual del buque {vt} (fracción del año operativa)")
+        n = calls * rotation / (365 * avail)
+        calls_of[role] = calls
+        vessels.append({"role": role, "type": vt, "islands": sorted(served), "t_year": load, "payload_t": payload,
+                        "calls_year": calls, "frequency_per_month": calls / 12, "interval_days": 365 / calls if calls else NAN,
+                        "port_days": port, "sea_days": sea, "rotation_days": rotation, "vessels": n, "vessels_ceil": _ceil(n),
+                        "stops": sorted(stops)})
+
+    # -------------------------------------------------------------- feeders
+    feeder = by_role.get("feeder", {})
+    if feeder:
+        vt = ev.vessel_types["feeder"]
+        payload = look(f"net.vessel.{vt}.payload_t", "Carga media por escala del feeder")
+        speed = look(f"net.vessel.{vt}.speed_kn", "Velocidad del feeder")
+        avail = look(f"net.vessel.{vt}.availability", "Disponibilidad anual del feeder")
+        vdays, calls_tot = 0.0, 0.0
+        for isl, q in feeder.items():
+            lid = next(l for l in ev.routes[isl] if tables.link(l)["mode"] == "maritimo_feeder")
+            a, b, _ = _resolved(tables, lid, ev.origin)
+            c = q / payload
+            cyc = 2 * look.dist(a, b, f"Distancia del feeder {a}–{b}") / speed / 24 + _port_time(look, ev, "feeder", a) + _port_time(look, ev, "feeder", b)
+            calls_of[f"feeder:{b}"] = c
+            vdays += c * cyc
+            calls_tot += c
+        n = vdays / (365 * avail)
+        vessels.append({"role": "feeder", "type": vt, "islands": sorted(feeder), "t_year": sum(feeder.values()),
+                        "payload_t": payload, "calls_year": calls_tot, "frequency_per_month": calls_tot / 12,
+                        "interval_days": NAN, "port_days": NAN, "sea_days": NAN, "rotation_days": NAN,
+                        "vessels": n, "vessels_ceil": _ceil(n), "stops": sorted({"baltra_hub", *feeder})})
+
+    # ------------------------------------------------------------- gabarras
+    fleet_dec = tables.decisions_with_role("transfer_fleet")[0]
+    fleet_opt = ev.config[fleet_dec]
+    cap = look(f"net.barge.{fleet_opt}.capacity_t", f"Capacidad de carga por viaje de la gabarra ({fleet_opt})")
+    hours = look("ops.offshore.work_hours_per_day", "Horas de trabajo al día en el transbordo offshore")
+    barges = []
+    for lid in ev.active_links:
+        lk = tables.link(lid)
+        if lk["mode"] != "gabarra" or lid not in link_flows:
+            continue
+        f, t, _ = _resolved(tables, lid, ev.origin)
+        q = link_flows.get(lid, NAN)
+        # Buque que fondea en f: el del enlace marítimo que llega a f.
+        arrivals = {MODE_VESSEL_ROLE.get(tables.link(x)["mode"]) for p in ev.routes.values() for x in p
+                    if _resolved(tables, x, ev.origin)[1] == f and MODE_VESSEL_ROLE.get(tables.link(x)["mode"])}
+        role = sorted(arrivals)[0] if arrivals else None
+        calls = calls_of.get(f"feeder:{f}") if role == "feeder" else calls_of.get(role, NAN)
+        t_call = q / calls if calls else NAN
+        cycle = look(f"ops.barge.{f}.cycle_hours", f"Ciclo de la gabarra {f}–{t} (carga, travesía, descarga, regreso)")
+        stay = _port_time(look, ev, role or "principal", f)
+        need = (t_call / cap) * cycle / (stay * hours)
+        barges.append({"link": lid, "anchorage": f, "berth": t, "vessel_role": role, "t_year": q, "t_per_call": t_call,
+                       "trips_per_call": t_call / cap, "barges_required": _ceil(need), "fleet_option": fleet_opt})
+    if barges:
+        avail = look(f"net.barge.{fleet_opt}.count", f"Número de gabarras disponibles ({fleet_opt})")
+        req = sum(b["barges_required"] for b in barges)
+        if not _isnan(req) and not _isnan(avail) and req > avail:
+            notes.append(f"Gabarras: se necesitan {req:.0f} y hay {avail:.0f} ({fleet_opt})")
+
+    # ------------------------------------------------------ cruce del canal
+    crossings = []
+    for lid in ev.active_links:
+        lk = tables.link(lid)
+        if lk["mode"] != "cruce_canal" or lid not in link_flows:
+            continue
+        f, t, _ = _resolved(tables, lid, ev.origin)
+        c = look(f"ops.crossing.{f}.{t}.capacity_t_day", f"Capacidad del cruce {f}–{t} (t/día)")
+        crossings.append({"link": lid, "t_year": link_flows[lid], "capacity_t_year": c * 365,
+                          "utilization": link_flows[lid] / (c * 365)})
+
+    # ---------------------------------------------- calados (restricción física)
+    for v in vessels:
+        draft = look(f"net.vessel.{v['type']}.draft_m", f"Calado del buque {v['type']}")
+        for n in v["stops"]:
+            avail_d = look(f"net.node.{n}.draft_m", f"Calado disponible en {n} (batimetría Bloque 2)")
+            if not (_isnan(draft) or _isnan(avail_d)) and draft > avail_d:
+                violations.append(f"Calado: el buque {v['type']} ({draft} m) supera el disponible en {n} ({avail_d} m)")
+
+    # ----------------------------------------------- infraestructura y capacidad
+    infra = []
+    for inv in ev.investments:
+        nodes = sorted({c.split("@")[1] for c in inv["capabilities"]})
+        infra.append({**inv, "nodes": nodes, "t_year": sum(node_flows.get(n, 0.0) for n in nodes) if nodes else NAN})
+    for n, q in node_flows.items():
+        cap_n = look(f"net.node.{n}.capacity_t_year", f"Capacidad actual de {n} (t/año)")
+        if not (_isnan(cap_n) or _isnan(q)) and q > cap_n:
+            notes.append(f"Capacidad: {n} recibe {q:,.0f} t/año y admite {cap_n:,.0f}")
+
+    # --------------------------------------------------- calibración con 2025
+    calibration = []
+    for v in vessels:
+        pid = f"net.baseline.{v['role']}.calls.2025"
+        if pid in reg:
+            obs = reg.get(pid)
+            calibration.append({"role": v["role"], "observed_calls_2025": obs, "model_calls": v["calls_year"],
+                                "observed_t_2025": obs * reg.get(f"net.baseline.{v['role']}.payload_t")
+                                if f"net.baseline.{v['role']}.payload_t" in reg else NAN, "model_t": v["t_year"]})
+    return Sizing(link_flows, node_flows, vessels, barges, crossings, infra, calibration, violations, notes, look.pending)

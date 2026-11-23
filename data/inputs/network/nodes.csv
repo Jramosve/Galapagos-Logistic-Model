@@ -1,0 +1,15 @@
+id,name,island,kind,existing,description,source,status,notes
+puertogal,PuertoGal,guayaquil,centro_consolidacion,1,Recepción de mercancía; consolidación y análisis ABG,ALG (Javi) 23/11/2026,verificado,
+caraguay,Puerto de Caraguay,guayaquil,puerto_origen,1,Carga actual de los buques (el buque permanece atracado hasta completar su capacidad),ALG (Javi) 23/11/2026,verificado,
+gye_terminal_nueva,Terminal nueva en Guayaquil (RoRo o multipropósito),guayaquil,puerto_origen,0,Terminal candidata de las opciones G1 y G2,ALG (Javi) 23/11/2026,supuesto,Ubicación por definir
+sc_fondeo,Fondeo de San Cristóbal,san_cristobal,fondeo,1,Transbordo offshore del buque principal a gabarras,ALG (Javi) 23/11/2026,verificado,
+sc_muelle,Muelle de Puerto Baquerizo Moreno,san_cristobal,puerto_isla,1,Descarga de gabarras; candidato a atraque directo o rampa RoRo,ALG (Javi) 23/11/2026,verificado,
+sc_desconsolidacion,Zona de desconsolidación de San Cristóbal,san_cristobal,almacen,1,Desconsolidación próxima al muelle y distribución,ALG (Javi) 23/11/2026,verificado,
+itabaca_fondeo,Fondeo del canal de Itabaca,santa_cruz,fondeo,1,Transbordo offshore a barcazas; carga de contenedores vacíos,ALG (Javi) 23/11/2026,verificado,
+itabaca_muelle,Zona de descarga de Itabaca (Santa Cruz),santa_cruz,puerto_isla,1,Descarga y manipulación; candidato a atraque directo o rampa RoRo,ALG (Javi) 23/11/2026,verificado,Ubicación exacta de una rampa en Santa Cruz por definir
+puerto_ayora,Puerto Ayora,santa_cruz,centro_distribucion,1,Distribución final en Santa Cruz (transporte terrestre desde Itabaca),ALG (Javi) 23/11/2026,verificado,
+baltra_hub,Hub logístico de Baltra,baltra,hub,0,Puerto de concentración y redistribución (alternativa C),ALG (Javi) 23/11/2026,supuesto,Viabilidad operativa ambiental y territorial por evaluar
+isabela_fondeo,Fondeo de Puerto Villamil,isabela,fondeo,1,Transbordo offshore (Ruta 3),ALG (Javi) 23/11/2026,verificado,
+puerto_villamil,Puerto Villamil,isabela,puerto_isla,1,Descarga y distribución en Isabela,ALG (Javi) 23/11/2026,verificado,
+floreana_fondeo,Fondeo de Floreana,floreana,fondeo,1,Transbordo offshore (Ruta 3),ALG (Javi) 23/11/2026,verificado,
+puerto_velasco_ibarra,Puerto Velasco Ibarra,floreana,puerto_isla,1,Descarga y distribución en Floreana,ALG (Javi) 23/11/2026,verificado,

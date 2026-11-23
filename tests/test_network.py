@@ -1,0 +1,181 @@
+"""Tests de B2 (D7): tablas, compatibilidad, rutas, flujos y fórmulas de flota."""
+import math
+
+import pytest
+
+from gls.config.network_tables import load_network_tables
+from gls.config.registry import Param, Registry, load_registry
+from gls.config.scenario import load_scenario
+from gls.network import run
+from gls.network.engine import evaluate, explore
+from gls.network.sizing import size
+
+DEM = {"santa_cruz": 52000.0, "san_cristobal": 28000.0, "isabela": 7400.0, "floreana": 160.0}
+
+
+@pytest.fixture(scope="module")
+def tables():
+    return load_network_tables()
+
+
+@pytest.fixture(scope="module")
+def reg():
+    return load_registry()
+
+
+def cfg(tables, base="A", **kw):
+    return {**tables.preset(base), **kw}
+
+
+def with_params(reg, **vals):
+    extra = [Param(id=k.replace("__", "."), base=v, unit="", source="test", status="supuesto") for k, v in vals.items()]
+    return Registry(reg.params + extra, reg.path, reg.columns)
+
+
+# ------------------------------------------------------------------ tablas
+def test_tables_validate(tables):
+    assert tables.validate() == []
+
+
+def test_route_paths_are_contiguous(tables):
+    links = tables.links.set_index("id")
+    for path in tables.routes["path"]:
+        p = path.split(">")
+        assert all(links.loc[a, "to"] == links.loc[b, "from"] for a, b in zip(p, p[1:])), path
+
+
+# ------------------------------------------------------------ predefinidas
+@pytest.mark.parametrize("cid,status", [("A", "viable"), ("A1", "condicionado_inversion"), ("B1", "requiere_estudio"),
+                                        ("B", "requiere_estudio"), ("C", "requiere_estudio"), ("D", "requiere_estudio")])
+def test_presets_status(tables, cid, status):
+    ev = evaluate(tables, tables.preset(cid))
+    assert ev.status == status, ev.violations
+    assert not ev.redundant
+    assert set(ev.routes) >= {"santa_cruz", "san_cristobal", "isabela", "floreana"}
+
+
+def test_hub_routes_every_island_through_baltra(tables):
+    ev = evaluate(tables, tables.preset("C"))
+    for isl in ("santa_cruz", "san_cristobal", "isabela", "floreana"):
+        assert ev.routes[isl][0] == "L_or_bh"
+
+
+# ------------------------------------------------------- incompatibilidades
+@pytest.mark.parametrize("changes,fragment", [
+    ({"buque_principal": "roro"}, "no puede transbordar"),                          # RoRo + offshore
+    ({"buque_principal": "lolo", "guayaquil": "G2"}, "no puede transbordar"),       # LoLo sin grúas + offshore
+    ({"buque_principal": "multiproposito", "op_sc": "directo_muelle"}, "atraque_directo@sc_muelle"),  # sin mejora de muelle
+    ({"ruta3": "feeder_desde_hub"}, "R03"),                                          # feeder sin hub
+    ({"op_sc": "offshore_optimizado"}, "R01"),                                       # optimizado sin gabarras nuevas
+    ({"hub": "baltra_lolo", "op_sz": "offshore_actual"}, "R05"),
+    ({"op_sz": "foo"}, "no es una opción"),
+])
+def test_incompatible_configs_are_rejected(tables, changes, fragment):
+    ev = evaluate(tables, cfg(tables, "A", **changes))
+    assert ev.status == "inviable"
+    assert any(fragment in v for v in ev.violations), ev.violations
+
+
+def test_roro_needs_ramp_at_origin(tables):
+    ev = evaluate(tables, cfg(tables, "B", guayaquil="G0"))
+    assert any("rampa_roro@caraguay" in v for v in ev.violations)
+
+
+def test_roro_vessel_cannot_use_lolo_hub(tables):
+    ev = evaluate(tables, cfg(tables, "C", buque_principal="roro", guayaquil="G1", hub="baltra_lolo"))
+    assert any("rampa_roro@baltra_hub" in v for v in ev.violations)
+
+
+def test_unused_investment_is_flagged(tables):
+    ev = evaluate(tables, cfg(tables, "A", infra_sc="rampa_roro"))
+    assert ev.feasible and ev.redundant == ["infra_sc=rampa_roro"]
+
+
+def test_new_combination_without_code(tables):
+    """Combinación no predefinida: D con atraque directo también en Santa Cruz."""
+    ev = evaluate(tables, cfg(tables, "D", op_sz="directo_muelle", infra_sz="mejora_muelle"))
+    assert ev.feasible and ev.route_ids["santa_cruz"] == "r_sz_dd"
+    assert any(s.startswith("S02") for s in ev.studies)
+
+
+def test_explore_subset(tables):
+    fixed = {k: v for k, v in tables.preset("A").items() if k not in ("op_sc", "infra_sc")}
+    evs = list(explore(tables, fixed))
+    combos = {(e.config["op_sc"], e.config["infra_sc"]) for e in evs}
+    assert ("offshore_actual", "ninguna") in combos
+    assert ("directo_muelle", "mejora_muelle") in combos and ("directo_muelle", "ninguna") not in combos
+    assert all(e.feasible and not e.redundant for e in evs)
+
+
+# ------------------------------------------------------------ flujos y flota
+def test_flows_conserve_demand(tables, reg):
+    for cid in tables.preset_ids:
+        ev = evaluate(tables, tables.preset(cid))
+        s = size(reg, tables, ev, DEM)
+        firsts = {ev.routes[i][0] for i in DEM}          # varias islas comparten el primer enlace
+        assert sum(s.link_flows_t[l] for l in firsts) == pytest.approx(sum(DEM.values())), cid
+
+
+def test_calls_formula_and_nan_for_missing(tables, reg):
+    ev = evaluate(tables, tables.preset("A"))
+    s = size(reg, tables, ev, DEM)
+    main = next(v for v in s.vessels if v["role"] == "principal")
+    assert main["calls_year"] == pytest.approx((DEM["santa_cruz"] + DEM["san_cristobal"]) / reg.get("net.vessel.convencional.payload_t"))
+    assert math.isnan(main["rotation_days"]) and math.isnan(main["vessels"])
+    assert "net.vessel.convencional.speed_kn" in s.pending
+    assert "ops.time.port.principal.caraguay.G0" in s.pending
+
+
+def test_fleet_formula_with_all_params(tables, reg):
+    ev = evaluate(tables, tables.preset("A"))
+    r = with_params(reg, **{
+        "net__vessel__convencional__speed_kn": 10, "net__vessel__convencional__availability": 0.9,
+        "ops__time__port__principal__caraguay__G0": 4,
+        "net__dist__caraguay__sc_fondeo__nm": 600, "net__dist__sc_fondeo__itabaca_fondeo__nm": 50,
+        "net__dist__itabaca_fondeo__caraguay__nm": 620})
+    s = size(r, tables, ev, DEM)
+    main = next(v for v in s.vessels if v["role"] == "principal")
+    sea = (600 + 50 + 620) / 10 / 24
+    assert main["sea_days"] == pytest.approx(sea)
+    assert main["rotation_days"] == pytest.approx(sea + 4 + 2.5 + 5)
+    assert main["vessels"] == pytest.approx(main["calls_year"] * main["rotation_days"] / (365 * 0.9))
+
+
+def test_barge_formula(tables, reg):
+    ev = evaluate(tables, tables.preset("A"))
+    r = with_params(reg, net__barge__gabarras_actuales__capacity_t=100, ops__offshore__work_hours_per_day=12,
+                    ops__barge__sc_fondeo__cycle_hours=4)
+    s = size(r, tables, ev, DEM)
+    b = next(x for x in s.barges if x["anchorage"] == "sc_fondeo")
+    main = next(v for v in s.vessels if v["role"] == "principal")
+    t_call = DEM["san_cristobal"] / main["calls_year"]
+    assert b["t_per_call"] == pytest.approx(t_call)
+    assert b["barges_required"] == math.ceil(t_call / 100 * 4 / (2.5 * 12))
+
+
+def test_draft_restriction(tables, reg):
+    ev = evaluate(tables, tables.preset("A"))
+    r = with_params(reg, net__vessel__convencional__draft_m=8, net__node__sc_fondeo__draft_m=6)
+    assert any("Calado" in v for v in size(r, tables, ev, DEM).violations)
+
+
+# -------------------------------------------------------- bloque y escenario
+def test_block_returns_plan(tables, reg):
+    p = run(reg, "C", 0, DEM, tables=tables)
+    assert not p.stub and p.family == "C" and p.validate() == []
+    assert {v["role"] for v in p.vessels} == {"principal", "feeder"}
+    assert p.infra_needs and p.pending_inputs
+
+
+def test_custom_config_in_scenario(tables, reg):
+    sc = load_scenario("base")
+    sc.network_configs = {"D2": {"base": "D", "op_sz": "directo_muelle", "infra_sz": "mejora_muelle"}}
+    sc.alternatives = ["A", "D2"]
+    c = sc.network_config("D2", tables)
+    p = run(reg, "D2", 0, DEM, config=c, tables=tables)
+    assert p.family == "D" and p.status == "requiere_estudio" and p.validate() == []
+    from gls.checks.scenario_checks import check_alternatives
+
+    assert not check_alternatives(sc).failed
+    sc.network_configs["D2"]["op_sz"] = "roro_rampa"
+    assert check_alternatives(sc).failed

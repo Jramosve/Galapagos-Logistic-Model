@@ -25,6 +25,7 @@ UNITS = frozenset({
     "persons", "visitors/year", "nights/year", "nights/visitor", "t/year", "t/month", "m3/year", "t/m3",
     "containers/month", "fraction", "ratio", "days", "hours", "year", "years", "count", "events/year",
     "percentile", "months", "nm", "m", "knots", "USD", "USD/t", "USD/year", "1/year",
+    "t/call", "calls/year", "t/day", "t/h", "t/trip",
 })
 
 ISLANDS = frozenset({"all", "guayaquil", "santa_cruz", "san_cristobal", "isabela", "floreana"})

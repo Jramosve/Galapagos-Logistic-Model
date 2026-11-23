@@ -39,6 +39,10 @@ class Scenario(BaseModel):
     tourism_scenario: str = "organico"                     # escenario de turistas (dem.vis.<escenario>.*)
     driver_mode: Literal["total", "por_categoria"] = "por_categoria"  # total: todas las categorías con el consumo
     overrides: dict[str, float] = Field(default_factory=dict)
+    network_tables: str = "data/inputs/network"            # tablas de la red de B2
+    # Configuraciones de red propias: {id: {decisión: opción, …, "family": A–D o "base": id predefinido}}.
+    # Con "base", las decisiones no indicadas se toman de esa configuración predefinida.
+    network_configs: dict[str, dict[str, str]] = Field(default_factory=dict)
 
     @staticmethod
     def _abs(p: str) -> Path:
@@ -64,6 +68,20 @@ class Scenario(BaseModel):
             reg.load_issues += issues
             reg.sources.append(wb)
         return reg
+
+    def network_tables_path(self) -> Path:
+        return self._abs(self.network_tables)
+
+    def network_config(self, alternative: str, tables) -> dict[str, str] | None:
+        """Configuración completa de una alternativa propia del escenario (None si es predefinida)."""
+        if alternative not in self.network_configs:
+            return None
+        c = dict(self.network_configs[alternative])
+        if "base" in c:
+            full = {**tables.preset(c["base"]), **{k: v for k, v in c.items() if k != "base"}}
+            full.setdefault("family", tables.preset_family(c["base"]))
+            return full
+        return c
 
     def resolved_registry(self) -> Registry:
         return self.base_registry().with_overrides(self.overrides)

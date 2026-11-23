@@ -1,6 +1,6 @@
 # Escenario base — registro base sin overrides. Corre las cuatro alternativas.
 name: base
-description: "Turistas orgánico; población estática INEC + turistas × 8 × 1,1 / 365; consumo por habitante constante (2025). B2–B7 en stub."
+description: "Turistas orgánico; población estática INEC + turistas × 8 × 1,1 / 365; consumo por habitante constante (2025). B2 activo (motor de red); B3–B7 en stub."
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 
 simulation:
@@ -12,7 +12,7 @@ tourism_scenario: organico   # organico | bajo (dem.vis.<escenario>.*)
 intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
-alternatives: [A, B, C, D]
+alternatives: [A, A1, B1, B, C, D]   # ids de data/inputs/network/alternatives.csv o de network_configs
 
 percentiles:             # validados contra gov.pct.* del registro
   base_case: 50
@@ -22,3 +22,8 @@ percentiles:             # validados contra gov.pct.* del registro
 demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
 
 overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*
+
+# Configuraciones de red propias (opcional). Ejemplo:
+# network_configs:
+#   D2: {base: D, infra_sz: mejora_muelle, op_sz: directo_muelle}   # parte de D y cambia Santa Cruz
+network_configs: {}

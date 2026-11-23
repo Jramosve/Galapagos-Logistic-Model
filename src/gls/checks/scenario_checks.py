@@ -38,10 +38,44 @@ def check_percentiles(sc: Scenario, reg: Registry) -> CheckResult:
 
 
 def check_alternatives(sc: Scenario) -> CheckResult:
-    bad = [a for a in sc.alternatives if a not in ALTERNATIVES]
-    if bad or not sc.alternatives or len(set(sc.alternatives)) != len(sc.alternatives):
-        return CheckResult("escenario.alternativas", Status.FAIL, f"Alternativas no válidas: {sc.alternatives}")
-    return from_issues("escenario.alternativas", [], ok_message=f"Alternativas {', '.join(sc.alternatives)}")
+    """Cada alternativa es una configuración predefinida (alternatives.csv) o propia del escenario,
+    completa, con familia A–D y compatible."""
+    from gls.config.network_tables import load_network_tables
+    from gls.network.engine import complete, evaluate
+
+    tables = load_network_tables(sc.network_tables_path())
+    t_issues = tables.validate()
+    if t_issues:
+        return CheckResult("escenario.alternativas", Status.FAIL, "Tablas de red no válidas", t_issues)
+    issues, warns = [], []
+    if not sc.alternatives or len(set(sc.alternatives)) != len(sc.alternatives):
+        issues.append(f"Lista de alternativas vacía o con duplicados: {sc.alternatives}")
+    for a in sc.alternatives:
+        if a not in tables.preset_ids and a not in sc.network_configs:
+            issues.append(f"{a}: no está en alternatives.csv ni en network_configs del escenario")
+            continue
+        try:
+            cfg = sc.network_config(a, tables)
+        except KeyError as e:
+            issues.append(f"{a}: {e}")
+            continue
+        fam = (cfg or {}).get("family", tables.preset_family(a) if cfg is None else None)
+        if fam not in ALTERNATIVES:
+            issues.append(f"{a}: familia '{fam}' no válida (A–D)")
+        cfg = {k: v for k, v in (cfg or tables.preset(a)).items() if k != "family"}
+        _, miss = complete(tables, cfg)
+        if miss:
+            issues += [f"{a}: {m}" for m in miss]
+            continue
+        ev = evaluate(tables, cfg)
+        if not ev.feasible:
+            issues += [f"{a} inviable: {v}" for v in ev.violations]
+        if ev.redundant:
+            warns.append(f"{a}: inversiones sin uso ({', '.join(ev.redundant)})")
+    if issues:
+        return CheckResult("escenario.alternativas", Status.FAIL, "Alternativas no válidas", issues + warns)
+    return from_issues("escenario.alternativas", warns, level=Status.WARN,
+                       ok_message=f"Alternativas {', '.join(sc.alternatives)}")
 
 
 def check_open_decisions(sc: Scenario, reg: Registry) -> CheckResult:

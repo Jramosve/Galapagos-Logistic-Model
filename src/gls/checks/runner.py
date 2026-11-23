@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from gls.config.scenario import Scenario
 
-from . import chain_checks, demand_checks, model_checks, registry_checks, scenario_checks
+from . import chain_checks, demand_checks, model_checks, network_checks, registry_checks, scenario_checks
 from .base import CheckResult, Status
 
 
@@ -18,12 +18,15 @@ def run_all(sc: Scenario, execute_chain: bool = True) -> list[CheckResult]:
         return results + [CheckResult("escenario.overrides", Status.FAIL, str(e))]
     results += scenario_checks.run(sc, base, resolved)
     results += demand_checks.run(sc, resolved)[1:]
+    from gls.config.network_tables import load_network_tables
+
+    tables = load_network_tables(sc.network_tables_path())
     if not execute_chain or any(r.failed for r in results):
-        return results + model_checks.run(resolved)
+        return results + network_checks.run(resolved, tables) + model_checks.run(resolved)
     from gls.orchestrator import run as orchestrate
 
     rr = orchestrate(sc)
-    return results + chain_checks.run(rr) + model_checks.run(resolved, rr)
+    return results + chain_checks.run(rr) + network_checks.run(resolved, tables, rr) + model_checks.run(resolved, rr)
 
 
 def has_failures(results: list[CheckResult]) -> bool:

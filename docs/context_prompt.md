@@ -59,7 +59,7 @@ Hechos de la serie SPTMF: TCAC 2012–2019 1,3 %; 2019–2025 4,7 %; 2022–2025
 Amplitud P10–P90: ±1,5 % en 2030, ±6,5 % en 2045 y ±11 % en 2061.
 
 ## Código y entregables
-- Repositorio privado `Jramosve/Galapagos-Logistic-Model`, rama `claude/zen-bell-64xcv2` (`main` solo tiene el primer esqueleto). Paquete Python `gls`, arquitectura de siete bloques (B1 demanda … B7 decisión) con orquestador y contratos. **Solo B1 está construido; B2–B7 son stubs.**
+- Repositorio privado `Jramosve/Galapagos-Logistic-Model`, rama `claude/zen-bell-64xcv2` (`main` solo tiene el primer esqueleto). Paquete Python `gls`, arquitectura de siete bloques (B1 demanda … B7 decisión) con orquestador y contratos. **B1 construido; B2 v0.1 (motor de configuración de red, `docs/b2_model_spec.md`); B3–B7 son stubs.**
 - Comandos:
   - `python -m gls.checks base`: checks.
   - `python -m gls.reports --comparar base turistas_bajo turistas_limitado`: forecast de los tres escenarios.
@@ -68,7 +68,8 @@ Amplitud P10–P90: ±1,5 % en 2030, ±6,5 % en 2045 y ±11 % en 2061.
   - `python -m gls.sigma_audit`: cálculo de σ paso a paso.
   - `python -m gls.demand.intensity_regression …`: auditoría de la regresión.
 - Entregables: `Demand Forecast_Results_261112.xlsx` (Cover, Results, Inputs y Montecarlo formulado, que reproduce el modelo con error 1·10⁻⁷), `calculo_sigma.xlsx`, `forecast_demanda_escenarios.xlsx`.
-- Documentación: `CLAUDE.md`, `docs/model_spec.md` (v0.2), `docs/context_update_2026-11-05.md`, `docs/demand_model.md`. 79 tests.
+- Documentación: `CLAUDE.md`, `docs/model_spec.md` (v0.2), `docs/context_update_2026-11-05.md`, `docs/demand_model.md`, `docs/b2_model_spec.md`, `docs/b2_network.md`. 107 tests.
+- `python -m gls.network [--explorar]`: entregables de B2.
 
 ## Puntos abiertos
 1. **Escenarios propuestos y no decididos:** al alza, consumo por habitante +0,8 %/año (P50 orgánico 2061 ≈ 172.000 t); a la baja, vuelta a la media anterior a 2023 (≈ 105.000 t).
@@ -82,4 +83,5 @@ Amplitud P10–P90: ±1,5 % en 2030, ±6,5 % en 2045 y ±11 % en 2061.
    - perímetro APP frente al OPG;
    - precios sombra ambientales (MEF/CAF).
 4. **Para cerrar B1:** notebook de validación, página del dashboard, separar la construcción cuando haya datos por categoría y asignar la carga de cruceros a su puerto de aprovisionamiento.
-5. **Siguiente bloque:** B2, alternativas y red (A comparador, B multi-escala, C hub-and-spoke, D mixta), con los datos de islas y buques que debe aportar Javi.
+5. **B2 v0.1 (23/11/2026):** 9 decisiones, 34 opciones, 974 configuraciones compatibles y no dominadas. Calibración: el buque principal cuadra (−3 %), pero la Ruta 3 no (+72 %), porque el reparto por isla es provisional. Flota, rotación y gabarras quedan en NaN hasta tener los datos de `data/inputs/network/data_requests.csv` (Javi). `python -m gls.network`.
+6. **Siguiente bloque:** B3 (SimPy), con los tiempos por escala.

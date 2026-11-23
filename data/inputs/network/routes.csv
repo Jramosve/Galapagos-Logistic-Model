@@ -1,0 +1,21 @@
+id,island,when,path,notes
+r_sc_off,san_cristobal,hub=ninguno;op_sc=offshore_actual|offshore_optimizado,L_or_scf>L_scf_scm>L_scm_scd,
+r_sc_dir,san_cristobal,hub=ninguno;op_sc=directo_muelle|roro_rampa,L_or_scm>L_scm_scd,
+r_sc_hub_off,san_cristobal,hub=baltra_lolo|baltra_roro|baltra_multiproposito;op_sc=offshore_actual|offshore_optimizado,L_or_bh>L_bh_scf>L_scf_scm>L_scm_scd,Feeder desde Baltra con transbordo
+r_sc_hub_dir,san_cristobal,hub=baltra_lolo|baltra_roro|baltra_multiproposito;op_sc=directo_muelle,L_or_bh>L_bh_scm>L_scm_scd,Feeder desde Baltra con atraque directo
+r_sz_oo,santa_cruz,hub=ninguno;op_sc=offshore_actual|offshore_optimizado;op_sz=offshore_actual|offshore_optimizado,L_or_scf>L_scf_itf>L_itf_itm>L_itm_pa,
+r_sz_od,santa_cruz,hub=ninguno;op_sc=directo_muelle|roro_rampa;op_sz=offshore_actual|offshore_optimizado,L_or_scm>L_scm_itf>L_itf_itm>L_itm_pa,
+r_sz_do,santa_cruz,hub=ninguno;op_sc=offshore_actual|offshore_optimizado;op_sz=directo_muelle|roro_rampa,L_or_scf>L_scf_itm>L_itm_pa,
+r_sz_dd,santa_cruz,hub=ninguno;op_sc=directo_muelle|roro_rampa;op_sz=directo_muelle|roro_rampa,L_or_scm>L_scm_itm>L_itm_pa,
+r_sz_hub,santa_cruz,hub=baltra_lolo|baltra_roro|baltra_multiproposito;op_sz=cruce_desde_hub,L_or_bh>L_bh_itm>L_itm_pa,
+r_is_r3,isabela,ruta3=actual_paletizada,L_or_isf>L_isf_pv,
+r_is_int,isabela,ruta3=integrada_principal;op_sc=offshore_actual|offshore_optimizado;op_sz=offshore_actual|offshore_optimizado,L_or_scf>L_scf_itf>L_itf_isf>L_isf_pv,
+r_is_hub,isabela,ruta3=feeder_desde_hub,L_or_bh>L_bh_isf>L_isf_pv,
+r_fl_r3,floreana,ruta3=actual_paletizada,L_or_isf>L_isf_flf>L_flf_pvi,
+r_fl_int,floreana,ruta3=integrada_principal;op_sc=offshore_actual|offshore_optimizado;op_sz=offshore_actual|offshore_optimizado,L_or_scf>L_scf_itf>L_itf_isf>L_isf_flf_p>L_flf_pvi,
+r_fl_hub,floreana,ruta3=feeder_desde_hub,L_or_bh>L_bh_flf>L_flf_pvi,
+ret_itf,retorno,hub=ninguno;op_sz=offshore_actual|offshore_optimizado;ruta3=actual_paletizada|feeder_desde_hub,L_itf_or,Retorno del buque principal (vacíos y carga de retorno)
+ret_itm,retorno,hub=ninguno;op_sz=directo_muelle|roro_rampa,L_itm_or,
+ret_bh,retorno,hub=baltra_lolo|baltra_roro|baltra_multiproposito,L_bh_or,
+ret_r3,retorno,ruta3=actual_paletizada,L_flf_or,Retorno de la Ruta 3
+ret_int,retorno,ruta3=integrada_principal,L_flf_or_p,Retorno del buque principal tras Floreana

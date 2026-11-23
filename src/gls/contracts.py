@@ -115,26 +115,50 @@ class DemandCube(CubeBundle):
 # --------------------------------------------------------------------------- B2
 @dataclass
 class ServicePlan:
-    """B2 → plan de servicio por alternativa e iteración de flota."""
+    """B2 → configuración de red y plan de servicio por alternativa e iteración de flota.
+
+    `alternative` es el id de la configuración (p. ej. A, A1, B1, C o uno definido en el
+    escenario); `family` es la familia de la spec (A comparador, B multi-escala, C hub,
+    D mixta). Los valores NaN son parámetros pendientes (listados en `pending_inputs`).
+    """
 
     alternative: str
     iteration: int
-    legs: list[dict] = field(default_factory=list)          # {origin, destination, calls}
-    vessels: list[dict] = field(default_factory=list)       # {vessel_id, n}
-    frequency_per_month: float = float("nan")
-    cargo_unit: str | None = None                           # Lo-Lo | Ro-Ro | paletizada
-    conversion: dict[str, float] = field(default_factory=dict)  # t/m³ → unidades
-    intra_island: list[dict] = field(default_factory=list)
+    legs: list[dict] = field(default_factory=list)          # {link, from, to, mode, t_year_base, t_year_design}
+    vessels: list[dict] = field(default_factory=list)       # {role, type, calls_year, rotation_days, vessels, …}
+    frequency_per_month: float = float("nan")               # buque principal (o hub), demanda de diseño
+    cargo_unit: str | None = None                           # unidades que admite el buque principal
+    conversion: dict[str, float] = field(default_factory=dict)  # t/m³ → unidades (pendiente)
+    intra_island: list[dict] = field(default_factory=list)  # transbordo (gabarras) y cruce del canal
     stub: bool = True
+    family: str | None = None
+    config: dict[str, str] = field(default_factory=dict)    # decisión → opción
+    status: str = "sin_evaluar"                             # viable | condicionado_inversion | requiere_estudio | inviable
+    conditions: list[str] = field(default_factory=list)
+    violations: list[str] = field(default_factory=list)
+    studies: list[str] = field(default_factory=list)
+    redundant: list[str] = field(default_factory=list)
+    origin: str | None = None
+    active_nodes: list[str] = field(default_factory=list)
+    active_links: list[str] = field(default_factory=list)
+    routes: dict[str, list[str]] = field(default_factory=dict)
+    node_flows_t: dict[str, float] = field(default_factory=dict)    # demanda de diseño
+    infra_needs: list[dict] = field(default_factory=list)
+    calibration: list[dict] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+    pending_inputs: dict[str, str] = field(default_factory=dict)    # id → para qué se necesita
 
     def validate(self) -> list[str]:
         issues = []
-        if self.alternative not in ALTERNATIVES:
-            issues.append(f"ServicePlan: alternativa '{self.alternative}' no válida")
+        fam = self.family if self.family is not None else self.alternative
+        if fam not in ALTERNATIVES:
+            issues.append(f"ServicePlan: familia '{fam}' de '{self.alternative}' no válida")
         if self.iteration < 0:
             issues.append("ServicePlan: iteración negativa")
         if not self.stub and not self.legs:
             issues.append("ServicePlan: plan sin tramos")
+        if not self.stub and self.status == "inviable":
+            issues.append(f"ServicePlan[{self.alternative}]: configuración inviable ({'; '.join(self.violations)})")
         return issues
 
 

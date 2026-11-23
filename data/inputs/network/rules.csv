@@ -1,0 +1,16 @@
+id,when,status,reason,source
+R01,op_sc=offshore_optimizado;flota_transbordo=gabarras_actuales,inviable,La operación offshore optimizada en San Cristóbal exige nuevas gabarras,ALG 23/11/2026
+R02,op_sz=offshore_optimizado;flota_transbordo=gabarras_actuales,inviable,La operación offshore optimizada en Itabaca exige nuevas gabarras,ALG 23/11/2026
+R03,ruta3=feeder_desde_hub;hub=ninguno,inviable,La distribución feeder a Isabela y Floreana exige un hub,ALG 23/11/2026
+R04,op_sz=cruce_desde_hub;hub=ninguno,inviable,El cruce del canal desde Baltra exige el hub,ALG 23/11/2026
+R05,hub=baltra_lolo|baltra_roro|baltra_multiproposito;op_sz=offshore_actual|offshore_optimizado|directo_muelle|roro_rampa,inviable,Con hub en Baltra Santa Cruz se abastece por el cruce del canal (op_sz = cruce_desde_hub),ALG 23/11/2026
+R06,op_sc=roro_rampa;buque_principal=convencional|lolo|multiproposito;hub=ninguno,inviable,La descarga por rampa en San Cristóbal exige buque RoRo,ALG 23/11/2026
+R07,op_sz=roro_rampa;buque_principal=convencional|lolo|multiproposito,inviable,La descarga por rampa en Santa Cruz exige buque RoRo,ALG 23/11/2026
+R08,op_sc=roro_rampa;hub=baltra_lolo|baltra_roro|baltra_multiproposito,inviable,Con hub la llegada a San Cristóbal es en feeder: rampa RoRo no modelada para feeders,ALG 23/11/2026
+R09,ruta3=integrada_principal;op_sc=directo_muelle|roro_rampa,inviable,Ruta 3 integrada modelada solo con transbordo offshore (limitación del modelo),ALG 23/11/2026
+R10,ruta3=integrada_principal;hub=baltra_lolo|baltra_roro|baltra_multiproposito,inviable,Con hub Isabela y Floreana se sirven en feeder o con la Ruta 3 independiente,ALG 23/11/2026
+S01,infra_sc=mejora_muelle|rampa_roro|multiproposito,requiere_estudio,Obras marinas en San Cristóbal: batimetría (Bloque 2) y autorización DPNG / Reserva Marina,ALG 23/11/2026
+S02,infra_sz=mejora_muelle|rampa_roro|multiproposito,requiere_estudio,Obras marinas en Santa Cruz: ubicación batimetría y autorización DPNG / Reserva Marina,ALG 23/11/2026
+S03,hub=baltra_lolo|baltra_roro|baltra_multiproposito,requiere_estudio,Hub en Baltra: viabilidad ambiental territorial y de uso del suelo; acceso y cruce del canal de Itabaca,ALG 23/11/2026
+S04,ruta3=integrada_principal,requiere_estudio,Calado y fondeo del buque principal en Isabela y Floreana,ALG 23/11/2026
+S05,guayaquil=G1|G2,requiere_estudio,Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil,ALG 23/11/2026

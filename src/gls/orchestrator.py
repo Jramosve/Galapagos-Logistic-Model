@@ -108,13 +108,17 @@ def run(sc: Scenario) -> RunResult:
     _check(res, "B1→", dem)
     base_year_t = dict(zip(dem.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(dem)[:, 0, :], axis=0)))
 
+    from gls.config.network_tables import load_network_tables
+
+    tables = load_network_tables(sc.network_tables_path())
     max_iter = int(reg.get("net.fleet.max_iterations"))
     for alt in sc.alternatives:
         design = size_design(reg, dem, alt, sc.percentiles.capacity)
         _check(res, f"dimensionamiento[{alt}]→", design)
         plan = ops = None
         for it in range(max_iter):
-            plan = network.run(reg, alt, it, base_year_t)
+            plan = network.run(reg, alt, it, base_year_t, design.design_demand_t_year,
+                               config=sc.network_config(alt, tables), tables=tables)
             _check(res, f"B2[{alt}]→", plan)
             ops = operations.run(reg, plan, design, dem)
             _check(res, f"B3[{alt}]→", ops)
