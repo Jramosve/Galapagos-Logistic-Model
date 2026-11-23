@@ -34,19 +34,18 @@ REQUEST_KINDS = [
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
-    ("itinerario.rutas_1_2", "na", "¿Rutas 1 y 2 punto a punto (lámina ALG p. 1) o un viaje que descarga en las dos islas (rotación de Javi, "
-     "185 + 65 contenedores por buque)? Fija el comparador (A multiescala o A2 punto a punto)", "Javi / Seporgalsa", "alta"),
+    ("itinerario.rutas_1_2", "na", "Lámina: 'tres rutas punto a punto' y 185 / 65 contenedores por buque. Si cada buque sirve una sola isla, "
+     "hacen falta 24,6 t por contenedor y más escalas a San Cristóbal que a Santa Cruz; si 'punto a punto' significa Guayaquil–islas sin "
+     "escalas intermedias y cada buque descarga en las dos, salen 11,4 t por contenedor y 28 escalas. ¿Cuál es?", "Javi / Seporgalsa", "alta"),
+    ("vacios.islas", "days", "¿Los 3 d de carga de vacíos en cada isla son adicionales a la descarga de la lámina (5 d y 2–2,5 d)?", "Javi", "alta"),
+    ("gabarras.numero", "count", "Número de gabarras del OPC en San Cristóbal y en Santa Cruz", "Seporgalsa", "alta"),
     ("rotacion.retorno", "nm", "Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación)", "Javi", "alta"),
-    ("rotacion.tiempos_islas", "days", "Descarga: lámina ALG ~5 d en Santa Cruz y 2–2,5 d en San Cristóbal; Javi (23/11) dio lo contrario. "
-     "Se usa la lámina; a validar en visita de campo", "Javi / visita de campo", "alta"),
     ("rotacion.atraque_guayaquil", "days", "Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d)",
      "Seporgalsa / armadores", "alta"),
     ("buques.rs_pioneer", "na", "Papel de RS Pioneer (32.200 t y 11 escalas en 2025; 7 escalas en 2026) y Vertom Thea (9 escalas en 2025), "
      "ausentes de la lámina y de la lista de Javi", "Javi / SPTMF", "alta"),
     ("buques.ruta3", "na", "Ruta 3: la lámina cita Paola y Tania II (OIM 2021); la SPTMF registra Isabella desde 2023 (11 escalas, 405 t). "
      "¿Isabella sustituye a Tania II? ¿Cómo llega a Isabela el 8 % (≈7.000 t) si la Ruta 3 llevó ≈4.460 t?", "Javi / SPTMF", "alta"),
-    ("gabarra.capacidad", "containers/trip", "Gabarra: 2 camiones de 40 pies por viaje (lámina) frente a 4 camiones u 8 TEU (Javi); número de gabarras",
-     "Javi / Seporgalsa", "alta"),
     ("contenedores.reparto", "count", "185 / 65 contenedores por buque (74 / 26 %) frente a 60 / 32 % en toneladas: peso por contenedor por isla",
      "Seporgalsa / armadores", "media"),
     ("carretera.santa_cruz", "km", "Itabaca–Puerto Ayora: 48 km (lámina p. 6) o 39,7 km hasta los patios del CGREG (p. 1)", "Javi", "baja"),

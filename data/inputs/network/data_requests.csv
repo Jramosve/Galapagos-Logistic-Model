@@ -2,9 +2,9 @@ id,unit,purpose,needed_by,pending_source,priority,status
 buques.rs_pioneer,na,"Papel de RS Pioneer (32.200 t y 11 escalas en 2025; 7 escalas en 2026) y Vertom Thea (9 escalas en 2025), ausentes de la lámina y de la lista de Javi",todas,Javi / SPTMF,alta,pendiente
 buques.ruta3,na,"Ruta 3: la lámina cita Paola y Tania II (OIM 2021); la SPTMF registra Isabella desde 2023 (11 escalas, 405 t). ¿Isabella sustituye a Tania II? ¿Cómo llega a Isabela el 8 % (≈7.000 t) si la Ruta 3 llevó ≈4.460 t?",todas,Javi / SPTMF,alta,pendiente
 dem.out_coef.*,ratio,"Coeficientes de salida por categoría de B1 (vacíos, residuos, retorno): flujos de retorno",A;A1;A2;B1;B;C;D,"SPTMF / ABG: carga de retorno, vacíos y residuos por categoría",alta,pendiente
-gabarra.capacidad,containers/trip,Gabarra: 2 camiones de 40 pies por viaje (lámina) frente a 4 camiones u 8 TEU (Javi); número de gabarras,todas,Javi / Seporgalsa,alta,pendiente
+gabarras.numero,count,Número de gabarras del OPC en San Cristóbal y en Santa Cruz,todas,Seporgalsa,alta,pendiente
 gye.terminal.ubicacion,na,Ubicación candidata de la terminal nueva en Guayaquil (estuario o Posorja): fija distancias y calados,todas,MIT / ALG,alta,pendiente
-itinerario.rutas_1_2,na,"¿Rutas 1 y 2 punto a punto (lámina ALG p. 1) o un viaje que descarga en las dos islas (rotación de Javi, 185 + 65 contenedores por buque)? Fija el comparador (A multiescala o A2 punto a punto)",todas,Javi / Seporgalsa,alta,pendiente
+itinerario.rutas_1_2,na,"Lámina: 'tres rutas punto a punto' y 185 / 65 contenedores por buque. Si cada buque sirve una sola isla, hacen falta 24,6 t por contenedor y más escalas a San Cristóbal que a Santa Cruz; si 'punto a punto' significa Guayaquil–islas sin escalas intermedias y cada buque descarga en las dos, salen 11,4 t por contenedor y 28 escalas. ¿Cuál es?",todas,Javi / Seporgalsa,alta,pendiente
 net.barge.gabarras_actuales.count,t/trip,Número de gabarras disponibles (gabarras_actuales),A;A2;B,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
 net.barge.gabarras_nuevas.capacity_t,t/trip,Capacidad de carga por viaje de la gabarra (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
 net.barge.gabarras_nuevas.count,t/trip,Número de gabarras disponibles (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
@@ -67,8 +67,8 @@ ops.time.port.ruta3.gye_terminal_nueva.G2,days,Estancia del buque ruta3 en gye_t
 ops.time.port.ruta3.isabela_fondeo.actual_paletizada,days,Estancia del buque ruta3 en isabela_fondeo con ruta3=actual_paletizada (rotación),A;A1;A2;B1;B;D,OPG (Seporgalsa) / Javi: registro de tiempos por escala,alta,pendiente
 rotacion.atraque_guayaquil,days,Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d),todas,Seporgalsa / armadores,alta,pendiente
 rotacion.retorno,nm,Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación),todas,Javi,alta,pendiente
-rotacion.tiempos_islas,days,"Descarga: lámina ALG ~5 d en Santa Cruz y 2–2,5 d en San Cristóbal; Javi (23/11) dio lo contrario. Se usa la lámina; a validar en visita de campo",todas,Javi / visita de campo,alta,pendiente
 unidad.carga,fraction,"Reparto de la carga por unidad (contenedor, paletizada, suelta, rodada) por categoría",todas,ABG / armadores,alta,pendiente
+vacios.islas,days,"¿Los 3 d de carga de vacíos en cada isla son adicionales a la descarga de la lámina (5 d y 2–2,5 d)?",todas,Javi,alta,pendiente
 baltra.distancias,nm,"Distancias de Baltra a Guayaquil, San Cristóbal, Isabela y Floreana (opción de hub)",todas,Javi,media,pendiente
 baltra.uso_suelo,na,"Suelo disponible en Baltra (FAE, aeropuerto, puerto de combustibles) y viabilidad de un hub",todas,MIT / DPNG / FAE,media,pendiente
 clima.san_cristobal,days,Días de parada de la grúa por viento y oleaje en el fondeo de Tijeretas,todas,Seporgalsa / INOCAR,media,pendiente
