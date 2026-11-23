@@ -20,24 +20,40 @@ tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 
 st.subheader("Definición de la alternativa")
-c = st.columns([3, 2, 2, 1])
+st.session_state.setdefault("reset_n", 0)
+c = st.columns([3, 2, 2, 1, 1], vertical_alignment="bottom")
 preset = c[0].selectbox("Alternativa de partida", tb.preset_ids, format_func=lambda x: f"{x} · {alts.loc[x, 'label']}")
 sc = c[1].selectbox("Escenario de demanda", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
 s = lib.demand_summary(sc, 500, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
                                                "dem.vis.noise_sd": 0.079}.items())))
 year = c[2].slider("Año de dimensionamiento", s["years"][0], s["years"][-1], 2045)
 q = c[3].selectbox("Percentil", [50, 75, 90], index=2, format_func=lambda v: f"P{v}")
+if c[4].button("Restablecer", help="Vuelve a las decisiones de la alternativa de partida", width="stretch"):
+    st.session_state["reset_n"] += 1
 
 cfg0 = tb.preset(preset)
-lib.label("Decisiones · cualquier cambio crea una combinación propia")
 cfg = {}
-names = tb.decision_names
-for i in range(0, len(names), 5):
-    cols = st.columns(5)
-    for col, d in zip(cols, names[i:i + 5]):
-        opts = tb.options(d)
-        cfg[d] = col.selectbox(lib.DECISION_LABEL.get(d, d), opts, index=opts.index(cfg0[d]), key=f"{preset}:{d}",
-                               format_func=lambda o, d=d: tb.option(d, o)["label"])
+AREAS = [("continente", "Decisiones en el continente · Guayaquil"), ("maritimo", "Decisiones marítimas"),
+         ("galapagos", "Decisiones en Galápagos")]
+area_of = dict(zip(tb.decisions["decision"], tb.decisions["area"]))
+for area, title in AREAS:
+    names = [d for d in tb.decision_names if area_of.get(d) == area]
+    if not names:
+        continue
+    st.subheader(title)
+    for i in range(0, len(names), 3):
+        cols = st.columns(3)
+        for col, d in zip(cols, names[i:i + 3]):
+            opts = tb.options(d)
+            cfg[d] = col.selectbox(lib.DECISION_LABEL.get(d, d), opts, index=opts.index(cfg0[d]),
+                                   key=f"{preset}:{d}:{st.session_state['reset_n']}",
+                                   format_func=lambda o, d=d: tb.option(d, o)["label"])
+for d in tb.decision_names:                       # decisiones sin área: valor de la alternativa de partida
+    cfg.setdefault(d, cfg0[d])
+if cfg != cfg0:
+    st.markdown('<div class="gls-note">Combinación propia: difiere de la alternativa de partida en '
+                + ", ".join(lib.DECISION_LABEL.get(d, d).lower() for d in cfg if cfg[d] != cfg0[d]) + ".</div>",
+                unsafe_allow_html=True)
 
 tests = {}
 with st.expander("Supuestos de prueba · no se guardan; sin marcar = dato pendiente"):
