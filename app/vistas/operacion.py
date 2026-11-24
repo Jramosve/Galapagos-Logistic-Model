@@ -286,7 +286,7 @@ with st.expander("3 · Dimensionamiento de flota y calendario"):
             fig = go.Figure(go.Heatmap(z=zz.values, x=zz.columns, y=zz.index, colorscale=[[0, "#EAF3FB"], [1, lib.NAVY]], xgap=1, ygap=1,
                                        colorbar=dict(title=dict(text="buques", font=dict(size=11)), thickness=10),
                                        hovertemplate="%{y:,.0f} t · %{x} escalas/año<br>%{z} buques<extra></extra>"))
-            best = fr[fr.get("optimal", False) == True]
+            best = fr[fr["optimal"]] if "optimal" in fr.columns else fr.iloc[0:0]
             if not best.empty:
                 b = best.iloc[0]
                 fig.add_trace(go.Scatter(x=[b["calls_year"]], y=[b["capacity_t"]], mode="markers", marker=dict(size=14, symbol="circle-open",

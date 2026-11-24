@@ -119,3 +119,12 @@ def test_transshipment_profile_matches_b2(line_a3):
     sc = next(r for r in tp if r["node"] == "sc_fondeo")
     assert sc["barge_trips_per_call"] == pytest.approx(dem["san_cristobal"] / 28 / 11.4 / 2)
     assert sum(r["vessel_days_year"] for r in tp) == pytest.approx(28 * sum(r["stay_days"] for r in tp))
+
+
+def test_frontier_without_feasible_combination(line_a3):
+    """Si nada cumple (capacidades demasiado pequeñas), la exploración no rompe y nadie es óptimo."""
+    reg, dem, line = line_a3
+    rows = fo.frontier(line, dem, [fo.VesselSpec("x", "x", "c", 10.0, 9.0)], range(12, 20), 545.0, 0.85, 1.2, 13.0)
+    assert rows and not any(r["optimal"] for r in rows) and not any(r["feasible"] for r in rows)
+    rows = fo.frontier(line, dem, [fo.VesselSpec("y", "y", "c", float("nan"), 9.0)], range(12, 20), 545.0, 0.85, 1.2, 13.0)
+    assert rows == []

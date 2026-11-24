@@ -136,12 +136,12 @@ def frontier(line: Line, demand_t: dict[str, float], catalog: list[VesselSpec], 
             continue
         for n in calls_range:
             d = evaluate(line, demand_t, v, float(n), load_t_per_day, max_load_factor, peak, max_headway)
-            rows.append({**d.as_dict(), "vessel_id": v.id, "feasible": d.feasible_capacity and d.feasible_service})
+            rows.append({**d.as_dict(), "vessel_id": v.id, "feasible": bool(d.feasible_capacity and d.feasible_service),
+                         "optimal": False})
     feas = [r for r in rows if r["feasible"] and not _nan(r["fleet"])]
     if feas:
         best = min(feas, key=lambda r: (r["fleet"], r["fleet"] * r["capacity_t"], r["calls_year"]))
-        for r in rows:
-            r["optimal"] = r is best
+        best["optimal"] = True
     return rows
 
 
@@ -163,7 +163,7 @@ def transshipment_profile(line: Line, demand_t: dict[str, float], calls_year: fl
         stay = dis + s.dwell_days + s.return_call_days
         rows.append({"node": s.node, "islands": s.islands, "t_per_call": t_call, "containers_per_call": cont,
                      "barge_trips_per_call": trips, "barge_hours_per_call": hours, "barges": barges.get(s.node, NAN),
-                     "hours_per_day_needed": hours / (dis * barges.get(s.node, NAN)) if barges.get(s.node) else NAN,
+                     "hours_per_day_needed": hours / (dis * barges[s.node]) if barges.get(s.node) and dis > 0 else NAN,
                      "discharge_days": dis, "stay_days": stay, "vessel_days_year": stay * calls_year,
                      "extra_handlings_per_container": 1})      # buque → gabarra → muelle (frente a buque → muelle)
     return rows
