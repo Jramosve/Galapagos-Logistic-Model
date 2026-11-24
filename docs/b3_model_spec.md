@@ -119,3 +119,15 @@ Resultados del comparador (ruta 1-2):
 | 2045 P90, H_max = 13 d | Fusión | 34 (limita la capacidad) | 25,9 d | 3 |
 
 En 2045 P90, el transbordo supone unos 459 días de buque fondeado al año (52 % del tiempo de la flota), 4.900 viajes de gabarra y unos 9.800 contenedores manipulados dos veces.
+
+## 9. Página del dashboard (24/11/2026)
+Orden de lectura y de cálculo:
+1. Alternativa, demanda (año y percentil) y línea.
+2. **Flota y tipo de buque.** El usuario fija el buque o las escalas. Se muestra el desglose del número de buques: días en cada isla, rotación y buques = rotación ÷ intervalo, y la evolución de los buques necesarios año a año.
+3. **Valores operativos por isla.** El ritmo de descarga es el mínimo entre la gabarra (nº × contenedores por viaje × t/contenedor ÷ ciclo) y los camiones (nº × t/contenedor ÷ ciclo), por las horas de trabajo al día (`fleet_opt.discharge_rate`).
+   - Los valores por defecto reproducen las productividades calibradas: 20,7 h/día en San Cristóbal y 13,6 h/día en Santa Cruz (`ops.work_hours.*`), con un ciclo del camión de 140 min en Santa Cruz.
+   - También son editables la permanencia, la escala de retorno, el ritmo de carga y la ventana de recepción.
+4. **Simulación SimPy con esos valores:** indicadores, plazos por isla, flota en el tiempo y recorrido animado de un contenedor (PuertoGal → porteo → buque → gabarra → camión → desconsolidación → vacío de vuelta).
+5. Transbordo en gabarra: horas de operación al año.
+6. Tiempos reales de los buques según los itinerarios SPTMF.
+7. Detalle técnico.

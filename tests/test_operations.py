@@ -128,3 +128,16 @@ def test_frontier_without_feasible_combination(line_a3):
     assert rows and not any(r["optimal"] for r in rows) and not any(r["feasible"] for r in rows)
     rows = fo.frontier(line, dem, [fo.VesselSpec("y", "y", "c", float("nan"), 9.0)], range(12, 20), 545.0, 0.85, 1.2, 13.0)
     assert rows == []
+
+
+def test_discharge_rate_reproduces_calibration(setup):
+    """Los componentes (gabarra, camiones, horas) reproducen las productividades calibradas."""
+    reg = setup[0]
+    t_c = reg.get("net.unit.t_per_container")
+    sc = fo.discharge_rate(1, 2, t_c, 50, float("nan"), float("nan"), reg.get("ops.work_hours.sc_fondeo.hours_per_day"))
+    sz = fo.discharge_rate(1, 2, t_c, 50, 6, reg.get("ops.truck.santa_cruz.cycle_minutes"), reg.get("ops.work_hours.itabaca_fondeo.hours_per_day"))
+    assert sc["t_per_day"] == pytest.approx(reg.get("ops.prod.principal.sc_fondeo.offshore_actual.t_per_day"), rel=0.01)
+    assert sz["t_per_day"] == pytest.approx(reg.get("ops.prod.principal.itabaca_fondeo.offshore_actual.t_per_day"), rel=0.01)
+    assert sc["bottleneck"] == "gabarra" and sz["truck_t_per_h"] > sz["barge_t_per_h"]
+    slow = fo.discharge_rate(1, 2, t_c, 50, 2, 140, 12)
+    assert slow["bottleneck"] == "camiones"

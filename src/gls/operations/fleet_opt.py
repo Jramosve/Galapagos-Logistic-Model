@@ -167,3 +167,15 @@ def transshipment_profile(line: Line, demand_t: dict[str, float], calls_year: fl
                      "discharge_days": dis, "stay_days": stay, "vessel_days_year": stay * calls_year,
                      "extra_handlings_per_container": 1})      # buque → gabarra → muelle (frente a buque → muelle)
     return rows
+
+
+def discharge_rate(barges: float, containers_per_trip: float, t_per_container: float, barge_cycle_min: float,
+                   trucks: float, truck_cycle_min: float, hours_per_day: float) -> dict:
+    """Ritmo de descarga en fondeo (t/h y t/día) = mínimo entre la gabarra y los camiones, por las horas de trabajo.
+    Un dato desconocido del camión (NaN) lo deja fuera del mínimo (no limita) y se indica."""
+    barge_th = barges * containers_per_trip * t_per_container / (barge_cycle_min / 60)
+    truck_th = trucks * t_per_container / (truck_cycle_min / 60) if not (_nan(trucks) or _nan(truck_cycle_min)) else NAN
+    lim = min((x for x in (barge_th, truck_th) if not _nan(x)), default=NAN)
+    return {"barge_t_per_h": barge_th, "truck_t_per_h": truck_th, "t_per_h": lim,
+            "t_per_day": lim * hours_per_day, "h_per_t": 1 / lim if lim else NAN,
+            "bottleneck": "gabarra" if _nan(truck_th) or barge_th <= truck_th else "camiones"}

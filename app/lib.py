@@ -740,3 +740,188 @@ def ops_for_config(scenario: str, config_items: tuple, family: str, year: int, n
             "freq": F["frequency_per_month"].values.copy(), "pgap": F["p_gap_gt_autonomy"].values.copy(),
             "comp": F["contour_compliance"].values.copy(), "calibration": pd.DataFrame(o.calibration), "lines": o.lines,
             "notes": o.notes, "pending": o.pending}
+
+
+# ------------------------------------------------------------ B3: simulación con valores del usuario
+@st.cache_data(show_spinner="Simulando el año de operación (SimPy)…", max_entries=10)
+def ops_sim(scenario: str, alternative: str, year: int, n_sims: int, overrides: tuple = ()) -> dict:
+    """B1 + B2 + B3 de una alternativa predefinida con overrides libres (flota, calendario, ritmos de descarga…)."""
+    from gls import network, operations
+    from gls.orchestrator import annual_inbound_by_island, size_design
+
+    sc = load_scenario(scenario)
+    sc.simulation.n_sims = n_sims
+    reg = registry_with(sc.resolved_registry(), dict(overrides))
+    d = run_demand(sc, reg)
+    base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    des = size_design(reg, d, alternative, sc.percentiles.capacity)
+    plan = network.run(reg, alternative, 0, base, des.design_demand_t_year, tables=tables())
+    o = operations.run(reg, plan, des, d, year=year)
+    F = o.fields
+    return {"islands": F["e2e_days"].coords["island"], "e2e": F["e2e_days"].values.copy(), "e2e_max": o.extras.get("e2e_max_days"),
+            "freq": F["frequency_per_month"].values.copy(), "occ": F["berth_occupancy"].values.copy(),
+            "pgap": F["p_gap_gt_autonomy"].values.copy(), "comp": F["contour_compliance"].values.copy(),
+            "calibration": pd.DataFrame(o.calibration), "trace": pd.DataFrame(o.trace), "lines": o.lines,
+            "notes": o.notes, "pending": o.pending,
+            "contour": reg.get("ops.contour.e2e_max_days") if "ops.contour.e2e_max_days" in reg else float("nan"),
+            "autonomy": reg.get("ops.res.autonomy.perishable") if "ops.res.autonomy.perishable" in reg else float("nan")}
+
+
+def itineraries() -> pd.DataFrame:
+    """Tiempos de cada viaje de los itinerarios SPTMF (días), una fila por buque y viaje."""
+    d = pd.read_csv(PROJECT_ROOT / "data" / "inputs" / "operations" / "itinerarios_2026.csv", parse_dates=["date"])
+    rows = []
+    for (route, vessel, voy), g in d.groupby(["route", "vessel", "voyage"]):
+        e = {(x.event, x.port): x.date for x in g.itertuples()}
+        gy = lambda ev: e.get((ev, "guayaquil"))
+        stays = {p: (e[("salida", p)] - e[("llegada", p)]).days for p in ("san_cristobal", "santa_cruz", "floreana", "isabela")
+                 if ("llegada", p) in e and ("salida", p) in e}
+        first = min((e[("llegada", p)] for p in ("san_cristobal", "floreana") if ("llegada", p) in e), default=None)
+        ret = e.get(("retorno", "guayaquil"))
+        vac = (ret - e[("llegada", "san_cristobal_vacios")]).days if ret is not None and ("llegada", "san_cristobal_vacios") in e else np.nan
+        rows.append({"Ruta": "Rutas 1-2" if route == "r12" else "Ruta 3", "Buque": vessel.title(), "Llegada a Guayaquil": gy("llegada"),
+                     "Espera hasta el embarque (d)": (gy("embarque_inicio") - gy("llegada")).days,
+                     "Carga (d)": (gy("zarpe") - gy("embarque_inicio")).days, "Zarpe": gy("zarpe"),
+                     "Navegación (d)": (first - gy("zarpe")).days if first is not None else np.nan,
+                     "San Cristóbal (d)": stays.get("san_cristobal", np.nan), "Santa Cruz (d)": stays.get("santa_cruz", np.nan),
+                     "Floreana (d)": stays.get("floreana", np.nan), "Isabela (d)": stays.get("isabela", np.nan),
+                     "Vuelta a San Cristóbal por vacíos (d)": vac,
+                     "Escala en Isabela": "sí" if ("escala", "isabela") in e else ""})
+    return pd.DataFrame(rows).sort_values(["Ruta", "Zarpe"])
+
+
+# ------------------------------------------------------------ B3: recorrido animado de un contenedor
+def _along(pts, frac):
+    """Punto a una fracción de la longitud de una polilínea."""
+    if len(pts) == 1:
+        return pts[0]
+    seg = [haversine(a, b) for a, b in zip(pts, pts[1:])]
+    tot = sum(seg) or 1.0
+    target, acc = frac * tot, 0.0
+    for (a, b), L in zip(zip(pts, pts[1:]), seg):
+        if acc + L >= target:
+            f = (target - acc) / L if L else 0
+            return (a[0] + f * (b[0] - a[0]), a[1] + f * (b[1] - a[1]))
+        acc += L
+    return pts[-1]
+
+
+def journey_timeline(line, cargo_by_island: dict, prods: dict, load_days: float, speed: float, reg) -> tuple[dict, float]:
+    """Tramos (t0, t1, puntos, etapa) del buque y de un contenedor por isla, en días, para un viaje tipo."""
+    tb = tables()
+    xy = {r.id: (float(r.lat), float(r.lon)) for r in tb.nodes.itertuples() if str(r.lat) not in ("", "nan")}
+    links = tb.links
+    pat = line.patterns[0]
+    origin = line.origin
+    actors = {"Buque": []}
+    t = 0.0
+    actors["Buque"].append((t, t + load_days, [xy[origin]], f"Carga en {node_name(origin)}"))
+    road_pg = path_between("puertogal", origin, xy)[0] if "puertogal" in xy and origin in xy else [xy[origin]]
+    t += load_days
+    prev = origin
+    island_events = {}
+    for s in pat.stops:
+        pts, _ = path_between(prev, s.node, xy)
+        dur = s.nm_from_prev / speed / 24
+        actors["Buque"].append((t, t + dur, pts, f"Navegación hacia {node_name(s.node)}"))
+        t += dur
+        t_here = sum(cargo_by_island.get(i, 0.0) for i in s.islands)
+        prod = prods.get(s.node, s.prod_t_per_day)
+        dis = max(s.min_stay_days, t_here / prod) if s.islands and prod else s.min_stay_days
+        actors["Buque"].append((t, t + dis + s.dwell_days, [xy[s.node]], f"Descarga en {node_name(s.node)}"))
+        for i in s.islands:
+            island_events[i] = {"node": s.node, "arrive": t, "mid": t + dis / 2, "leave": t + dis + s.dwell_days, "ret": s.return_call_days}
+        t += dis + s.dwell_days
+        prev = s.node
+    ret_call = sum(s.return_call_days for s in pat.stops)
+    if ret_call:
+        sc_node = next((s.node for s in pat.stops if s.return_call_days), prev)
+        back, _ = path_between(prev, sc_node, xy)
+        actors["Buque"].append((t, t + 0.2, back, "Vuelta a San Cristóbal por vacíos"))
+        actors["Buque"].append((t + 0.2, t + 0.2 + ret_call, [xy[sc_node]], "Embarque de vacíos en San Cristóbal"))
+        t += 0.2 + ret_call
+        prev = sc_node
+    pts, _ = path_between(prev, origin, xy)
+    dur = pat.nm_return / speed / 24
+    actors["Buque"].append((t, t + dur, pts, "Navegación de regreso a Guayaquil"))
+    T = t + dur
+    # contenedores: PuertoGal → porteo → buque → gabarra → camión → patio → vacío de vuelta
+    for i, ev in island_events.items():
+        seq = []
+        seq.append((-1.0, 0.0, [road_pg[0]], "Recepción en PuertoGal"))
+        seq.append((0.0, 0.3, road_pg, "Porteo PuertoGal → muelle"))
+        seq.append((0.3, ev["mid"], None, "A bordo"))           # None = sigue al buque
+        berth = next((l["to"] for l in links.to_dict("records") if l["from"] == ev["node"] and l["mode"] == "gabarra"), None)
+        dest = next((l["to"] for l in links.to_dict("records") if l["from"] == (berth or ev["node"]) and l["mode"] == "terrestre"), None)
+        t0 = ev["mid"]
+        if berth and berth in xy:
+            seq.append((t0, t0 + 0.15, [xy[ev["node"]], xy[berth]], "Transbordo en gabarra"))
+            t0 += 0.15
+        if dest and dest in xy:
+            road = [xy[berth or ev["node"]], xy[dest]]
+            seq.append((t0, t0 + 0.2, road, "Camión al centro de desconsolidación"))
+            ret_t = (ev["leave"] + (ev["ret"] or 0)) - 0.4
+            seq.append((t0 + 0.2, max(t0 + 0.2, ret_t), [xy[dest]], "Desconsolidación"))
+            seq.append((max(t0 + 0.2, ret_t), max(t0 + 0.4, ret_t + 0.2), road[::-1], "Vacío de vuelta al muelle"))
+            t1 = max(t0 + 0.4, ret_t + 0.2)
+            if berth and berth in xy:
+                seq.append((t1, t1 + 0.15, [xy[berth], xy[ev["node"]]], "Vacío en gabarra al buque"))
+                t1 += 0.15
+            seq.append((t1, T, None, "Vacío a bordo, de vuelta a Guayaquil"))
+        actors[f"Contenedor {ISLAND_LABEL.get(i, i)}"] = seq
+        actors[f"Contenedor {ISLAND_LABEL.get(i, i)}"].append((T, T + 0.3, road_pg[::-1], "Vacío a PuertoGal"))
+    return actors, T + 0.3
+
+
+def _pos(actor_segs, vessel_segs, t):
+    for t0, t1, pts, stage in actor_segs:
+        if t0 <= t <= t1:
+            if pts is None:
+                return _pos(vessel_segs, vessel_segs, t)[0], stage
+            frac = 0 if t1 == t0 else (t - t0) / (t1 - t0)
+            return _along(pts, frac), stage
+    last = actor_segs[-1]
+    return (_along(last[2], 1.0) if last[2] else _pos(vessel_segs, vessel_segs, t)[0]), last[3]
+
+
+def journey_figure(actors: dict, T: float, view: str, step: float = 0.25):
+    import plotly.graph_objects as go
+
+    views, _ = map_tables()
+    v = views.set_index("id").loc[view]
+    vessel = actors["Buque"]
+    names = list(actors)
+    colors = {"Buque": NAVY}
+    for nme in names:
+        if nme.startswith("Contenedor"):
+            isl = next((k for k, lab in ISLAND_LABEL.items() if nme.endswith(lab)), "")
+            colors[nme] = ISLAND_COLOR.get(isl, AMBER)
+    times = list(np.arange(-1.0, T + step, step))
+    route = [p for seg in vessel for p in seg[2]]
+    base = go.Scattermap(lat=[p[0] for p in route], lon=[p[1] for p in route], mode="lines",
+                         line=dict(width=2, color="rgba(255,255,255,0.55)"), hoverinfo="skip", showlegend=False)
+
+    def traces(t):
+        out = []
+        for nme in names:
+            (la, lo), stage = _pos(actors[nme], vessel, t)
+            out.append(go.Scattermap(lat=[la], lon=[lo], mode="markers+text", name=nme,
+                                     marker=dict(size=16 if nme == "Buque" else 12, color=colors[nme]),
+                                     text=[stage], textposition="top right", textfont=dict(color="#FFFFFF", size=11),
+                                     hovertemplate=f"{nme}<br>{stage}<extra></extra>"))
+        return out
+
+    fig = go.Figure(data=[base] + traces(times[0]))
+    fig.frames = [go.Frame(data=traces(t), traces=list(range(1, len(names) + 1)), name=f"{t:.2f}") for t in times]
+    fig.update_layout(
+        map=dict(style="white-bg", layers=[SATELLITE, LABELS], center=dict(lat=float(v["lat"]), lon=float(v["lon"])), zoom=float(v["zoom"])),
+        height=600, margin=dict(t=0, b=0, l=0, r=0), font=dict(family=FONT),
+        legend=dict(bgcolor="rgba(255,255,255,0.9)", x=0.01, y=0.99, font=dict(color=NAVY, size=11)),
+        updatemenus=[dict(type="buttons", x=0.01, y=0.02, xanchor="left", yanchor="bottom", direction="left",
+                          buttons=[dict(label="▶ Reproducir", method="animate",
+                                        args=[None, dict(frame=dict(duration=120, redraw=True), fromcurrent=True, transition=dict(duration=0))]),
+                                   dict(label="Pausa", method="animate", args=[[None], dict(mode="immediate", frame=dict(duration=0))])])],
+        sliders=[dict(x=0.18, y=0.02, len=0.8, currentvalue=dict(prefix="Día ", font=dict(size=12, color=NAVY)),
+                      steps=[dict(method="animate", label=f"{t:.0f}" if abs(t - round(t)) < 1e-9 else "",
+                                  args=[[f"{t:.2f}"], dict(mode="immediate", frame=dict(duration=0, redraw=True))]) for t in times])])
+    return fig
