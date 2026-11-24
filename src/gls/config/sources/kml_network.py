@@ -1,4 +1,4 @@
-"""Lectura del KML de la red (Google Earth, Javi 23/11/2026) para el mapa del dashboard y las distancias.
+"""Lectura del KML de la red (Google Earth, ALG 23/11/2026) para el mapa del dashboard y las distancias.
 
 `data/inputs/network/kml/PPP_CAF.kml`: polígonos de los puertos de Guayaquil, carretera PuertoGal–Caraguay,
 derrotas Caraguay–fondeaderos (F1 San Cristóbal, F2 Santa Cruz/Itabaca, F3 Floreana, F4 Isabela),

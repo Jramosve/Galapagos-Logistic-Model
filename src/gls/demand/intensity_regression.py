@@ -22,7 +22,7 @@ from gls.config.paths import PROJECT_ROOT
 from gls.config.sources.oxford_economics import read_growth
 from gls.config.sources.sptmf_workbook import read as read_sptmf
 
-EXCLUDED = (2018, 2023, 2024)  # selección de ALG (Javi, 12/11/2026)
+EXCLUDED = (2018, 2023, 2024)  # selección de ALG (ALG, 12/11/2026)
 
 
 def sheet_gdp(path) -> dict[int, float]:
@@ -49,9 +49,9 @@ def build(df_path, oe_path, out: Path) -> Path:
     sp = wb.active
     sp.title = "supuestos"
     sp.append(["Supuesto", "Valor", "Fuente"])
-    sp.append(["Noches de estancia", 8, "ALG (Javi), 11/11/2026"])
+    sp.append(["Noches de estancia", 8, "ALG, 11/11/2026"])
     sp.append(["Factor de los turistas en la población estática", 1.0, "Hoja ALG 12/11/2026 (sin el 1,1)"])
-    sp.append(["Años excluidos (selección ALG)", ", ".join(map(str, EXCLUDED)), "ALG (Javi), 11/11/2026"])
+    sp.append(["Años excluidos (selección ALG)", ", ".join(map(str, EXCLUDED)), "ALG, 11/11/2026"])
     for c in sp[1]:
         c.font = hdr
     # ---------------------------------------------------------------- datos

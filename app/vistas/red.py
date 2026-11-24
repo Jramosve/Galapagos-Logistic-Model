@@ -19,8 +19,8 @@ lib.header("B2 · Alternativas logísticas y red",
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 
-st.subheader("Definición de la alternativa")
 st.session_state.setdefault("reset_n", 0)
+lib.step(1, "Alternativa de partida y demanda de diseño", "Elige una alternativa predefinida; cualquier cambio en los pasos 2 a 4 crea una combinación propia.")
 c = st.columns([3, 2, 2, 1, 1], vertical_alignment="bottom")
 preset = c[0].selectbox("Alternativa de partida", tb.preset_ids, format_func=lambda x: f"{x} · {alts.loc[x, 'label']}")
 sc = c[1].selectbox("Escenario de demanda", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
@@ -32,30 +32,65 @@ if c[4].button("Restablecer", help="Vuelve a las decisiones de la alternativa de
     st.session_state["reset_n"] += 1
 
 cfg0 = tb.preset(preset)
-cfg = {}
-AREAS = [("continente", "Decisiones en el continente · Guayaquil"), ("maritimo", "Decisiones marítimas"),
-         ("galapagos", "Decisiones en Galápagos")]
-area_of = dict(zip(tb.decisions["decision"], tb.decisions["area"]))
-for area, title in AREAS:
-    names = [d for d in tb.decision_names if area_of.get(d) == area]
-    if not names:
-        continue
-    st.subheader(title)
-    for i in range(0, len(names), 3):
-        cols = st.columns(3)
-        for col, d in zip(cols, names[i:i + 3]):
-            opts = tb.options(d)
-            cfg[d] = col.selectbox(lib.DECISION_LABEL.get(d, d), opts, index=opts.index(cfg0[d]),
-                                   key=f"{preset}:{d}:{st.session_state['reset_n']}",
-                                   format_func=lambda o, d=d: tb.option(d, o)["label"])
-for d in tb.decision_names:                       # decisiones sin área: valor de la alternativa de partida
-    cfg.setdefault(d, cfg0[d])
-if cfg != cfg0:
-    st.markdown('<div class="gls-note">Combinación propia: difiere de la alternativa de partida en '
-                + ", ".join(lib.DECISION_LABEL.get(d, d).lower() for d in cfg if cfg[d] != cfg0[d]) + ".</div>",
-                unsafe_allow_html=True)
-
+cfg = dict(cfg0)
 tests = {}
+base_reg = load_scenario(sc).resolved_registry()
+
+
+def pick(col, d, label=None, show_label=True):
+    opts = tb.options(d)
+    cfg[d] = col.selectbox(label or lib.DECISION_LABEL.get(d, d), opts, index=opts.index(cfg0[d]),
+                           key=f"{preset}:{d}:{st.session_state['reset_n']}", format_func=lambda o, d=d: tb.option(d, o)["label"],
+                           label_visibility="visible" if show_label else "collapsed")
+
+
+lib.step(2, "Continente · Guayaquil")
+c = st.columns(3)
+pick(c[0], "guayaquil")
+
+lib.step(3, "Transporte marítimo")
+c = st.columns(3)
+pick(c[0], "buque_principal")
+pick(c[1], "itinerario", "Itinerario de las rutas 1 y 2")
+pick(c[2], "ruta3", "Ruta 3 (Isabela y Floreana)")
+if cfg["itinerario"] == "mixto":
+    f0 = float(base_reg.get("net.itinerary.multistop_share"))
+    pct = c[1].slider("% de escalas que hacen las dos islas en el mismo viaje", 0, 100, int(round(f0 * 100)), 5,
+                      key=f"mix:{st.session_state['reset_n']}", help="El resto va a una sola isla. Itinerario SPTMF nov–dic 2026: 100 %.")
+    tests["net.itinerary.multistop_share"] = pct / 100
+else:
+    c[1].markdown('<div class="gls-note">' + ("Todas las escalas hacen las dos islas (100 %)." if cfg["itinerario"] == "multiescala"
+                  else "Cada escala va a una sola isla (0 % multiescala).") + "</div>", unsafe_allow_html=True)
+
+lib.step(4, "Galápagos · operación y obras por isla", "Arriba, cómo se descarga en cada isla; abajo, la obra que lo hace posible.")
+ISL = ["san_cristobal", "santa_cruz", "isabela", "floreana"]
+hdr = st.columns([1, 2, 2, 2, 2])
+for col, i in zip(hdr[1:], ISL):
+    col.markdown(f'<div style="font-weight:700;color:{lib.NAVY};border-bottom:2px solid {lib.ISLAND_COLOR[i]};padding-bottom:3px">'
+                 f'{lib.ISLAND_LABEL[i]}</div>', unsafe_allow_html=True)
+r3 = tb.option("ruta3", cfg["ruta3"])["label"]
+row = st.columns([1, 2, 2, 2, 2])
+row[0].markdown('<div class="gls-label" style="margin-top:10px">Operación</div>', unsafe_allow_html=True)
+pick(row[1], "op_sc", show_label=False)
+pick(row[2], "op_sz", show_label=False)
+for col in row[3:]:
+    col.markdown(f'<div class="gls-note" style="padding-top:8px">{r3} (paso 3)</div>', unsafe_allow_html=True)
+row = st.columns([1, 2, 2, 2, 2])
+row[0].markdown('<div class="gls-label" style="margin-top:10px">Obras</div>', unsafe_allow_html=True)
+pick(row[1], "infra_sc", show_label=False)
+pick(row[2], "infra_sz", show_label=False)
+for col in row[3:]:
+    col.markdown('<div class="gls-note" style="padding-top:8px">Sin obras previstas</div>', unsafe_allow_html=True)
+row = st.columns([1, 4, 4])
+row[0].markdown('<div class="gls-label" style="margin-top:10px">Archipiélago</div>', unsafe_allow_html=True)
+pick(row[1], "hub", "Hub logístico")
+pick(row[2], "flota_transbordo", "Flota de transbordo (gabarras)")
+
+changed = [d for d in cfg if cfg[d] != cfg0[d]]
+if changed:
+    st.markdown('<div class="gls-note">Combinación propia: cambia ' + ", ".join(lib.DECISION_LABEL.get(d, d).lower() for d in changed)
+                + f" respecto a {preset}.</div>", unsafe_allow_html=True)
+
 with st.expander("Supuestos de prueba · no se guardan; sin marcar = dato pendiente"):
     cols = st.columns(3)
 
@@ -64,36 +99,82 @@ with st.expander("Supuestos de prueba · no se guardan; sin marcar = dato pendie
             tests[pid] = col.number_input(pid, lo, hi, (lo + hi) / 2, step, format=fmt, key=f"num:{pid}",
                                           label_visibility="collapsed")
 
-    opt_num(cols[0], "Fracción de viajes a las dos islas (f)", "net.itinerary.multistop_share", 0.0, 1.0, 0.05)
-    opt_num(cols[1], "Disponibilidad anual del buque", "net.vessel.convencional.availability", 0.5, 1.0, 0.01)
-    opt_num(cols[2], "Horas de trabajo offshore al día", "ops.offshore.work_hours_per_day", 6.0, 24.0, 1.0, "%.0f")
+    opt_num(cols[0], "Disponibilidad anual del buque", "net.vessel.convencional.availability", 0.5, 1.0, 0.01)
+    opt_num(cols[1], "Horas de trabajo offshore al día", "ops.offshore.work_hours_per_day", 6.0, 24.0, 1.0, "%.0f")
 
 st.subheader("Resultado")
-base_reg = load_scenario(sc).resolved_registry()
 reg = lib.registry_with(base_reg, tests)
 islands = s["islands"]
 iy = s["years"].index(year)
 dem_base = dict(zip(islands, s["island"][:, 0, :].mean(axis=0)))
 dem_design = dict(zip(islands, np.percentile(s["island"][:, iy, :], q, axis=0)))
-plan = lib.plan_for(reg, cfg, alts.loc[preset, "family"] if cfg == cfg0 else preset[:1], dem_base, dem_design)
+family = alts.loc[preset, "family"]
+plan = lib.plan_for(reg, cfg, family, dem_base, dem_design)
 
 col = lib.STATUS_COLOR[plan.status]
-name = "Combinación propia" if cfg != cfg0 else f"Alternativa {preset} · {alts.loc[preset, 'label']}"
-conds = ", ".join(lib.STATUS_LABEL.get(c, c).lower() for c in plan.conditions)
-st.markdown(f'<div class="gls-status">{name} &nbsp;·&nbsp; familia {plan.family} &nbsp;·&nbsp; '
-            f'<span class="tag" style="color:{col}">{lib.STATUS_LABEL[plan.status]}</span>'
-            f'&nbsp;&nbsp;<span class="gls-note">({conds})</span></div>', unsafe_allow_html=True)
-if plan.violations:
-    lib.label("Incompatibilidades")
-    lib.bullet_list(plan.violations, lib.RED)
+name = f"Combinación propia (basada en {preset})" if changed else f"Alternativa {preset} · {alts.loc[preset, 'label']}"
+verdict = {"viable": "Viable", "condicionado_inversion": "Viable con inversión", "requiere_estudio": "Viable a falta de estudios",
+           "inviable": "No viable"}[plan.status]
+st.markdown(f'<div class="gls-status">{name} &nbsp;·&nbsp; <span class="tag" style="color:{col}">{verdict}</span></div>',
+            unsafe_allow_html=True)
+if plan.status == "inviable":
+    lib.label("Por qué no funciona y cómo arreglarlo")
+    lib.bullet_list(lib.humanize(plan), lib.RED)
 if plan.studies:
-    lib.label("Estudios que exige")
-    lib.bullet_list(plan.studies)
+    lib.label("Se simula como si las obras fueran viables · a validar en fases siguientes")
+    lib.bullet_list([f"<b>{r}</b> — {v}" if v else r for r, v in lib.studies(plan)])
 if plan.redundant:
-    lib.label("Inversiones sin uso (configuración dominada)")
-    lib.bullet_list(plan.redundant, lib.AMBER)
+    lib.label("Inversiones que esta combinación no usa")
+    lib.bullet_list([f"{lib.DECISION_LABEL.get(x.split('=')[0], x)}: {tb.option(*x.split('='))['label']}" for x in plan.redundant], lib.AMBER)
 
-tab_sat, tab_isla, tab_esq = st.tabs(["Mapa", "Detalle por isla", "Esquema y rutas"])
+tab_cad, tab_ops, tab_sat, tab_isla, tab_esq = st.tabs(["Cadena logística", "Operativa simulada", "Mapa", "Detalle por isla", "Esquema y rutas"])
+
+with tab_cad:
+    if plan.status == "inviable":
+        st.markdown('<div class="gls-note">Corrige las incompatibilidades para ver la cadena.</div>', unsafe_allow_html=True)
+    else:
+        st.markdown(lib.chain_html(plan, reg, dem_design), unsafe_allow_html=True)
+        st.markdown(f'<div class="gls-note">Demanda de diseño {year} P{q}. Con itinerario mixto se muestra el viaje multiescala; '
+                    'el detalle de tiempos y buques está en «Operativa simulada» y en B3.</div>', unsafe_allow_html=True)
+
+with tab_ops:
+    if plan.status == "inviable":
+        st.markdown('<div class="gls-note">Una combinación no viable no se simula.</div>', unsafe_allow_html=True)
+    else:
+        st.markdown("Un año de operación simulado (SimPy, 200 simulaciones de demanda) **como si todas las obras fueran viables**, "
+                    "sin restricciones de clima, medio ambiente ni autorizaciones.")
+        extra = {}
+        key_cfg = tuple(sorted(cfg.items()))
+        o = lib.ops_for_config(sc, key_cfg, family, year, 200, tuple(sorted(tests.items())))
+        need = {k: v for k, v in o["pending"].items()}
+        if need:
+            with st.expander(f"Datos de diseño que faltan para simular ({len(need)}) · rellénalos", expanded=o["calibration"].empty):
+                cols = st.columns(3)
+                for k_, (pid, why) in enumerate(sorted(need.items())):
+                    v_ = cols[k_ % 3].number_input(why, min_value=0.0, value=None, step=10.0, key=f"ops:{pid}", help=pid)
+                    if v_:
+                        extra[pid] = v_
+            if extra:
+                o = lib.ops_for_config(sc, key_cfg, family, year, 200, tuple(sorted({**tests, **extra}.items())))
+        if o["calibration"].empty:
+            st.markdown('<div class="gls-note">Faltan datos de diseño para simular esta combinación (arriba).</div>', unsafe_allow_html=True)
+        else:
+            cal = o["calibration"].groupby("line").mean(numeric_only=True)
+            fleets = {l["role"]: l["fleet"] for l in o["lines"]}
+            rows = [{"Línea": {"principal": "Rutas 1-2", "ruta3": "Ruta 3"}.get(ln, ln), "Buques": fleets.get(ln, float("nan")),
+                     "Zarpes al año": x["departures"], "Intervalo (d)": x["headway"], "Rotación (d)": x["rotation"],
+                     "Espera en origen (d)": x["wait_origin"], "Carga por escala (t)": x["t_per_call"]} for ln, x in cal.iterrows()]
+            lib.grid(lib.table(pd.DataFrame(rows), {"Buques": 0, "Zarpes al año": 0, "Intervalo (d)": 1, "Rotación (d)": 1,
+                                                    "Espera en origen (d)": 1, "Carga por escala (t)": 0}))
+            isl_ = o["islands"]
+            rows = [{"Isla": lib.ISLAND_LABEL[i], "Extremo a extremo medio (d)": np.nanmedian(o["e2e"][:, j]),
+                     "Plazo máximo (d)": np.nanmedian(o["e2e_max"][:, j]), "Escalas al mes": np.nanmean(o["freq"][:, j])}
+                    for j, i in enumerate(isl_)]
+            lib.grid(lib.table(pd.DataFrame(rows), {"Extremo a extremo medio (d)": 1, "Plazo máximo (d)": 1, "Escalas al mes": 2}))
+            st.markdown(f'<div class="gls-note">Año simulado {year}. Carga dentro del plazo: {np.nanmean(o["comp"]):.0%}; '
+                        f'intervalos por encima de la autonomía: {np.nanmean(o["pgap"]):.0%}. Islas en «—»: servidas por una línea aún no simulada '
+                        '(feeders del hub).</div>'.replace(".0%", "%"), unsafe_allow_html=True)
+
 
 with tab_sat:
     c1, c2 = st.columns([3, 1])
@@ -105,7 +186,7 @@ with tab_sat:
                                              f"{year}": [dem_design[i] for i in islands]}), {"2025": 0, f"{year}": 0}),
                      hide_index=True, width="stretch")
         st.markdown('<div class="gls-note">Grosor proporcional a las t/año de diseño. Derrotas, muelles y fondeaderos '
-                    'del KML de Javi (aproximados); patios de destino aproximados.</div>', unsafe_allow_html=True)
+                    'del KML de ALG (aproximados); patios de destino aproximados.</div>', unsafe_allow_html=True)
     with c1:
         fig, missing = lib.satellite_map(plan, vista, height=600)
         st.plotly_chart(fig, width="stretch", config={"scrollZoom": True})

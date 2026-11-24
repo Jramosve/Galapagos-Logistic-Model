@@ -364,7 +364,7 @@ def map_tables():
 
 @st.cache_data
 def geometry() -> dict[tuple[str, str], list[tuple[float, float]]]:
-    """Trazados de map_geometry.csv (derrotas del KML de Javi) por par de nodos."""
+    """Trazados de map_geometry.csv (derrotas del KML de ALG) por par de nodos."""
     f = tables().path / "map_geometry.csv"
     if not f.exists():
         return {}
@@ -554,3 +554,189 @@ def variables_dictionary(scenario: str = "base"):
     from gls.config.variables import dictionary, load_blocks
 
     return dictionary(load_scenario(scenario).base_registry()), load_blocks()
+
+
+# ------------------------------------------------------------ B2: pasos, mensajes y cadena
+def step(n: int, title: str, note: str = "") -> None:
+    """Encabezado de paso numerado (número grande)."""
+    st.markdown(f'<div style="display:flex;align-items:baseline;gap:14px;margin:26px 0 8px 0;border-bottom:1px solid #DCE3EB;'
+                f'padding-bottom:6px"><div style="font-size:2.4rem;font-weight:700;color:{BLUE};line-height:1">{n}</div>'
+                f'<div><div style="font-size:1.02rem;font-weight:600;color:{NAVY};text-transform:uppercase;letter-spacing:.8px">{title}</div>'
+                + (f'<div class="gls-note">{note}</div>' if note else "") + "</div></div>", unsafe_allow_html=True)
+
+
+CAP_TEXT = {"atraque_directo": "un muelle de atraque directo", "rampa_roro": "una rampa RoRo", "grua_lolo": "grúas de muelle",
+            "almacen": "almacén", "paletizado": "zona de paletizado", "atraque": "atraque"}
+VESSEL_TEXT = {"convencional": "El buque de carga general", "lolo": "El portacontenedores sin grúas", "roro": "El buque RoRo",
+               "multiproposito": "El buque multipropósito", "feeder": "El feeder", "ruta3": "El buque de la Ruta 3"}
+
+
+def node_name(n: str) -> str:
+    try:
+        return tables().node(n)["name"]
+    except KeyError:
+        return n
+
+
+def humanize(plan) -> list[str]:
+    """Incompatibilidades en lenguaje claro, agrupadas por lo que falta y con la solución."""
+    import re
+
+    tb = tables()
+    missing: dict[str, dict] = {}          # cap@nodo → {quién lo pide}
+    other = []
+    for v in plan.violations:
+        v = re.sub(r"^\[[\w_]+\] ", "", v)
+        m = re.match(r"^(\w+)=(\w+) exige '(\w+)@(\w+)'", v)
+        mb = re.match(r"^buque (\w+) \((\w+)\) exige '(\w+)@(\w+)'", v)
+        mf = re.match(r"^buque (\w+) \((\w+)\): no puede transbordar en el fondeo (\w+)", v)
+        mr = re.match(r"^[RS]\d+: (.*)", v)
+        mi = re.match(r"^Isla (\w+): ninguna ruta modelada", v)
+        if m:
+            d, o, cap, node = m.groups()
+            missing.setdefault(f"{cap}@{node}", set()).add(f"«{tb.option(d, o)['label']}»")
+        elif mb:
+            _, vt, cap, node = mb.groups()
+            missing.setdefault(f"{cap}@{node}", set()).add(VESSEL_TEXT.get(vt, vt).replace("El ", "el "))
+        elif mf:
+            _, vt, node = mf.groups()
+            other.append(f"{VESSEL_TEXT.get(vt, vt)} no puede descargar a gabarra en <b>{node_name(node)}</b>: necesita atraque "
+                         "directo. <b>Solución:</b> cambia la operación de esa isla a atraque directo o rampa, con su obra.")
+        elif mr:
+            other.append(mr.group(1) + ".")
+        elif mi:
+            other.append(f"Con esta combinación no hay ruta definida para {ISLAND_LABEL.get(mi.group(1), mi.group(1))}.")
+        else:
+            other.append(v)
+    by_node: dict[str, list] = {}
+    for key, who in missing.items():
+        cap, node = key.split("@")
+        by_node.setdefault(node, []).append((cap, who))
+    out = []
+    for node, items in by_node.items():
+        caps = sorted({c for c, _ in items})
+        who = sorted({w for _, ws in items for w in ws})
+        fixes = []
+        for r in tb.decisions.to_dict("records"):
+            prov = set(r["provides"].split(";")) if r["provides"] else set()
+            if all(f"{c}@{node}" in prov for c in caps):
+                fixes.append((DECISION_LABEL.get(r["decision"], r["decision"]), r["label"]))
+        fix = ""
+        if fixes:
+            dec = fixes[0][0]
+            fix = f" <b>Solución:</b> en «{dec}» elige " + " o ".join(f"«{l}»" for d_, l in fixes if d_ == dec) + "."
+        elif tb.node(node)["kind"] == "puerto_origen":
+            fix = (" <b>Solución:</b> en «Terminal en Guayaquil» elige una terminal que la tenga (RoRo o multipropósito), "
+                   "o cambia el buque principal.")
+        who_txt = " y ".join(who) if len(who) <= 2 else ", ".join(who[:-1]) + " y " + who[-1]
+        out.append(f"Falta {' y '.join(CAP_TEXT.get(c, c) for c in caps)} en <b>{node_name(node)}</b>; "
+                   f"{'lo necesitan' if len(who) > 1 else 'lo necesita'} {who_txt}.{fix}")
+    return out + list(dict.fromkeys(other))
+
+
+def studies(plan) -> list[tuple[str, str]]:
+    """(motivo, qué validar) de cada estudio que exige la configuración."""
+    tb = tables()
+    rules = tb.rules.set_index("id")
+    out = []
+    for s in plan.studies:
+        rid = s.split(":")[0]
+        reason = s.split(":", 1)[1].strip() if ":" in s else s
+        val = rules.loc[rid, "validate"] if rid in rules.index and "validate" in rules.columns else ""
+        out.append((reason, val))
+    return out
+
+
+MODE_BOX = {"maritimo_principal": ("Buque principal", NAVY), "maritimo_ruta3": ("Buque de la Ruta 3", AMBER),
+            "maritimo_feeder": ("Feeder desde Baltra", TEAL), "gabarra": ("Transbordo a gabarra", "#5B9BD5"),
+            "cruce_canal": ("Cruce del canal", TEAL), "terrestre": ("Camión", GREY)}
+
+
+def _box(title: str, sub: str, color: str) -> str:
+    return (f'<div style="border:1px solid #DCE3EB;border-top:4px solid {color};border-radius:6px;padding:7px 10px;'
+            f'min-width:120px;max-width:190px;flex:1;background:#FFFFFF"><div style="font-weight:600;font-size:.82rem;color:{NAVY}">{title}</div>'
+            f'<div style="font-size:.74rem;color:#4A5A6E;line-height:1.3">{sub}</div></div>')
+
+
+ARROW = '<div style="color:#8A9BB0;font-size:1.1rem;padding:0 4px;align-self:center">→</div>'
+
+
+def chain_html(plan, reg, demand_t: dict) -> str:
+    """Diagrama de la cadena por isla: origen → transporte marítimo → llegada a la isla → patio."""
+    tb = tables()
+    gov = {}
+    for d in tb.decision_names:
+        row = tb.option(d, plan.config[d])
+        for n in (row["stop_node"].split(";") if row["stop_node"] else []):
+            gov[n] = row["label"]
+    vt = plan.config.get("buque_principal", "")
+    vlabel = tb.vessel(vt)["label"] if vt in set(tb.vessel_types["type"]) else vt
+    origin = plan.origin
+    if origin == "caraguay":
+        o_boxes = [_box("Recepción y consolidación", "PuertoGal (8–9 días)", "#9CC3E6"),
+                   _box("Porteo", "PuertoGal → Caraguay", GREY), _box("Carga del buque", "Caraguay (grúas del buque)", NAVY)]
+    else:
+        o_boxes = [_box("Recepción, consolidación y carga", node_name(origin), "#9CC3E6")]
+    lanes = []
+    keys = [k for k in plan.routes if not k.startswith("retorno")]
+    prefer = [k for k in keys if "|" not in k or k.endswith("|multiescala")]
+    for key in prefer:
+        isl = key.split("|")[0]
+        path = plan.routes[key]
+        boxes, k = [], 0
+        while k < len(path):
+            lk = tb.link(path[k])
+            mode = lk["mode"]
+            if mode.startswith("maritimo"):
+                stops = []
+                while k < len(path) and tb.link(path[k])["mode"] == mode:
+                    stops.append(tb.link(path[k])["to"])
+                    k += 1
+                title, colr = MODE_BOX[mode]
+                sub = (vlabel if mode == "maritimo_principal" else "") + (" · " if mode == "maritimo_principal" else "")
+                sub += " → ".join(node_name(s).replace("Fondeo de ", "fondeo ").replace("Fondeo del ", "") for s in stops)
+                boxes.append(_box(title, sub, colr))
+                last = stops[-1]
+                if tb.node(last)["kind"] != "fondeo":
+                    boxes.append(_box("Descarga en muelle", gov.get(last, node_name(last)), BLUE))
+                continue
+            title, colr = MODE_BOX.get(mode, (mode, GREY))
+            sub = node_name(lk["to"])
+            if mode == "gabarra":
+                sub = f"{node_name(lk['from'])} → {node_name(lk['to'])}"
+            boxes.append(_box(title, sub, colr))
+            k += 1
+        dest = tb.link(path[-1])["to"]
+        boxes.append(_box("Patio de destino", node_name(dest), GREEN))
+        t = demand_t.get(isl, float("nan"))
+        label = (f'<div style="min-width:118px;align-self:center"><div style="font-weight:700;color:{NAVY}">{ISLAND_LABEL.get(isl, isl)}</div>'
+                 f'<div class="gls-note">{fmt(t)} t/año</div></div>')
+        lanes.append('<div style="display:flex;gap:2px;flex-wrap:nowrap;margin:8px 0;overflow-x:auto">' + label
+                     + ARROW.join(boxes) + "</div>")
+    cap = lambda t: f'<div class="gls-label" style="margin:14px 0 2px 0">{t}</div>'
+    common = ('<div style="display:flex;gap:2px;margin:6px 0 4px 0"><div style="min-width:118px;align-self:center;font-weight:700;'
+              f'color:{NAVY}">Guayaquil</div>' + ARROW.join(o_boxes) +
+              f'<div style="align-self:center;color:#8A9BB0;font-size:.8rem;padding-left:10px">↓ a todas las islas</div></div>')
+    return cap("1 · En el continente (común a todas las islas)") + common + cap("2 · Transporte marítimo, llegada a cada isla y distribución") + "".join(lanes)
+
+
+@st.cache_data(show_spinner="Simulando la operativa de esta combinación…", max_entries=12)
+def ops_for_config(scenario: str, config_items: tuple, family: str, year: int, n_sims: int, extra: tuple = ()) -> dict:
+    """B1 + B2 + B3 para cualquier combinación de decisiones (con datos de diseño introducidos por el usuario)."""
+    from gls import network, operations
+    from gls.orchestrator import annual_inbound_by_island, size_design
+
+    sc = load_scenario(scenario)
+    sc.simulation.n_sims = n_sims
+    reg = registry_with(sc.resolved_registry(), dict(extra))
+    d = run_demand(sc, reg)
+    base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    des = size_design(reg, d, "custom", sc.percentiles.capacity)
+    plan = network.run(reg, "custom", 0, base, des.design_demand_t_year, config={**dict(config_items), "family": family}, tables=tables())
+    plan = __import__("dataclasses").replace(plan, status="viable" if plan.status != "inviable" else "inviable")
+    o = operations.run(reg, plan, des, d, year=year)
+    F = o.fields
+    return {"islands": F["e2e_days"].coords["island"], "e2e": F["e2e_days"].values.copy(), "e2e_max": o.extras.get("e2e_max_days"),
+            "freq": F["frequency_per_month"].values.copy(), "pgap": F["p_gap_gt_autonomy"].values.copy(),
+            "comp": F["contour_compliance"].values.copy(), "calibration": pd.DataFrame(o.calibration), "lines": o.lines,
+            "notes": o.notes, "pending": o.pending}

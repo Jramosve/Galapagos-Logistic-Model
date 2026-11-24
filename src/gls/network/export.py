@@ -19,42 +19,42 @@ from .engine import SEVERITY, evaluate, explore
 # Unidad y fuente pendiente según el tipo de parámetro (vocabulario para la lista de peticiones).
 REQUEST_KINDS = [
     # (fragmento del id, unidad, fuente pendiente, prioridad)
-    (".payload_t", "t/call", "Javi / armadores: fichas técnicas (TPM, TEU, m de carril) y ocupación media", "alta"),
-    (".speed_kn", "knots", "Javi / armadores: velocidad de servicio", "alta"),
-    (".availability", "fraction", "Javi / armadores: días operativos al año (varada, mantenimiento)", "media"),
-    (".draft_m", "m", "Javi / armadores (buques); batimetría Bloque 2 / INOCAR (nodos)", "fase posterior"),
-    (".nm", "nm", "Javi: cartas náuticas o derrotas AIS", "alta"),
-    ("ops.time.port.", "days", "OPG (Seporgalsa) / Javi: registro de tiempos por escala", "alta"),
+    (".payload_t", "t/call", "ALG / armadores: fichas técnicas (TPM, TEU, m de carril) y ocupación media", "alta"),
+    (".speed_kn", "knots", "ALG / armadores: velocidad de servicio", "alta"),
+    (".availability", "fraction", "ALG / armadores: días operativos al año (varada, mantenimiento)", "media"),
+    (".draft_m", "m", "ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos)", "fase posterior"),
+    (".nm", "nm", "ALG: cartas náuticas o derrotas AIS", "alta"),
+    ("ops.time.port.", "days", "OPG (Seporgalsa) / ALG: registro de tiempos por escala", "alta"),
     (".capacity_t_year", "t/year", "OPG / ALG: capacidad actual de muelle, patio y desconsolidación", "media"),
     ("net.unit.t_per_teu", "t/TEU", "Armadores / OPG: toneladas medias por TEU lleno", "alta"),
     ("net.barge.", "t/trip", "OPG / operadores de gabarras: flota, capacidad y estado", "alta"),
-    ("ops.barge.", "hours", "OPG / Javi: ciclo de la gabarra (carga, travesía, descarga, regreso)", "alta"),
-    ("ops.offshore.", "hours", "OPG / Javi: jornada de trabajo en el transbordo", "alta"),
-    ("ops.crossing.", "t/day", "Javi / GAD Santa Cruz: capacidad del cruce del canal de Itabaca", "media"),
+    ("ops.barge.", "hours", "OPG / ALG: ciclo de la gabarra (carga, travesía, descarga, regreso)", "alta"),
+    ("ops.offshore.", "hours", "OPG / ALG: jornada de trabajo en el transbordo", "alta"),
+    ("ops.crossing.", "t/day", "ALG / GAD Santa Cruz: capacidad del cruce del canal de Itabaca", "media"),
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
     ("itinerario.multiescala", "fraction", "Itinerario mixto: fracción de la carga (o de los viajes) de la ruta 1/2 que hace las dos islas en el "
      "mismo viaje (net.itinerary.multistop_share). Lista de escalas de 2025 con la isla de descarga", "Seporgalsa / SPTMF / armadores", "alta"),
     ("tiempos.prensa", "days", "Estancia en islas 7,25 d (5 + 2,25, vacíos en paralelo) frente a 12–15 d de prensa: ¿esperas de inspección, "
-     "clima o libre plática?", "Javi / visita de campo", "media"),
+     "clima o libre plática?", "ALG / visita de campo", "media"),
     ("gabarras.numero", "count", "Número de gabarras del OPC en San Cristóbal y en Santa Cruz", "Seporgalsa", "alta"),
-    ("rotacion.retorno", "nm", "Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación)", "Javi", "alta"),
+    ("rotacion.retorno", "nm", "Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación)", "ALG", "alta"),
     ("rotacion.atraque_guayaquil", "days", "Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d)",
      "Seporgalsa / armadores", "alta"),
     ("buques.rs_pioneer", "na", "Papel de RS Pioneer (32.200 t y 11 escalas en 2025; 7 escalas en 2026) y Vertom Thea (9 escalas en 2025), "
-     "ausentes de la lámina y de la lista de Javi", "Javi / SPTMF", "alta"),
+     "ausentes de la lámina y de la lista de ALG", "ALG / SPTMF", "alta"),
     ("ruta3.carga", "t/year", "Ruta 3 (Isabella y Paola): ¿cómo llega a Isabela el 8 % de la carga (≈7.000 t) si en 2025 el Isabella llevó ≈4.460 t "
-     "y Paola no tuvo escalas?", "Javi / SPTMF", "alta"),
+     "y Paola no tuvo escalas?", "ALG / SPTMF", "alta"),
     ("contenedores.reparto", "count", "185 / 65 contenedores por buque (74 / 26 %) frente a 60 / 32 % en toneladas: peso por contenedor por isla",
      "Seporgalsa / armadores", "media"),
-    ("carretera.santa_cruz", "km", "Itabaca–Puerto Ayora: 48 km (lámina p. 6) o 39,7 km hasta los patios del CGREG (p. 1)", "Javi", "baja"),
+    ("carretera.santa_cruz", "km", "Itabaca–Puerto Ayora: 48 km (lámina p. 6) o 39,7 km hasta los patios del CGREG (p. 1)", "ALG", "baja"),
     ("reparto.isla.sptmf", "fraction", "Cifras SPTMF sin redondear y año (hoy 60 / 32 / 8 / <1 %)", "SPTMF", "media"),
     ("unidad.carga", "fraction", "Reparto de la carga por unidad (contenedor, paletizada, suelta, rodada) por categoría", "ABG / armadores", "alta"),
     ("teu.t", "t/TEU", "Toneladas por TEU y por palé por categoría (conversión t → unidades)", "Armadores / OPG", "media"),
     ("gye.terminal.ubicacion", "na", "Ubicación candidata de la terminal nueva en Guayaquil (estuario o Posorja): fija distancias y calados",
      "MIT / ALG", "alta"),
-    ("baltra.distancias", "nm", "Distancias de Baltra a Guayaquil, San Cristóbal, Isabela y Floreana (opción de hub)", "Javi", "media"),
+    ("baltra.distancias", "nm", "Distancias de Baltra a Guayaquil, San Cristóbal, Isabela y Floreana (opción de hub)", "ALG", "media"),
     ("clima.san_cristobal", "days", "Días de parada de la grúa por viento y oleaje en el fondeo de Tijeretas", "Seporgalsa / INOCAR", "media"),
     ("retorno.volumen", "t/year", "Volumen y composición de la carga de retorno por buque y ruta; quién paga vacíos y residuos", "Armadores / OPC / ABG", "media"),
     ("baltra.uso_suelo", "na", "Suelo disponible en Baltra (FAE, aeropuerto, puerto de combustibles) y viabilidad de un hub", "MIT / DPNG / FAE", "media"),
@@ -121,7 +121,7 @@ def data_requests(tables: NetworkTables, plans: dict) -> pd.DataFrame:
             if frag in r["id"]:
                 unit, src, prio = u, s, pr
                 break
-        if "A" in r["needed_by"] and prio != "fase posterior":   # calados: fase posterior (Javi, 23/11/2026)
+        if "A" in r["needed_by"] and prio != "fase posterior":   # calados: fase posterior (ALG, 23/11/2026)
             prio = "alta"
         out.append({"id": r["id"], "unit": unit, "purpose": r["purpose"], "needed_by": ";".join(r["needed_by"]),
                     "pending_source": src, "priority": prio, "status": "pendiente"})

@@ -38,7 +38,7 @@ def check_calibration(reg: Registry, plans: dict) -> CheckResult:
 
 
 def check_port_times(reg: Registry) -> CheckResult:
-    """Estancias de Javi en las islas frente a la duración de la descarga del registro."""
+    """Estancias de ALG en las islas frente a la duración de la descarga del registro."""
     name = "B2.tiempos_en_islas"
     ids = ["ops.time.port.principal.sc_fondeo.offshore_actual", "ops.time.port.principal.itabaca_fondeo.offshore_actual"]
     if not all(i in reg for i in ids) or "ops.port.discharge_days" not in reg:

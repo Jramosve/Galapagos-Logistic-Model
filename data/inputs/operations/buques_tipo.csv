@@ -1,3 +1,3 @@
 id,label,type,capacity_teu,capacity_t,speed_kn,draft_m,loa_m,source,status,notes
-fusion_actual,Fusión (flota actual de la ruta 1-2),convencional,364,4924,9.12,6.24,100.94,Ficha de Javi (23/11/2026); velocidad media del itinerario y KML,estimado,Capacidad en t = peso muerto; velocidad media (incluye ría y golfo)
-isabella_actual,Isabella / Paola (flota actual de la Ruta 3),ruta3,,,9.8,,52.08,Itinerario SPTMF ruta 3; ficha de Paola (Javi),estimado,Sin capacidad conocida: observado P90 468 t por escala
+fusion_actual,Fusión (flota actual de la ruta 1-2),convencional,364,4924,9.12,6.24,100.94,Ficha de ALG (23/11/2026); velocidad media del itinerario y KML,estimado,Capacidad en t = peso muerto; velocidad media (incluye ría y golfo)
+isabella_actual,Isabella / Paola (flota actual de la Ruta 3),ruta3,,,9.8,,52.08,Itinerario SPTMF ruta 3; ficha de Paola (ALG),estimado,Sin capacidad conocida: observado P90 468 t por escala

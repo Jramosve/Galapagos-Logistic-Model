@@ -1,6 +1,6 @@
 # B2 — Mapa de la red logística (D1)
 
-Generado con `python -m gls.network` el 23/11/2026 a partir de `data/inputs/network/`. Trazo grueso: buque principal; discontinuo: Ruta 3; nodos en rojo: infraestructura nueva.
+Generado con `python -m gls.network` el 24/11/2026 a partir de `data/inputs/network/`. Trazo grueso: buque principal; discontinuo: Ruta 3; nodos en rojo: infraestructura nueva.
 
 ## Red completa (todas las opciones)
 
@@ -20,6 +20,7 @@ flowchart LR
     floreana_fondeo["Fondeo de Floreana"]
     caraguay["Puerto de Caraguay"]
     baltra_hub["Hub logístico de Baltra"]
+    baltra_canal["Muelle de Baltra en el canal de Itabaca (M6)"]
     ORIGEN["Guayaquil (origen según la opción)"]
     puertogal -->|terrestre| caraguay
     puertogal -->|terrestre| gye_terminal_nueva
@@ -43,7 +44,6 @@ flowchart LR
     itabaca_fondeo ==>|principal| isabela_fondeo
     ORIGEN ==>|principal| baltra_hub
     baltra_hub ==>|principal| ORIGEN
-    baltra_hub -->|cruce_canal| itabaca_muelle
     baltra_hub -->|feeder| sc_fondeo
     baltra_hub -->|feeder| sc_muelle
     baltra_hub -->|feeder| isabela_fondeo
@@ -54,8 +54,13 @@ flowchart LR
     ORIGEN ==>|principal| itabaca_muelle
     sc_fondeo ==>|principal| ORIGEN
     sc_muelle ==>|principal| ORIGEN
+    baltra_hub -->|terrestre| baltra_canal
+    baltra_canal -->|cruce_canal| itabaca_muelle
+    ORIGEN -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
+    isabela_fondeo -.->|ruta3| ORIGEN
     classDef nuevo fill:#fde9d9,stroke:#c0504d
-    class baltra_hub,gye_terminal_nueva nuevo
+    class baltra_canal,baltra_hub,gye_terminal_nueva nuevo
 ```
 
 ## A: Comparador: configuración actual sin inversiones
@@ -81,12 +86,12 @@ flowchart LR
     caraguay ==>|principal| sc_fondeo
     sc_fondeo -->|gabarra| sc_muelle
     sc_muelle -->|terrestre| sc_desconsolidacion
-    caraguay -.->|ruta3| isabela_fondeo
+    caraguay -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
-    isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| caraguay
-    floreana_fondeo -.->|ruta3| caraguay
+    isabela_fondeo -.->|ruta3| caraguay
     sc_fondeo ==>|principal| itabaca_fondeo
     itabaca_fondeo -->|gabarra| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
@@ -117,12 +122,12 @@ flowchart LR
     caraguay ==>|principal| sc_fondeo
     sc_fondeo -->|gabarra| sc_muelle
     sc_muelle -->|terrestre| sc_desconsolidacion
-    caraguay -.->|ruta3| isabela_fondeo
+    caraguay -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
-    isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| caraguay
-    floreana_fondeo -.->|ruta3| caraguay
+    isabela_fondeo -.->|ruta3| caraguay
     sc_fondeo ==>|principal| itabaca_fondeo
     itabaca_fondeo -->|gabarra| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
@@ -153,12 +158,12 @@ flowchart LR
     caraguay ==>|principal| sc_fondeo
     sc_fondeo -->|gabarra| sc_muelle
     sc_muelle -->|terrestre| sc_desconsolidacion
-    caraguay -.->|ruta3| isabela_fondeo
+    caraguay -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
-    isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| caraguay
-    floreana_fondeo -.->|ruta3| caraguay
+    isabela_fondeo -.->|ruta3| caraguay
     caraguay ==>|principal| itabaca_fondeo
     itabaca_fondeo -->|gabarra| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
@@ -191,12 +196,12 @@ flowchart LR
     sc_fondeo ==>|principal| itabaca_fondeo
     itabaca_fondeo -->|gabarra| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
-    caraguay -.->|ruta3| isabela_fondeo
+    caraguay -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
-    isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| caraguay
-    floreana_fondeo -.->|ruta3| caraguay
+    isabela_fondeo -.->|ruta3| caraguay
 ```
 
 ## B1: Terminal multipropósito en Guayaquil con offshore optimizado
@@ -227,12 +232,12 @@ flowchart LR
     sc_fondeo ==>|principal| itabaca_fondeo
     itabaca_fondeo -->|gabarra| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
-    gye_terminal_nueva -.->|ruta3| isabela_fondeo
+    gye_terminal_nueva -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
-    isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| gye_terminal_nueva
-    floreana_fondeo -.->|ruta3| gye_terminal_nueva
+    isabela_fondeo -.->|ruta3| gye_terminal_nueva
     classDef nuevo fill:#fde9d9,stroke:#c0504d
     class gye_terminal_nueva nuevo
 ```
@@ -263,12 +268,12 @@ flowchart LR
     sc_muelle -->|terrestre| sc_desconsolidacion
     sc_muelle ==>|principal| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
-    gye_terminal_nueva -.->|ruta3| isabela_fondeo
+    gye_terminal_nueva -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
-    isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_muelle ==>|principal| gye_terminal_nueva
-    floreana_fondeo -.->|ruta3| gye_terminal_nueva
+    isabela_fondeo -.->|ruta3| gye_terminal_nueva
     classDef nuevo fill:#fde9d9,stroke:#c0504d
     class gye_terminal_nueva nuevo
 ```
@@ -295,12 +300,14 @@ flowchart LR
     gye_terminal_nueva["Terminal nueva en Guayaquil (RoRo o multipropósito)"]
     floreana_fondeo["Fondeo de Floreana"]
     baltra_hub["Hub logístico de Baltra"]
+    baltra_canal["Muelle de Baltra en el canal de Itabaca (M6)"]
     puertogal -->|terrestre| gye_terminal_nueva
     gye_terminal_nueva ==>|principal| baltra_hub
     baltra_hub -->|feeder| sc_fondeo
     sc_fondeo -->|gabarra| sc_muelle
     sc_muelle -->|terrestre| sc_desconsolidacion
-    baltra_hub -->|cruce_canal| itabaca_muelle
+    baltra_hub -->|terrestre| baltra_canal
+    baltra_canal -->|cruce_canal| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
     baltra_hub -->|feeder| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
@@ -308,7 +315,7 @@ flowchart LR
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     baltra_hub ==>|principal| gye_terminal_nueva
     classDef nuevo fill:#fde9d9,stroke:#c0504d
-    class baltra_hub,gye_terminal_nueva nuevo
+    class baltra_canal,baltra_hub,gye_terminal_nueva nuevo
 ```
 
 ## D: Mixta: infraestructura selectiva
@@ -338,12 +345,12 @@ flowchart LR
     sc_muelle ==>|principal| itabaca_fondeo
     itabaca_fondeo -->|gabarra| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
-    gye_terminal_nueva -.->|ruta3| isabela_fondeo
+    gye_terminal_nueva -.->|ruta3| floreana_fondeo
+    floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
-    isabela_fondeo -.->|ruta3| floreana_fondeo
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_fondeo ==>|principal| gye_terminal_nueva
-    floreana_fondeo -.->|ruta3| gye_terminal_nueva
+    isabela_fondeo -.->|ruta3| gye_terminal_nueva
     classDef nuevo fill:#fde9d9,stroke:#c0504d
     class gye_terminal_nueva nuevo
 ```

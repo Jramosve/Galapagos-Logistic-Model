@@ -1,38 +1,38 @@
 id,from,to,mode,existing,description,source,status,notes
-L_pg_cg,puertogal,caraguay,terrestre,1,Camiones de PuertoGal a Caraguay,ALG (Javi) 23/11/2026,verificado,
-L_pg_gn,puertogal,gye_terminal_nueva,terrestre,0,Camiones de PuertoGal a la terminal nueva,ALG (Javi) 23/11/2026,supuesto,
-L_or_scf,ORIGEN,sc_fondeo,maritimo_principal,1,Navegación del buque principal hasta el fondeo de San Cristóbal,ALG (Javi) 23/11/2026,verificado,ORIGEN = caraguay o gye_terminal_nueva según la opción de Guayaquil
-L_or_scm,ORIGEN,sc_muelle,maritimo_principal,0,Navegación con atraque directo en Puerto Baquerizo Moreno,ALG (Javi) 23/11/2026,supuesto,Requiere muelle apto
-L_scf_itf,sc_fondeo,itabaca_fondeo,maritimo_principal,1,Continuación del viaje de San Cristóbal a Itabaca,ALG (Javi) 23/11/2026,verificado,
-L_scm_itm,sc_muelle,itabaca_muelle,maritimo_principal,0,Continuación con atraque directo en Santa Cruz,ALG (Javi) 23/11/2026,supuesto,
-L_scf_itm,sc_fondeo,itabaca_muelle,maritimo_principal,0,De fondeo en San Cristóbal a atraque directo en Santa Cruz,ALG (Javi) 23/11/2026,supuesto,
-L_scm_itf,sc_muelle,itabaca_fondeo,maritimo_principal,0,De atraque directo en San Cristóbal a fondeo en Itabaca,ALG (Javi) 23/11/2026,supuesto,
-L_itf_or,itabaca_fondeo,ORIGEN,maritimo_principal,1,Retorno al continente (vacíos y carga de retorno),ALG (Javi) 23/11/2026,verificado,
-L_itm_or,itabaca_muelle,ORIGEN,maritimo_principal,0,Retorno al continente desde atraque directo,ALG (Javi) 23/11/2026,supuesto,
-L_scf_scm,sc_fondeo,sc_muelle,gabarra,1,Gabarras del fondeo al muelle de San Cristóbal,ALG (Javi) 23/11/2026,verificado,
-L_scm_scd,sc_muelle,sc_desconsolidacion,terrestre,1,Traslado a la zona de desconsolidación,ALG (Javi) 23/11/2026,verificado,
-L_itf_itm,itabaca_fondeo,itabaca_muelle,gabarra,1,Barcazas del fondeo a la zona de descarga de Itabaca,ALG (Javi) 23/11/2026,verificado,
-L_itm_pa,itabaca_muelle,puerto_ayora,terrestre,1,Transporte terrestre de Itabaca a Puerto Ayora,ALG (Javi) 23/11/2026,verificado,
-L_or_isf,ORIGEN,isabela_fondeo,maritimo_ruta3,1,Ruta 3: navegación del continente a Isabela,ALG (Javi) 23/11/2026,verificado,Sentido inverso al itinerario actual de la Ruta 3; se mantiene para otras configuraciones
-L_isf_flf,isabela_fondeo,floreana_fondeo,maritimo_ruta3,1,Ruta 3: de Isabela a Floreana,ALG (Javi) 23/11/2026,verificado,Sentido inverso al itinerario actual de la Ruta 3; se mantiene para otras configuraciones
-L_flf_or,floreana_fondeo,ORIGEN,maritimo_ruta3,1,Ruta 3: retorno al continente,ALG (Javi) 23/11/2026,verificado,Sentido inverso al itinerario actual de la Ruta 3; se mantiene para otras configuraciones
-L_isf_pv,isabela_fondeo,puerto_villamil,gabarra,1,Transbordo a embarcaciones hasta Puerto Villamil,ALG (Javi) 23/11/2026,verificado,
-L_flf_pvi,floreana_fondeo,puerto_velasco_ibarra,gabarra,1,Transbordo a embarcaciones hasta Puerto Velasco Ibarra,ALG (Javi) 23/11/2026,verificado,
-L_itf_isf,itabaca_fondeo,isabela_fondeo,maritimo_principal,0,Extensión de la ruta principal a Isabela,ALG (Javi) 23/11/2026,supuesto,Opción ruta3 = integrada en la ruta principal
-L_or_bh,ORIGEN,baltra_hub,maritimo_principal,0,Navegación del buque principal al hub de Baltra,ALG (Javi) 23/11/2026,supuesto,
-L_bh_or,baltra_hub,ORIGEN,maritimo_principal,0,Retorno del hub de Baltra al continente,ALG (Javi) 23/11/2026,supuesto,
-L_bh_scf,baltra_hub,sc_fondeo,maritimo_feeder,0,Feeder de Baltra a San Cristóbal con transbordo,ALG (Javi) 23/11/2026,supuesto,
-L_bh_scm,baltra_hub,sc_muelle,maritimo_feeder,0,Feeder de Baltra a San Cristóbal con atraque directo,ALG (Javi) 23/11/2026,supuesto,
-L_bh_isf,baltra_hub,isabela_fondeo,maritimo_feeder,0,Feeder de Baltra a Isabela,ALG (Javi) 23/11/2026,supuesto,
-L_bh_flf,baltra_hub,floreana_fondeo,maritimo_feeder,0,Feeder de Baltra a Floreana,ALG (Javi) 23/11/2026,supuesto,
-L_isf_flf_p,isabela_fondeo,floreana_fondeo,maritimo_principal,0,Isabela–Floreana en la ruta del buque principal (Ruta 3 integrada),ALG (Javi) 23/11/2026,supuesto,
-L_flf_or_p,floreana_fondeo,ORIGEN,maritimo_principal,0,Retorno del buque principal desde Floreana (Ruta 3 integrada),ALG (Javi) 23/11/2026,supuesto,
-L_or_itf,ORIGEN,itabaca_fondeo,maritimo_principal,1,Guayaquil–Itabaca directo (Ruta 2 punto a punto),ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
-L_or_itm,ORIGEN,itabaca_muelle,maritimo_principal,0,Guayaquil–Santa Cruz con atraque directo (punto a punto),ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
-L_scf_or,sc_fondeo,ORIGEN,maritimo_principal,1,Retorno San Cristóbal–Guayaquil (Ruta 1 punto a punto),ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
-L_scm_or,sc_muelle,ORIGEN,maritimo_principal,0,Retorno desde el muelle de San Cristóbal (punto a punto),ALG (Javi) 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
-L_bh_bc,baltra_hub,baltra_canal,terrestre,0,Camión en Baltra del hub (M5) al muelle del canal (M6),KML de Javi 23/11/2026,supuesto,
-L_bc_itm,baltra_canal,itabaca_muelle,cruce_canal,0,Cruce del canal de Itabaca (M6 → M2),KML de Javi 23/11/2026,supuesto,
+L_pg_cg,puertogal,caraguay,terrestre,1,Camiones de PuertoGal a Caraguay,ALG 23/11/2026,verificado,
+L_pg_gn,puertogal,gye_terminal_nueva,terrestre,0,Camiones de PuertoGal a la terminal nueva,ALG 23/11/2026,supuesto,
+L_or_scf,ORIGEN,sc_fondeo,maritimo_principal,1,Navegación del buque principal hasta el fondeo de San Cristóbal,ALG 23/11/2026,verificado,ORIGEN = caraguay o gye_terminal_nueva según la opción de Guayaquil
+L_or_scm,ORIGEN,sc_muelle,maritimo_principal,0,Navegación con atraque directo en Puerto Baquerizo Moreno,ALG 23/11/2026,supuesto,Requiere muelle apto
+L_scf_itf,sc_fondeo,itabaca_fondeo,maritimo_principal,1,Continuación del viaje de San Cristóbal a Itabaca,ALG 23/11/2026,verificado,
+L_scm_itm,sc_muelle,itabaca_muelle,maritimo_principal,0,Continuación con atraque directo en Santa Cruz,ALG 23/11/2026,supuesto,
+L_scf_itm,sc_fondeo,itabaca_muelle,maritimo_principal,0,De fondeo en San Cristóbal a atraque directo en Santa Cruz,ALG 23/11/2026,supuesto,
+L_scm_itf,sc_muelle,itabaca_fondeo,maritimo_principal,0,De atraque directo en San Cristóbal a fondeo en Itabaca,ALG 23/11/2026,supuesto,
+L_itf_or,itabaca_fondeo,ORIGEN,maritimo_principal,1,Retorno al continente (vacíos y carga de retorno),ALG 23/11/2026,verificado,
+L_itm_or,itabaca_muelle,ORIGEN,maritimo_principal,0,Retorno al continente desde atraque directo,ALG 23/11/2026,supuesto,
+L_scf_scm,sc_fondeo,sc_muelle,gabarra,1,Gabarras del fondeo al muelle de San Cristóbal,ALG 23/11/2026,verificado,
+L_scm_scd,sc_muelle,sc_desconsolidacion,terrestre,1,Traslado a la zona de desconsolidación,ALG 23/11/2026,verificado,
+L_itf_itm,itabaca_fondeo,itabaca_muelle,gabarra,1,Barcazas del fondeo a la zona de descarga de Itabaca,ALG 23/11/2026,verificado,
+L_itm_pa,itabaca_muelle,puerto_ayora,terrestre,1,Transporte terrestre de Itabaca a Puerto Ayora,ALG 23/11/2026,verificado,
+L_or_isf,ORIGEN,isabela_fondeo,maritimo_ruta3,1,Ruta 3: navegación del continente a Isabela,ALG 23/11/2026,verificado,Sentido inverso al itinerario actual de la Ruta 3; se mantiene para otras configuraciones
+L_isf_flf,isabela_fondeo,floreana_fondeo,maritimo_ruta3,1,Ruta 3: de Isabela a Floreana,ALG 23/11/2026,verificado,Sentido inverso al itinerario actual de la Ruta 3; se mantiene para otras configuraciones
+L_flf_or,floreana_fondeo,ORIGEN,maritimo_ruta3,1,Ruta 3: retorno al continente,ALG 23/11/2026,verificado,Sentido inverso al itinerario actual de la Ruta 3; se mantiene para otras configuraciones
+L_isf_pv,isabela_fondeo,puerto_villamil,gabarra,1,Transbordo a embarcaciones hasta Puerto Villamil,ALG 23/11/2026,verificado,
+L_flf_pvi,floreana_fondeo,puerto_velasco_ibarra,gabarra,1,Transbordo a embarcaciones hasta Puerto Velasco Ibarra,ALG 23/11/2026,verificado,
+L_itf_isf,itabaca_fondeo,isabela_fondeo,maritimo_principal,0,Extensión de la ruta principal a Isabela,ALG 23/11/2026,supuesto,Opción ruta3 = integrada en la ruta principal
+L_or_bh,ORIGEN,baltra_hub,maritimo_principal,0,Navegación del buque principal al hub de Baltra,ALG 23/11/2026,supuesto,
+L_bh_or,baltra_hub,ORIGEN,maritimo_principal,0,Retorno del hub de Baltra al continente,ALG 23/11/2026,supuesto,
+L_bh_scf,baltra_hub,sc_fondeo,maritimo_feeder,0,Feeder de Baltra a San Cristóbal con transbordo,ALG 23/11/2026,supuesto,
+L_bh_scm,baltra_hub,sc_muelle,maritimo_feeder,0,Feeder de Baltra a San Cristóbal con atraque directo,ALG 23/11/2026,supuesto,
+L_bh_isf,baltra_hub,isabela_fondeo,maritimo_feeder,0,Feeder de Baltra a Isabela,ALG 23/11/2026,supuesto,
+L_bh_flf,baltra_hub,floreana_fondeo,maritimo_feeder,0,Feeder de Baltra a Floreana,ALG 23/11/2026,supuesto,
+L_isf_flf_p,isabela_fondeo,floreana_fondeo,maritimo_principal,0,Isabela–Floreana en la ruta del buque principal (Ruta 3 integrada),ALG 23/11/2026,supuesto,
+L_flf_or_p,floreana_fondeo,ORIGEN,maritimo_principal,0,Retorno del buque principal desde Floreana (Ruta 3 integrada),ALG 23/11/2026,supuesto,
+L_or_itf,ORIGEN,itabaca_fondeo,maritimo_principal,1,Guayaquil–Itabaca directo (Ruta 2 punto a punto),ALG 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
+L_or_itm,ORIGEN,itabaca_muelle,maritimo_principal,0,Guayaquil–Santa Cruz con atraque directo (punto a punto),ALG 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
+L_scf_or,sc_fondeo,ORIGEN,maritimo_principal,1,Retorno San Cristóbal–Guayaquil (Ruta 1 punto a punto),ALG 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
+L_scm_or,sc_muelle,ORIGEN,maritimo_principal,0,Retorno desde el muelle de San Cristóbal (punto a punto),ALG 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,
+L_bh_bc,baltra_hub,baltra_canal,terrestre,0,Camión en Baltra del hub (M5) al muelle del canal (M6),KML de ALG 23/11/2026,supuesto,
+L_bc_itm,baltra_canal,itabaca_muelle,cruce_canal,0,Cruce del canal de Itabaca (M6 → M2),KML de ALG 23/11/2026,supuesto,
 L_or_flf,ORIGEN,floreana_fondeo,maritimo_ruta3,1,Guayaquil → Floreana (Ruta 3),Itinerario SPTMF ruta 3 (22/10/2026): Guayaquil → Floreana → Isabela,verificado,
 L_flf_isf,floreana_fondeo,isabela_fondeo,maritimo_ruta3,1,Floreana → Isabela (Ruta 3),Itinerario SPTMF ruta 3 (22/10/2026): Guayaquil → Floreana → Isabela,verificado,
 L_isf_or,isabela_fondeo,ORIGEN,maritimo_ruta3,1,Isabela → Guayaquil (retorno Ruta 3),Itinerario SPTMF ruta 3 (22/10/2026): Guayaquil → Floreana → Isabela,verificado,
