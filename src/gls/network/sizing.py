@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from gls.config.network_tables import MODE_VESSEL_ROLE, ORIGIN_TOKEN, NetworkTables
+from gls.config.network_tables import MODE_VESSEL_ROLE, NetworkTables
 from gls.config.registry import Registry
 from gls.config.vocab import DESTINATION_ISLANDS
 
@@ -70,9 +70,8 @@ class Sizing:
     pending: dict[str, str]
 
 
-def _resolved(tables, lid, origin):
-    lk = tables.link(lid)
-    return tuple(origin if x == ORIGIN_TOKEN else x for x in (lk["from"], lk["to"])) + (lk["mode"],)
+def _resolved(tables, lid, ev):
+    return tables.ends(lid, ev.origin, ev.origin_r3)
 
 
 def _port_time(look: Lookup, ev: Evaluation, role: str, node: str) -> float:
@@ -131,7 +130,7 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
         is_return = key.startswith("retorno:")
         q = NAN if is_return else t_isl[key]
         for lid in path:
-            f, t, mode = _resolved(tables, lid, ev.origin)
+            f, t, mode = _resolved(tables, lid, ev)
             link_flows[lid] = link_flows.get(lid, 0.0) + q      # NaN se propaga
             if not is_return:
                 node_flows[t] = node_flows.get(t, 0.0) + q
@@ -160,15 +159,15 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
         avail = look(f"net.vessel.{vt}.availability", f"Disponibilidad anual del buque {vt} (fracción del año operativa)")
         groups = [[i] for i in served] if (p2p and role == "principal") else [sorted(served)]
         for g in groups:
-            nodes_g = {n for i in g for lid in ev.routes[i] for n in _resolved(tables, lid, ev.origin)[:2]}
+            nodes_g = {n for i in g for lid in ev.routes[i] for n in _resolved(tables, lid, ev)[:2]}
             legs = [lid for i in g for lid in ev.routes[i] if tables.link(lid)["mode"] == mode]
             legs += [lid for p in returns for lid in p
-                     if tables.link(lid)["mode"] == mode and _resolved(tables, lid, ev.origin)[0] in nodes_g]
+                     if tables.link(lid)["mode"] == mode and _resolved(tables, lid, ev)[0] in nodes_g]
             legs = list(dict.fromkeys(legs))
-            stops = {n for lid in legs for n in _resolved(tables, lid, ev.origin)[:2]}
+            stops = {n for lid in legs for n in _resolved(tables, lid, ev)[:2]}
             load = sum(served[i] for i in g)
             calls = load / payload
-            sea = sum(look.dist(*_resolved(tables, lid, ev.origin)[:2], f"Distancia del tramo {lid} (rotación)") for lid in legs) / speed / 24
+            sea = sum(look.dist(*_resolved(tables, lid, ev)[:2], f"Distancia del tramo {lid} (rotación)") for lid in legs) / speed / 24
             port = sum(_port_time(look, ev, role, n) for n in stops)
             rotation = sea + port
             n = calls * rotation / (365 * avail)
@@ -190,7 +189,7 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
         vdays, calls_tot = 0.0, 0.0
         for isl, q in feeder.items():
             lid = next(l for l in ev.routes[isl] if tables.link(l)["mode"] == "maritimo_feeder")
-            a, b, _ = _resolved(tables, lid, ev.origin)
+            a, b, _ = _resolved(tables, lid, ev)
             c = q / payload
             cyc = 2 * look.dist(a, b, f"Distancia del feeder {a}–{b}") / speed / 24 + _port_time(look, ev, "feeder", a) + _port_time(look, ev, "feeder", b)
             calls_of[f"feeder:{b}"] = c
@@ -222,11 +221,11 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
         lk = tables.link(lid)
         if lk["mode"] != "gabarra" or lid not in link_flows:
             continue
-        f, t, _ = _resolved(tables, lid, ev.origin)
+        f, t, _ = _resolved(tables, lid, ev)
         q = link_flows.get(lid, NAN)
         # Buque que fondea en f: el del enlace marítimo que llega a f.
         arrivals = {MODE_VESSEL_ROLE.get(tables.link(x)["mode"]) for p in ev.routes.values() for x in p
-                    if _resolved(tables, x, ev.origin)[1] == f and MODE_VESSEL_ROLE.get(tables.link(x)["mode"])}
+                    if _resolved(tables, x, ev)[1] == f and MODE_VESSEL_ROLE.get(tables.link(x)["mode"])}
         role = sorted(arrivals)[0] if arrivals else None
         isl = next((k for k, p in ev.routes.items() if lid in p and not k.startswith("retorno:")), None)
         calls = calls_of.get(f"feeder:{f}") if role == "feeder" else calls_of.get(f"{role}:{isl}", calls_of.get(role, NAN))
@@ -260,7 +259,7 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
         lk = tables.link(lid)
         if lk["mode"] != "cruce_canal" or lid not in link_flows:
             continue
-        f, t, _ = _resolved(tables, lid, ev.origin)
+        f, t, _ = _resolved(tables, lid, ev)
         c = look(f"ops.crossing.{f}.{t}.capacity_t_day", f"Capacidad del cruce {f}–{t} (t/día)")
         crossings.append({"link": lid, "t_year": link_flows[lid], "capacity_t_year": c * 365,
                           "utilization": link_flows[lid] / (c * 365)})

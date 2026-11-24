@@ -53,7 +53,8 @@ En Windows, si Python se queda colgado al arrancar (consulta WMI de `platform` e
 python dashboard.py
 ```
 
-Páginas (menú lateral): Variables del modelo (diccionario por bloque), B1 · Demanda, B2 · Red logística, B3 · Operación (secciones plegables): alternativas predefinidas o combinaciones propias, con supuestos
+Páginas (menú lateral): Variables del modelo (diccionario por bloque), Resumen · visor del sistema (un año de operación
+animado de una o dos soluciones, con velocidad regulable), B1 · Demanda, B2 · Red logística, B3 · Operación (secciones plegables): alternativas predefinidas o combinaciones propias, con supuestos
 de prueba que no se guardan) y Validación (checks, calibración y conciliación con el Excel de demanda del equipo,
 `python -m gls.checks.excel_reconciliation`).
 

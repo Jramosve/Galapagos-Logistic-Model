@@ -12,6 +12,7 @@ st.set_page_config(page_title="Modelo logístico · Galápagos", page_icon=str(H
                    layout="wide")
 nav = st.navigation([
     st.Page(str(HERE / "vistas" / "variables.py"), title="Variables del modelo", default=True),
+    st.Page(str(HERE / "vistas" / "resumen.py"), title="Resumen · visor del sistema"),
     st.Page(str(HERE / "vistas" / "demanda.py"), title="B1 · Demanda"),
     st.Page(str(HERE / "vistas" / "red.py"), title="B2 · Red logística"),
     st.Page(str(HERE / "vistas" / "operacion.py"), title="B3 · Operación"),

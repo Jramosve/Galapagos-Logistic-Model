@@ -7,7 +7,9 @@ lleva fuente y estado.
 - nodes.csv: nodos (puertos, fondeos, centros de desconsolidación, hub).
 - links.csv: enlaces dirigidos con modo (marítimo principal, feeder, Ruta 3, gabarra,
   terrestre, cruce del canal). `ORIGEN` es el puerto de Guayaquil que fija la decisión
-  `guayaquil`.
+  `guayaquil`; en los enlaces de la Ruta 3 (`maritimo_ruta3`) es el que fija la decisión
+  `origen_ruta3` si elige un muelle propio (p. ej. Caraguay o StoreOcean cuando la terminal
+  nueva de PuertoGal es solo RoRo y no atiende la carga paletizada).
 - decisions.csv: decisiones independientes y sus opciones, con lo que cada opción
   activa, ofrece (`provides`: capacidades `capacidad@nodo`) y exige (`requires`).
 - vessel_types.csv: tipos de buque con sus exigencias en origen y en atraque directo,
@@ -39,7 +41,8 @@ REQUIRED_COLUMNS = {
     "routes": {"id", "island", "when", "path"},
     "alternatives": {"config_id", "family", "label", "source", "status"},
 }
-ROLES = frozenset({"origin", "main_vessel", "itinerary", "island_op", "island_infra", "hub", "ruta3", "transfer_fleet"})
+ROLES = frozenset({"origin", "main_vessel", "itinerary", "island_op", "island_infra", "hub", "ruta3", "ruta3_origin",
+                   "transfer_fleet"})
 RULE_STATUSES = ("inviable", "requiere_estudio")
 LINK_MODES = frozenset({"maritimo_principal", "maritimo_feeder", "maritimo_ruta3", "gabarra", "terrestre", "cruce_canal"})
 # Rol del buque que recorre cada modo marítimo (vocabulario, no parámetro).
@@ -48,6 +51,12 @@ MODE_VESSEL_ROLE = {"maritimo_principal": "principal", "maritimo_feeder": "feede
 
 def split(s: str) -> list[str]:
     return [x for x in str(s).split(";") if x]
+
+
+def link_ends(lk: dict, origin: str | None, origin_r3: str | None = None) -> tuple[str, str]:
+    """Extremos de un enlace con `ORIGEN` resuelto: el origen de la Ruta 3 en sus enlaces, si tiene uno propio."""
+    o = origin_r3 if (origin_r3 and lk["mode"] == "maritimo_ruta3") else origin
+    return tuple(o if x == ORIGIN_TOKEN else x for x in (lk["from"], lk["to"]))
 
 
 def parse_when(s: str) -> dict[str, set[str]]:
@@ -103,6 +112,29 @@ class NetworkTables:
 
     def decisions_with_role(self, role: str) -> list[str]:
         return list(dict.fromkeys(self.decisions.loc[self.decisions["role"] == role, "decision"]))
+
+    def ends(self, lid: str, origin: str | None, origin_r3: str | None = None) -> tuple[str, str, str]:
+        """(desde, hasta, modo) del enlace con el origen resuelto (ver `link_ends`)."""
+        lk = self.link(lid)
+        return (*link_ends(lk, origin, origin_r3), lk["mode"])
+
+    def origin_option(self, config: dict[str, str], node: str) -> str:
+        """Opción con la que se leen los parámetros de un puerto de origen: la de Guayaquil si ese es su origen;
+        si no (Ruta 3 desde un muelle que la opción de Guayaquil ya no usa), la opción sin inversión de Guayaquil
+        con ese origen (la operación actual); si no hay ninguna, la opción de `origen_ruta3`."""
+        orig = self.decisions_with_role("origin")
+        for d in orig:
+            if self.option(d, config[d])["origin"] == node:
+                return config[d]
+        for d in orig:
+            for o in self.options(d):
+                r = self.option(d, o)
+                if r["origin"] == node and r["investment"] == "0":
+                    return o
+        for d in self.decisions_with_role("ruta3_origin"):
+            if config.get(d) in self.options(d) and self.option(d, config[d])["origin"] == node:
+                return config[d]
+        return ""
 
     def link(self, lid: str) -> dict:
         return self._links[lid]

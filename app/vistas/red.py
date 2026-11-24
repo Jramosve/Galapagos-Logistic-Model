@@ -53,6 +53,15 @@ c = st.columns(3)
 pick(c[0], "buque_principal")
 pick(c[1], "itinerario", "Itinerario de las rutas 1 y 2")
 pick(c[2], "ruta3", "Ruta 3 (Isabela y Floreana)")
+if tb.option("ruta3", cfg["ruta3"])["option"] == "actual_paletizada":
+    pick(c[2], "origen_ruta3", "Muelle de salida de la Ruta 3 en Guayaquil")
+    if cfg["guayaquil"] == "G1" and cfg["origen_ruta3"] == "mismo_terminal":
+        c[2].markdown('<div class="gls-note">La terminal RoRo de PuertoGal no atiende la carga paletizada: '
+                      "elija Caraguay o StoreOcean.</div>", unsafe_allow_html=True)
+else:
+    cfg["origen_ruta3"] = "mismo_terminal"
+    c[2].markdown('<div class="gls-note">Sin buque propio de la Ruta 3: sale con el buque principal o desde el hub.</div>',
+                  unsafe_allow_html=True)
 if cfg["itinerario"] == "mixto":
     f0 = float(base_reg.get("net.itinerary.multistop_share"))
     pct = c[1].slider("% de escalas que hacen las dos islas en el mismo viaje", 0, 100, int(round(f0 * 100)), 5,
@@ -64,18 +73,19 @@ else:
 
 lib.step(4, "Galápagos · operación y obras por isla", "Arriba, cómo se descarga en cada isla; abajo, la obra que lo hace posible.")
 ISL = ["san_cristobal", "santa_cruz", "isabela", "floreana"]
-hdr = st.columns([1, 2, 2, 2, 2])
+GRID = [1, 3, 3, 1.6, 1.6]
+hdr = st.columns(GRID)
 for col, i in zip(hdr[1:], ISL):
     col.markdown(f'<div style="font-weight:700;color:{lib.NAVY};border-bottom:2px solid {lib.ISLAND_COLOR[i]};padding-bottom:3px">'
                  f'{lib.ISLAND_LABEL[i]}</div>', unsafe_allow_html=True)
 r3 = tb.option("ruta3", cfg["ruta3"])["label"]
-row = st.columns([1, 2, 2, 2, 2])
+row = st.columns(GRID)
 row[0].markdown('<div class="gls-label" style="margin-top:10px">Operación</div>', unsafe_allow_html=True)
 pick(row[1], "op_sc", show_label=False)
 pick(row[2], "op_sz", show_label=False)
 for col in row[3:]:
     col.markdown(f'<div class="gls-note" style="padding-top:8px">{r3} (paso 3)</div>', unsafe_allow_html=True)
-row = st.columns([1, 2, 2, 2, 2])
+row = st.columns(GRID)
 row[0].markdown('<div class="gls-label" style="margin-top:10px">Obras</div>', unsafe_allow_html=True)
 pick(row[1], "infra_sc", show_label=False)
 pick(row[2], "infra_sz", show_label=False)

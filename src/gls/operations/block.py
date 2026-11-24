@@ -146,7 +146,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
                              **{f"stay_{s_node}": float(np.mean([s["leave"] - s["arrive"] for s in ss if s["node"] == s_node]))
                                 for s_node in {s["node"] for s in ss}}})
         if si == 0:
-            out.trace = [dict(x, start=x["start"] - warm, end=x["end"] - warm) for x in r["trace"]
+            out.trace = [{**x, **{k: x[k] - warm for k in ("start", "end", "start_dis", "end_dis") if k in x}} for x in r["trace"]
                          if x["end"] >= warm and x["start"] < warm + 365]
     F = out.fields
     F["e2e_days"].values[:] = res["e2e"]

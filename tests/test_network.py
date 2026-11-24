@@ -223,3 +223,31 @@ def test_mixed_itinerary(tables, reg):
     assert sum(v["calls_year"] for v in main) == pytest.approx(cal["model_calls"])
     r3 = [v for v in s.vessels if v["role"] == "ruta3"]
     assert len(r3) == 1 and r3[0]["t_year"] == pytest.approx(DEM["isabela"] + DEM["floreana"])
+
+
+def test_map_geometry_starts_at_from_node():
+    """Las polilíneas del mapa empiezan en el nodo de salida (el KML puede estar dibujado al revés)."""
+    import pandas as pd
+
+    from gls.config.sources.kml_network import NET, haversine_km, node_coords
+
+    g = pd.read_csv(NET / "map_geometry.csv").sort_values(["from", "to", "seq"])
+    xy = node_coords()
+    for (a, b), d in g.groupby(["from", "to"]):
+        first, last = (d.iloc[0]["lat"], d.iloc[0]["lon"]), (d.iloc[-1]["lat"], d.iloc[-1]["lon"])
+        assert haversine_km(first, xy[a]) <= haversine_km(last, xy[a]), (a, b)
+    road = g[(g["from"] == "sc_muelle") & (g["to"] == "sc_desconsolidacion")]
+    assert haversine_km((road.iloc[0]["lat"], road.iloc[0]["lon"]), xy["sc_muelle"]) < 0.05
+
+
+def test_new_terminal_joins_caraguay_route():
+    """La terminal nueva de PuertoGal sale al río y entra en la derrota de Caraguay, sin pasar por Caraguay."""
+    import pandas as pd
+
+    from gls.config.sources.kml_network import NET, haversine_km, node_coords
+
+    g = pd.read_csv(NET / "map_geometry.csv")
+    xy = node_coords()
+    d = g[(g["from"] == "gye_terminal_nueva") & (g["to"] == "sc_fondeo")].sort_values("seq")
+    assert len(d) > 3
+    assert all(haversine_km((r.lat, r.lon), xy["caraguay"]) > 0.5 for r in d.itertuples())

@@ -6,6 +6,7 @@ Generado con `python -m gls.network` el 24/11/2026 a partir de `data/inputs/netw
 
 ```mermaid
 flowchart LR
+    storeocean["Muelle de StoreOcean"]
     sc_muelle["Muelle de Puerto Baquerizo Moreno"]
     sc_fondeo["Fondeo de San Cristóbal"]
     sc_desconsolidacion["Zona de desconsolidación de San Cristóbal"]
@@ -16,7 +17,7 @@ flowchart LR
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
-    gye_terminal_nueva["Terminal nueva en Guayaquil (RoRo o multipropósito)"]
+    gye_terminal_nueva["Terminal nueva en PuertoGal (RoRo o multipropósito)"]
     floreana_fondeo["Fondeo de Floreana"]
     caraguay["Puerto de Caraguay"]
     baltra_hub["Hub logístico de Baltra"]
@@ -59,13 +60,14 @@ flowchart LR
     ORIGEN -.->|ruta3| floreana_fondeo
     floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -.->|ruta3| ORIGEN
+    puertogal -->|terrestre| storeocean
     classDef nuevo fill:#fde9d9,stroke:#c0504d
     class baltra_canal,baltra_hub,gye_terminal_nueva nuevo
 ```
 
 ## A: Comparador: configuración actual sin inversiones
 
-Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = mixto; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
+Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = mixto; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; origen_ruta3 = mismo_terminal; flota_transbordo = gabarras_actuales
 
 ```mermaid
 %% A
@@ -101,7 +103,7 @@ flowchart LR
 
 ## A1: Comparador optimizado
 
-Estado: **condicionado_inversion**. guayaquil = G3; buque_principal = convencional; itinerario = mixto; op_sc = offshore_optimizado; op_sz = offshore_optimizado; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_nuevas
+Estado: **condicionado_inversion**. guayaquil = G3; buque_principal = convencional; itinerario = mixto; op_sc = offshore_optimizado; op_sz = offshore_optimizado; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; origen_ruta3 = mismo_terminal; flota_transbordo = gabarras_nuevas
 
 ```mermaid
 %% A1
@@ -137,7 +139,7 @@ flowchart LR
 
 ## A2: Comparador, cota: todos los viajes a una sola isla
 
-Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = punto_a_punto; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
+Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = punto_a_punto; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; origen_ruta3 = mismo_terminal; flota_transbordo = gabarras_actuales
 
 ```mermaid
 %% A2
@@ -172,7 +174,7 @@ flowchart LR
 
 ## A3: Comparador, cota: todos los viajes a las dos islas
 
-Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = multiescala; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
+Estado: **viable**. guayaquil = G0; buque_principal = convencional; itinerario = multiescala; op_sc = offshore_actual; op_sz = offshore_actual; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; origen_ruta3 = mismo_terminal; flota_transbordo = gabarras_actuales
 
 ```mermaid
 %% A3
@@ -206,7 +208,7 @@ flowchart LR
 
 ## B1: Terminal multipropósito en Guayaquil con offshore optimizado
 
-Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G2; buque_principal = multiproposito; itinerario = multiescala; op_sc = offshore_optimizado; op_sz = offshore_optimizado; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_nuevas
+Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G2; buque_principal = multiproposito; itinerario = multiescala; op_sc = offshore_optimizado; op_sz = offshore_optimizado; infra_sc = ninguna; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; origen_ruta3 = mismo_terminal; flota_transbordo = gabarras_nuevas
 
 - S05: Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil
 
@@ -223,7 +225,7 @@ flowchart LR
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
-    gye_terminal_nueva["Terminal nueva en Guayaquil (RoRo o multipropósito)"]
+    gye_terminal_nueva["Terminal nueva en PuertoGal (RoRo o multipropósito)"]
     floreana_fondeo["Fondeo de Floreana"]
     puertogal -->|terrestre| gye_terminal_nueva
     gye_terminal_nueva ==>|principal| sc_fondeo
@@ -244,7 +246,7 @@ flowchart LR
 
 ## B: RoRo en Guayaquil y rampas RoRo en las islas
 
-Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G1; buque_principal = roro; itinerario = multiescala; op_sc = roro_rampa; op_sz = roro_rampa; infra_sc = rampa_roro; infra_sz = rampa_roro; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_actuales
+Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G1; buque_principal = roro; itinerario = multiescala; op_sc = roro_rampa; op_sz = roro_rampa; infra_sc = rampa_roro; infra_sz = rampa_roro; hub = ninguno; ruta3 = actual_paletizada; origen_ruta3 = caraguay; flota_transbordo = gabarras_actuales
 
 - S01: Obras marinas en San Cristóbal: batimetría (Bloque 2) y autorización DPNG / Reserva Marina
 - S02: Obras marinas en Santa Cruz: ubicación batimetría y autorización DPNG / Reserva Marina
@@ -261,26 +263,28 @@ flowchart LR
     puerto_ayora["Puerto Ayora"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
-    gye_terminal_nueva["Terminal nueva en Guayaquil (RoRo o multipropósito)"]
+    gye_terminal_nueva["Terminal nueva en PuertoGal (RoRo o multipropósito)"]
     floreana_fondeo["Fondeo de Floreana"]
+    caraguay["Puerto de Caraguay"]
     puertogal -->|terrestre| gye_terminal_nueva
+    puertogal -->|terrestre| caraguay
     gye_terminal_nueva ==>|principal| sc_muelle
     sc_muelle -->|terrestre| sc_desconsolidacion
     sc_muelle ==>|principal| itabaca_muelle
     itabaca_muelle -->|terrestre| puerto_ayora
-    gye_terminal_nueva -.->|ruta3| floreana_fondeo
+    caraguay -.->|ruta3| floreana_fondeo
     floreana_fondeo -.->|ruta3| isabela_fondeo
     isabela_fondeo -->|gabarra| puerto_villamil
     floreana_fondeo -->|gabarra| puerto_velasco_ibarra
     itabaca_muelle ==>|principal| gye_terminal_nueva
-    isabela_fondeo -.->|ruta3| gye_terminal_nueva
+    isabela_fondeo -.->|ruta3| caraguay
     classDef nuevo fill:#fde9d9,stroke:#c0504d
     class gye_terminal_nueva nuevo
 ```
 
 ## C: Hub logístico en Baltra con distribución feeder
 
-Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G2; buque_principal = multiproposito; itinerario = multiescala; op_sc = offshore_optimizado; op_sz = cruce_desde_hub; infra_sc = ninguna; infra_sz = ninguna; hub = baltra_multiproposito; ruta3 = feeder_desde_hub; flota_transbordo = gabarras_nuevas
+Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G2; buque_principal = multiproposito; itinerario = multiescala; op_sc = offshore_optimizado; op_sz = cruce_desde_hub; infra_sc = ninguna; infra_sz = ninguna; hub = baltra_multiproposito; ruta3 = feeder_desde_hub; origen_ruta3 = mismo_terminal; flota_transbordo = gabarras_nuevas
 
 - S03: Hub en Baltra (actual puerto de combustibles): viabilidad ambiental, uso del suelo (FAE), convivencia con carga peligrosa, bioseguridad y cruce del canal de Itabaca
 - S05: Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil
@@ -297,7 +301,7 @@ flowchart LR
     puerto_ayora["Puerto Ayora"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
-    gye_terminal_nueva["Terminal nueva en Guayaquil (RoRo o multipropósito)"]
+    gye_terminal_nueva["Terminal nueva en PuertoGal (RoRo o multipropósito)"]
     floreana_fondeo["Fondeo de Floreana"]
     baltra_hub["Hub logístico de Baltra"]
     baltra_canal["Muelle de Baltra en el canal de Itabaca (M6)"]
@@ -320,7 +324,7 @@ flowchart LR
 
 ## D: Mixta: infraestructura selectiva
 
-Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G2; buque_principal = multiproposito; itinerario = multiescala; op_sc = directo_muelle; op_sz = offshore_optimizado; infra_sc = mejora_muelle; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; flota_transbordo = gabarras_nuevas
+Estado: **requiere_estudio, condicionado_inversion**. guayaquil = G2; buque_principal = multiproposito; itinerario = multiescala; op_sc = directo_muelle; op_sz = offshore_optimizado; infra_sc = mejora_muelle; infra_sz = ninguna; hub = ninguno; ruta3 = actual_paletizada; origen_ruta3 = mismo_terminal; flota_transbordo = gabarras_nuevas
 
 - S01: Obras marinas en San Cristóbal: batimetría (Bloque 2) y autorización DPNG / Reserva Marina
 - S05: Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil
@@ -337,7 +341,7 @@ flowchart LR
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
-    gye_terminal_nueva["Terminal nueva en Guayaquil (RoRo o multipropósito)"]
+    gye_terminal_nueva["Terminal nueva en PuertoGal (RoRo o multipropósito)"]
     floreana_fondeo["Fondeo de Floreana"]
     puertogal -->|terrestre| gye_terminal_nueva
     gye_terminal_nueva ==>|principal| sc_muelle

@@ -58,7 +58,12 @@ def test_pending_alternative_is_nan(setup):
     _, _, go = setup
     _, ops = go("B")
     assert ops.validate() == []
-    assert np.isnan(ops.fields["e2e_days"].values).all()
+    e2e = ops.fields["e2e_days"]
+    isl = list(e2e.coords["island"])
+    main = [isl.index(i) for i in ("san_cristobal", "santa_cruz")]
+    r3 = [isl.index(i) for i in ("isabela", "floreana")]
+    assert np.isnan(e2e.values[:, main]).all()                   # buque RoRo y terminal nueva: parámetros pendientes
+    assert np.isfinite(e2e.values[:, r3]).all()                  # la Ruta 3 sigue saliendo de Caraguay (operación actual)
     assert any("pendientes" in n for n in ops.notes) and ops.pending
 
 
@@ -141,3 +146,18 @@ def test_discharge_rate_reproduces_calibration(setup):
     assert sc["bottleneck"] == "gabarra" and sz["truck_t_per_h"] > sz["barge_t_per_h"]
     slow = fo.discharge_rate(1, 2, t_c, 50, 2, 140, 12)
     assert slow["bottleneck"] == "camiones"
+
+
+def test_ruta3_origin_follows_decision():
+    from gls.config.network_tables import load_network_tables
+    from gls.network.engine import evaluate
+    tb = load_network_tables()
+    cfg = tb.preset("B")
+    assert evaluate(tb, cfg).origin_r3 == "caraguay"
+    assert not evaluate(tb, {**cfg, "origen_ruta3": "mismo_terminal"}).feasible         # RoRo en PuertoGal: sin paletizada
+    ev = evaluate(tb, {**cfg, "origen_ruta3": "storeocean"})
+    assert ev.feasible and "L_pg_so" in ev.active_links
+    assert tb.ends("L_or_flf", ev.origin, ev.origin_r3)[0] == "storeocean"
+    assert tb.ends("L_or_scm", ev.origin, ev.origin_r3)[0] == "gye_terminal_nueva"
+    ev2 = evaluate(tb, tb.preset("B1"))                                                  # multipropósito: misma terminal
+    assert ev2.origin_r3 is None and tb.ends("L_or_flf", ev2.origin, ev2.origin_r3)[0] == "gye_terminal_nueva"

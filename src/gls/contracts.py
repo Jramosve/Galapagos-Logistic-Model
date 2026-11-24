@@ -139,6 +139,7 @@ class ServicePlan:
     studies: list[str] = field(default_factory=list)
     redundant: list[str] = field(default_factory=list)
     origin: str | None = None
+    origin_r3: str | None = None                            # origen propio de la Ruta 3 (decisión origen_ruta3)
     active_nodes: list[str] = field(default_factory=list)
     active_links: list[str] = field(default_factory=list)
     routes: dict[str, list[str]] = field(default_factory=dict)

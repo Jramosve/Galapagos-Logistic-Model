@@ -131,3 +131,11 @@ Orden de lectura y de cálculo:
 5. Transbordo en gabarra: horas de operación al año.
 6. Tiempos reales de los buques según los itinerarios SPTMF.
 7. Detalle técnico.
+
+## 10. Visor del sistema (página «Resumen · visor del sistema», 24/11/2026)
+- Reproduce un año simulado (SimPy, una simulación con traza, demanda media del escenario) de una solución o de dos lado a lado con el mismo reloj: buques por las derrotas del KML, escalas, espera y carga en Guayaquil, gabarras (fondeo → muelle) y camiones (muelle → patio) durante cada descarga.
+- Velocidad de 1 hora a 1 mes por segundo. A velocidades bajas gabarras y camiones se mueven a su ciclo real (`ops.barge.*.cycle_hours`, `ops.truck.*.cycle_minutes`); más rápido, su trayecto se ilumina mientras dura la descarga. Sin ciclo conocido (camión de San Cristóbal) solo se ilumina la carretera.
+- Panel por isla: días desde la última descarga frente a la autonomía de perecederos (`ops.res.autonomy.perishable`) y toneladas descargadas en el año; tabla de buques con lo que hace cada uno y la carga a bordo; viajes de gabarra = t descargadas ÷ (contenedores por viaje × t/contenedor).
+- La traza de `sim.simulate(record_trace=True)` añade los tramos de navegación (`stage = "Tramo"`, desde, hasta, t a bordo) y, en cada escala, el nodo, la ventana de descarga y las t; no entra en los resultados.
+- Soluciones con datos de diseño pendientes: la página pide esos valores (no se inventan); las líneas sin datos quedan sin animar y se indica. Los feeders del hub (C) aún no se simulan.
+- Leaflet 1.9.4 (licencia BSD-2) va incluido en `app/assets/leaflet/`, sin depender de un CDN; las imágenes de satélite son de Esri (necesitan internet).

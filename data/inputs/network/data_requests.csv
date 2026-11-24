@@ -7,14 +7,6 @@ itinerario.multiescala,fraction,Itinerario mixto: fracción de la carga (o de lo
 net.barge.gabarras_actuales.count,t/trip,Número de gabarras disponibles (gabarras_actuales),A;A2;A3;B,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
 net.barge.gabarras_nuevas.capacity_t,t/trip,Capacidad de carga por viaje de la gabarra (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
 net.barge.gabarras_nuevas.count,t/trip,Número de gabarras disponibles (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
-net.dist.baltra_hub.gye_terminal_nueva.nm,nm,Distancia del tramo L_bh_or (rotación),C,ALG: cartas náuticas o derrotas AIS,alta,pendiente
-net.dist.gye_terminal_nueva.baltra_hub.nm,nm,Distancia del tramo L_or_bh (rotación),C,ALG: cartas náuticas o derrotas AIS,alta,pendiente
-net.dist.gye_terminal_nueva.floreana_fondeo.nm,nm,Distancia del tramo L_or_flf (rotación),B1;B;D,ALG: cartas náuticas o derrotas AIS,alta,pendiente
-net.dist.gye_terminal_nueva.sc_fondeo.nm,nm,Distancia del tramo L_or_scf (rotación),B1,ALG: cartas náuticas o derrotas AIS,alta,pendiente
-net.dist.gye_terminal_nueva.sc_muelle.nm,nm,Distancia del tramo L_or_scm (rotación),B;D,ALG: cartas náuticas o derrotas AIS,alta,pendiente
-net.dist.isabela_fondeo.gye_terminal_nueva.nm,nm,Distancia del tramo L_isf_or (rotación),B1;B;D,ALG: cartas náuticas o derrotas AIS,alta,pendiente
-net.dist.itabaca_fondeo.gye_terminal_nueva.nm,nm,Distancia del tramo L_itf_or (rotación),B1;D,ALG: cartas náuticas o derrotas AIS,alta,pendiente
-net.dist.itabaca_muelle.gye_terminal_nueva.nm,nm,Distancia del tramo L_itm_or (rotación),B,ALG: cartas náuticas o derrotas AIS,alta,pendiente
 net.node.floreana_fondeo.capacity_t_year,t/year,Capacidad actual de floreana_fondeo (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
 net.node.isabela_fondeo.capacity_t_year,t/year,Capacidad actual de isabela_fondeo (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
 net.node.itabaca_fondeo.capacity_t_year,t/year,Capacidad actual de itabaca_fondeo (t/año),A;A1;A2;A3;B1;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
@@ -48,7 +40,6 @@ ops.time.port.principal.sc_fondeo.offshore_optimizado,days,Estancia del buque pr
 ops.time.port.principal.sc_muelle.directo_muelle,days,Estancia del buque principal en sc_muelle con op_sc=directo_muelle (rotación),D,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
 ops.time.port.principal.sc_muelle.roro_rampa,days,Estancia del buque principal en sc_muelle con op_sc=roro_rampa (rotación),B,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
 ops.time.port.ruta3.caraguay.G3,days,Estancia del buque ruta3 en caraguay con guayaquil=G3 (rotación),A1,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.ruta3.gye_terminal_nueva.G1,days,Estancia del buque ruta3 en gye_terminal_nueva con guayaquil=G1 (rotación),B,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
 ops.time.port.ruta3.gye_terminal_nueva.G2,days,Estancia del buque ruta3 en gye_terminal_nueva con guayaquil=G2 (rotación),B1;D,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
 rotacion.atraque_guayaquil,days,Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d),todas,Seporgalsa / armadores,alta,pendiente
 rotacion.retorno,nm,Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación),todas,ALG,alta,pendiente
@@ -71,7 +62,7 @@ teu.t,t/TEU,Toneladas por TEU y por palé por categoría (conversión t → unid
 tiempos.prensa,days,"Estancia en islas 7,25 d (5 + 2,25, vacíos en paralelo) frente a 12–15 d de prensa: ¿esperas de inspección, clima o libre plática?",todas,ALG / visita de campo,media,pendiente
 carretera.santa_cruz,km,"Itabaca–Puerto Ayora: 48 km (lámina p. 6) o 39,7 km hasta los patios del CGREG (p. 1)",todas,ALG,baja,pendiente
 net.node.baltra_hub.draft_m,m,Calado disponible en baltra_hub (batimetría Bloque 2),C,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.caraguay.draft_m,m,Calado disponible en caraguay (batimetría Bloque 2),A;A1;A2;A3,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.node.caraguay.draft_m,m,Calado disponible en caraguay (batimetría Bloque 2),A;A1;A2;A3;B,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
 net.node.floreana.draft_m,m,Calado disponible en floreana (batimetría Bloque 2),C,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
 net.node.floreana_fondeo.draft_m,m,Calado disponible en floreana_fondeo (batimetría Bloque 2),A;A1;A2;A3;B1;B;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
 net.node.gye_terminal_nueva.draft_m,m,Calado disponible en gye_terminal_nueva (batimetría Bloque 2),B1;B;C;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente

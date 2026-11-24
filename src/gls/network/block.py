@@ -33,9 +33,8 @@ def run(reg: Registry, alternative: str, iteration: int, annual_demand_t: dict[s
     des = size(reg, tables, ev, design_demand_t or annual_demand_t)
     legs = []
     for lid in ev.active_links:
-        lk = tables.link(lid)
-        legs.append({"link": lid, "from": lk["from"].replace("ORIGEN", ev.origin or "ORIGEN"),
-                     "to": lk["to"].replace("ORIGEN", ev.origin or "ORIGEN"), "mode": lk["mode"],
+        f, t, mode = tables.ends(lid, ev.origin or "ORIGEN", ev.origin_r3)
+        legs.append({"link": lid, "from": f, "to": t, "mode": mode,
                      "t_year_base": base.link_flows_t.get(lid, 0.0), "t_year_design": des.link_flows_t.get(lid, 0.0)})
     for vb, vd in zip(base.vessels, des.vessels):
         vd["calls_year_base"], vd["vessels_base"] = vb["calls_year"], vb["vessels"]
@@ -48,7 +47,7 @@ def run(reg: Registry, alternative: str, iteration: int, annual_demand_t: dict[s
         cargo_unit=tables.vessel(ev.vessel_types["principal"])["cargo_units"] if ev.vessel_types else None,
         intra_island=des.barges + des.crossings, stub=False, family=family, config=cfg, status=status,
         conditions=(["inviable"] if violations and "inviable" not in ev.conditions else []) + ev.conditions,
-        violations=violations, studies=ev.studies, redundant=ev.redundant, origin=ev.origin,
+        violations=violations, studies=ev.studies, redundant=ev.redundant, origin=ev.origin, origin_r3=ev.origin_r3,
         active_nodes=ev.active_nodes, active_links=ev.active_links, routes=ev.routes, node_flows_t=des.node_flows_t,
         infra_needs=des.infra, calibration=base.calibration, notes=sorted(set(base.notes + des.notes)),
         pending_inputs={**base.pending, **des.pending},

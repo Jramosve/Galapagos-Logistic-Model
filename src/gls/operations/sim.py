@@ -46,10 +46,16 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
     def voyage(line: Line, vid: int, vessel: int, pattern, cargo: dict, depart: float, store, arrived_at_origin: float):
         t = depart
         legs_nm = []
+        prev = line.origin
+        aboard = sum(cargo.values())
         for s in pattern.stops:
+            t_leg = env.now
             yield env.timeout(s.nm_from_prev / line.speed_kn / 24)
             legs_nm.append(s.nm_from_prev)
             arr = env.now
+            if record_trace:                      # tramos para el visor del sistema (no entran en los resultados)
+                trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Tramo", "from": prev, "to": s.node,
+                              "start": t_leg, "end": arr, "t": aboard})
             res = berths.setdefault(s.node, simpy.Resource(env, capacity=1))
             with res.request() as req:
                 yield req
@@ -69,17 +75,26 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                                        "e2e_mean": line.reception_days / 2 + (start - depart) + (end_dis - start) / 2 + road_days.get(i, 0.0),
                                        "e2e_max": line.reception_days + (end_dis - depart) + road_days.get(i, 0.0)})
             if record_trace:
-                trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Escala {s.node}", "start": arr, "end": leave})
+                trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Escala {s.node}", "start": arr, "end": leave,
+                              "node": s.node, "start_dis": start, "end_dis": end_dis, "t": t_here,
+                              "islands": ";".join(i for i in s.islands if cargo.get(i, 0.0) > 0)})
+            aboard -= t_here
+            prev = s.node
         ret_call = sum(s.return_call_days for s in pattern.stops)
         if ret_call:
             rc0 = env.now
             yield env.timeout(ret_call)
             if record_trace:
+                rc_node = next((s.node for s in pattern.stops if s.return_call_days), prev)
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Escala de retorno (vacíos)",
-                              "start": rc0, "end": env.now})
+                              "start": rc0, "end": env.now, "node": rc_node, "from": prev})
+                prev = rc_node
+        t_ret = env.now
         yield env.timeout(pattern.nm_return / line.speed_kn / 24)
         back = env.now
         if record_trace:
+            trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Tramo", "from": prev, "to": line.origin,
+                          "start": t_ret, "end": back, "t": 0.0})
             trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Navegación y retorno", "start": depart, "end": back})
         voyages[vid]["back"] = back
         voyages[vid]["sea_days"] = (sum(legs_nm) + pattern.nm_return) / line.speed_kn / 24
@@ -130,9 +145,9 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                             "backlog_t": sum(backlog.values())})
             if record_trace:
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Espera en Guayaquil",
-                              "start": max(came, 0.0), "end": load_start})
+                              "start": max(came, 0.0), "end": load_start, "node": line.origin})
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Carga en Guayaquil",
-                              "start": load_start, "end": depart})
+                              "start": load_start, "end": depart, "node": line.origin, "t": sum(cargo.values())})
             env.process(voyage(line, vid, vessel, pat, cargo, depart, store, came))
             k += 1
 

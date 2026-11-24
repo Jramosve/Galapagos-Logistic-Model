@@ -45,12 +45,13 @@ Los parámetros numéricos viven en el registro (`input_registry.csv`), con esto
 | Decisión | Opciones |
 |---|---|
 | `itinerario` | multiescala (un viaje descarga en San Cristóbal y Santa Cruz) · punto a punto (cada viaje a una sola isla) · **mixto** (situación actual: una fracción f, `net.itinerary.multistop_share`, en viajes a las dos islas; el resto a una sola) |
-| `guayaquil` | G0 actual (PuertoGal + Caraguay) · G1 terminal RoRo · G2 multipropósito · G3 optimización de lo actual |
+| `guayaquil` | G0 actual (PuertoGal + Caraguay) · G1 terminal RoRo · G2 multipropósito · G3 optimización de lo actual. La terminal nueva (G1, G2) está **en PuertoGal** (ALG, 24/11/2026): la carga sale del mismo recinto, sin porteo a otra terminal; el buque sale al río y entra en la derrota de Caraguay (posición del muelle supuesta en el frente fluvial del polígono de PuertoGal del KML) |
 | `buque_principal` | convencional · LoLo (sin grúas) · RoRo · multipropósito |
 | `op_sc`, `op_sz` | offshore actual · offshore optimizado · atraque directo · rampa RoRo; en Santa Cruz, además, cruce desde el hub |
 | `infra_sc`, `infra_sz` | ninguna · mejora del muelle · rampa RoRo · instalación multipropósito |
 | `hub` | ninguno · Baltra LoLo · Baltra RoRo · Baltra multipropósito |
 | `ruta3` | actual paletizada · integrada en la ruta principal · feeder desde el hub |
+| `origen_ruta3` | mismo terminal que el buque principal · Caraguay · StoreOcean (ALG, 24/11/2026). Con una terminal **solo RoRo** en PuertoGal (G1), la carga paletizada de la Ruta 3 no se atiende allí y sigue saliendo de Caraguay o de StoreOcean (regla R13); con G2 (multipropósito) puede salir de la terminal nueva. Los enlaces `maritimo_ruta3` resuelven `ORIGEN` con este muelle (`NetworkTables.ends`); sus parámetros de operación son los de la operación actual de ese muelle (`origin_option`: G0 en Caraguay) y, en StoreOcean, quedan pendientes |
 | `flota_transbordo` | gabarras actuales · gabarras nuevas |
 
 Salen 122.880 combinaciones. **974 son compatibles y no dominadas**: 2 viables, 18 condicionadas a inversión y 954 que requieren estudio (`python -m gls.network --explorar`).

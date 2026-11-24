@@ -16,3 +16,5 @@ S04,ruta3=integrada_principal,requiere_estudio,Calado y fondeo del buque princip
 S05,guayaquil=G1|G2,requiere_estudio,Ubicación disponibilidad de suelo y licencia ambiental de la terminal nueva en Guayaquil,ALG 23/11/2026,Ubicación y suelo disponible para la terminal nueva; calado del canal de acceso a Guayaquil; licencia ambiental.
 R11,hub=baltra_lolo|baltra_roro|baltra_multiproposito;itinerario=punto_a_punto|mixto,inviable,Con hub el buque principal hace una sola escala (Baltra): el itinerario es multiescala por definición,ALG 23/11/2026,
 R12,ruta3=integrada_principal;itinerario=punto_a_punto|mixto,inviable,La Ruta 3 integrada exige un itinerario multiescala,ALG 23/11/2026,
+R13,guayaquil=G1;ruta3=actual_paletizada;origen_ruta3=mismo_terminal,inviable,"La terminal RoRo de PuertoGal no atiende la carga paletizada de la Ruta 3: la Ruta 3 sigue saliendo de Caraguay o de StoreOcean (origen_ruta3)",ALG 24/11/2026,
+R14,ruta3=integrada_principal|feeder_desde_hub;origen_ruta3=caraguay|storeocean,inviable,"Sin buque propio de la Ruta 3, su origen no aplica (origen_ruta3 = mismo terminal)",ALG 24/11/2026,

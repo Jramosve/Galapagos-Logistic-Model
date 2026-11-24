@@ -34,7 +34,7 @@ SCENARIO_LABEL = {"base": "Turistas orgánico (base)", "turistas_bajo": "Turista
 DECISION_LABEL = {"guayaquil": "Terminal en Guayaquil", "buque_principal": "Buque principal", "itinerario": "Itinerario rutas 1/2",
                   "op_sc": "Operación en San Cristóbal", "op_sz": "Operación en Santa Cruz", "infra_sc": "Obras en San Cristóbal",
                   "infra_sz": "Obras en Santa Cruz", "hub": "Hub", "ruta3": "Ruta 3 (Isabela y Floreana)",
-                  "flota_transbordo": "Flota de transbordo"}
+                  "origen_ruta3": "Origen de la Ruta 3", "flota_transbordo": "Flota de transbordo"}
 STATUS_COLOR = {"viable": GREEN, "condicionado_inversion": AMBER, "requiere_estudio": BLUE, "inviable": RED}
 STATUS_LABEL = {"viable": "Viable", "condicionado_inversion": "Condicionado a inversión",
                 "requiere_estudio": "Requiere estudio", "inviable": "Inviable"}
@@ -61,7 +61,8 @@ NODE_TEXTPOS = {"sc_fondeo": "bottom right", "sc_muelle": "bottom left", "sc_des
                 "itabaca_fondeo": "top right", "itabaca_muelle": "top left", "puerto_ayora": "bottom center",
                 "isabela_fondeo": "bottom right", "puerto_villamil": "top center", "floreana_fondeo": "bottom right",
                 "puerto_velasco_ibarra": "bottom left", "baltra_hub": "top center", "puertogal": "top center",
-                "caraguay": "middle right", "gye_terminal_nueva": "bottom center", "baltra_canal": "top left"}
+                "caraguay": "middle right", "gye_terminal_nueva": "middle right", "baltra_canal": "top left",
+                "storeocean": "middle right"}
 
 
 PILL = {  # estados con color (texto + fondo suave)
@@ -294,6 +295,12 @@ CSS = f"""
   .gls-list {{margin: 4px 0 10px 0; padding-left: 18px; font-size:.88rem;}}
   .gls-list li {{margin-bottom: 3px;}}
   .gls-note {{font-size:.8rem; color:#6B7B8F;}}
+  /* Desplegables: el texto completo de cada opción, en varias líneas si hace falta (lista de react-aria) */
+  div:has(> [role="listbox"]) {{width:auto !important; min-width:var(--trigger-width) !important; max-width:min(620px, 94vw) !important;}}
+  [role="listbox"] [role="option"] {{height:auto !important; min-height:36px; padding-top:6px !important; padding-bottom:6px !important;}}
+  [role="listbox"] [role="option"] > div {{white-space:normal !important; overflow:visible !important; text-overflow:clip !important;
+                                          line-height:1.3;}}
+  .stSelectbox input {{text-overflow:ellipsis;}}
 </style>
 """
 
@@ -379,6 +386,8 @@ def path_between(a: str, b: str, xy: dict) -> tuple[list, bool]:
     if not pts:
         return [xy[a], xy[b]], False
     pts = list(pts)
+    if haversine(pts[-1], xy[a]) < haversine(pts[0], xy[a]):      # trazado guardado al revés
+        pts = pts[::-1]
     if haversine(pts[0], xy[a]) > 0.05:
         pts = [xy[a]] + pts
     if haversine(pts[-1], xy[b]) > 0.05:
@@ -672,11 +681,15 @@ def chain_html(plan, reg, demand_t: dict) -> str:
     vt = plan.config.get("buque_principal", "")
     vlabel = tb.vessel(vt)["label"] if vt in set(tb.vessel_types["type"]) else vt
     origin = plan.origin
-    if origin == "caraguay":
-        o_boxes = [_box("Recepción y consolidación", "PuertoGal (8–9 días)", "#9CC3E6"),
-                   _box("Porteo", "PuertoGal → Caraguay", GREY), _box("Carga del buque", "Caraguay (grúas del buque)", NAVY)]
-    else:
-        o_boxes = [_box("Recepción, consolidación y carga", node_name(origin), "#9CC3E6")]
+    r3 = getattr(plan, "origin_r3", None)
+
+    def origin_boxes(o, who=""):
+        if o in ("caraguay", "storeocean"):
+            return [_box("Recepción y consolidación", "PuertoGal (8–9 días)", "#9CC3E6"),
+                    _box("Porteo", f"PuertoGal → {node_name(o)}", GREY), _box("Carga del buque", f"{node_name(o)}{who}", NAVY)]
+        return [_box("Recepción, consolidación y carga", f"{node_name(o)}: sin porteo a otra terminal{who}", "#9CC3E6")]
+
+    o_boxes = origin_boxes(origin)
     lanes = []
     keys = [k for k in plan.routes if not k.startswith("retorno")]
     prefer = [k for k in keys if "|" not in k or k.endswith("|multiescala")]
@@ -717,6 +730,11 @@ def chain_html(plan, reg, demand_t: dict) -> str:
     common = ('<div style="display:flex;gap:2px;margin:6px 0 4px 0"><div style="min-width:118px;align-self:center;font-weight:700;'
               f'color:{NAVY}">Guayaquil</div>' + ARROW.join(o_boxes) +
               f'<div style="align-self:center;color:#8A9BB0;font-size:.8rem;padding-left:10px">↓ a todas las islas</div></div>')
+    if r3 and r3 != origin:
+        common = common.replace("↓ a todas las islas", "↓ rutas 1 y 2")
+        common += ('<div style="display:flex;gap:2px;margin:6px 0 4px 0"><div style="min-width:118px;align-self:center;font-weight:700;'
+                   f'color:{NAVY}">Ruta 3</div>' + ARROW.join(origin_boxes(r3, " · carga paletizada")) +
+                   '<div style="align-self:center;color:#8A9BB0;font-size:.8rem;padding-left:10px">↓ Isabela y Floreana</div></div>')
     return cap("1 · En el continente (común a todas las islas)") + common + cap("2 · Transporte marítimo, llegada a cada isla y distribución") + "".join(lanes)
 
 
@@ -925,3 +943,180 @@ def journey_figure(actors: dict, T: float, view: str, step: float = 0.25):
                       steps=[dict(method="animate", label=f"{t:.0f}" if abs(t - round(t)) < 1e-9 else "",
                                   args=[[f"{t:.2f}"], dict(mode="immediate", frame=dict(duration=0, redraw=True))]) for t in times])])
     return fig
+
+
+# ------------------------------------------------------------ Resumen: visor del sistema (animación de un año)
+VIEWER_VIEWS = ["ruta", "guayaquil", "archipielago", "san_cristobal", "santa_cruz", "isabela", "floreana"]
+LINE_NAME = {"principal": "Rutas 1-2", "ruta3": "Ruta 3"}
+LINE_COLOR = {"principal": "#1F6FB2", "ruta3": "#D9822B"}
+
+
+@st.cache_data(show_spinner="Simulando el año de operación de esta solución…", max_entries=12)
+def viewer_run(scenario: str, config_items: tuple, family: str, year: int, extra: tuple = ()) -> dict:
+    """B1 + B2 + B3 (una simulación con traza) de una combinación de decisiones, para el visor."""
+    from gls import network, operations
+    from gls.orchestrator import annual_inbound_by_island, size_design
+
+    sc = load_scenario(scenario)
+    sc.simulation.n_sims = 200
+    reg = registry_with(sc.resolved_registry(), dict(extra))
+    d = run_demand(sc, reg)
+    base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    des = size_design(reg, d, "custom", sc.percentiles.capacity)
+    plan = network.run(reg, "custom", 0, base, des.design_demand_t_year, config={**dict(config_items), "family": family}, tables=tables())
+    plan = __import__("dataclasses").replace(plan, status="viable" if plan.status != "inviable" else "inviable")
+    o = operations.run(reg, plan, des, d, n_sims=1, year=year)
+    get = lambda pid: float(reg.get(pid)) if pid in reg and reg.param(pid).base is not None else float("nan")
+    return {"plan": plan, "trace": o.trace, "lines": o.lines, "notes": o.notes, "pending": o.pending,
+            "params": {pid: get(pid) for pid in (
+                "ops.res.autonomy.perishable", "net.unit.t_per_container", "ops.barge.sc_fondeo.cycle_hours",
+                "ops.barge.itabaca_fondeo.cycle_hours", f"net.barge.{plan.config.get('flota_transbordo', '')}.capacity_containers",
+                f"net.barge.{plan.config.get('flota_transbordo', '')}.sc_fondeo.count",
+                f"net.barge.{plan.config.get('flota_transbordo', '')}.itabaca_fondeo.count", "ops.truck.santa_cruz.count",
+                "ops.truck.san_cristobal.count", "ops.truck.santa_cruz.cycle_minutes", "ops.truck.san_cristobal.cycle_minutes",
+                "ops.road.itabaca_puerto_ayora.trip_minutes")}}
+
+
+def _r(pts):
+    return [[round(a, 5), round(b, 5)] for a, b in pts]
+
+
+def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
+    """Datos de un panel del visor: red, buques (tramos y escalas en días del año), gabarras, camiones e islas."""
+    tb = tables()
+    xy = _coords(tb)
+    plan, par = run["plan"], run["params"]
+    legs = []
+    for leg in plan.legs:
+        a, b, m = leg["from"], leg["to"], leg["mode"]
+        if a in xy and b in xy:
+            c, dash, w = MODE_STYLE[m]
+            legs.append({"pts": _r(path_between(a, b, xy)[0]), "color": c, "w": w, "dash": None if dash == "solid" else "6 6",
+                         "label": MODE_LABEL[m]})
+    nd = tb.nodes.set_index("id")
+    nodes = [{"lat": xy[n][0], "lon": xy[n][1], "name": nd.loc[n, "name"], "color": KIND_COLOR.get(nd.loc[n, "kind"], "#FFFFFF")}
+             for n in plan.active_nodes if n in xy]
+    tr = pd.DataFrame(run["trace"]).rename(columns={"from": "src"})
+    for col in ("src", "to", "node", "islands", "t", "start_dis", "end_dis"):
+        if col not in tr.columns:
+            tr[col] = np.nan
+    vessels, transfers = [], []
+    isl_deliv = {i: [] for i in DESTINATION_ISLANDS}
+    if not tr.empty:
+        for (line, vessel), g in tr.groupby(["line", "vessel"]):
+            g = g[g["stage"] != "Navegación y retorno"].sort_values(["start", "end"])
+            segs, home = [], None
+            for x in g.itertuples():
+                stage = x.stage
+                if stage == "Tramo" and x.src in xy and x.to in xy:
+                    tons = float(x.t) if not pd.isna(x.t) else 0.0
+                    segs.append({"t0": x.start, "t1": x.end, "kind": "mar", "pts": _r(path_between(x.src, x.to, xy)[0]),
+                                 "text": f"navegando hacia {NODE_SHORT.get(x.to, x.to)}", "tons": tons, "tons_after": tons})
+                elif isinstance(x.node, str) and x.node in xy:
+                    at = list(xy[x.node])
+                    home = home or (at if stage in ("Espera en Guayaquil", "Carga en Guayaquil") else None)
+                    if stage.startswith("Escala de retorno"):
+                        f = x.src
+                        if isinstance(f, str) and f in xy and f != x.node:
+                            mid = x.start + min(0.25, (x.end - x.start) / 3)
+                            segs.append({"t0": x.start, "t1": mid, "kind": "mar", "pts": _r(path_between(f, x.node, xy)[0]),
+                                         "text": f"vuelve a {NODE_SHORT.get(x.node, x.node)} por vacíos", "tons": 0.0, "tons_after": 0.0})
+                            segs.append({"t0": mid, "t1": x.end, "kind": "escala", "at": at, "text": "embarque de vacíos",
+                                         "tons": 0.0, "tons_after": 0.0})
+                            continue
+                        segs.append({"t0": x.start, "t1": x.end, "kind": "escala", "at": at, "text": "embarque de vacíos", "tons": 0.0, "tons_after": 0.0})
+                    elif stage.startswith("Escala "):
+                        tons_before = segs[-1]["tons"] if segs else 0.0
+                        t_here = float(x.t) if not pd.isna(x.t) else 0.0
+                        segs.append({"t0": x.start, "t1": x.end, "kind": "escala", "at": at,
+                                     "text": f"descarga en {NODE_SHORT.get(x.node, x.node)}", "tons": tons_before,
+                                     "tons_after": max(0.0, tons_before - t_here)})
+                        for i in str(x.islands or "").split(";"):
+                            if i in isl_deliv and not pd.isna(x.end_dis):
+                                isl_deliv[i].append([round(float(x.end_dis), 3), round(t_here, 1)])
+                        if tb.node(x.node)["kind"] == "fondeo" and not pd.isna(x.start_dis):
+                            transfers.append(("barge", x.node, float(x.start_dis), float(x.end_dis), t_here))
+                        else:
+                            transfers.append(("truck", x.node, float(x.start_dis), float(x.end_dis), t_here))
+                    else:
+                        tons = float(x.t) if stage == "Carga en Guayaquil" and not pd.isna(x.t) else 0.0
+                        segs.append({"t0": x.start, "t1": x.end, "kind": "origen", "at": at,
+                                     "text": "carga en Guayaquil" if stage == "Carga en Guayaquil" else "espera en Guayaquil",
+                                     "tons": tons, "tons_after": tons})
+            home = home or (segs[0].get("at") if segs and segs[0].get("at") else list(xy.get(plan.origin, (0, 0))))
+            vessels.append({"name": f"{LINE_NAME.get(line, line)} · buque {vessel + 1}", "short": f"{'R1-2' if line == 'principal' else 'R3'}·{vessel + 1}",
+                            "color": LINE_COLOR.get(line, NAVY), "home": home, "segs": segs})
+    # gabarras (fondeo → muelle) y camiones (muelle → patio) durante cada descarga
+    links = tb.links.to_dict("records")
+    fleet = plan.config.get("flota_transbordo", "")
+    tr_items = []
+    by_key = {}
+    for kind, node, t0, t1, tons in transfers:
+        by_key.setdefault((kind, node), []).append([round(t0, 4), round(t1, 4), round(tons, 1)])
+    trip_t = par.get(f"net.barge.{fleet}.capacity_containers", float("nan")) * par.get("net.unit.t_per_container", float("nan"))
+    for (kind, node), wins in by_key.items():
+        berth = node
+        if kind == "barge":
+            berth = next((l["to"] for l in links if l["from"] == node and l["mode"] == "gabarra"), None)
+            if berth in xy:
+                cyc_h = par.get(f"ops.barge.{node}.cycle_hours", float("nan"))
+                n = par.get(f"net.barge.{fleet}.{node}.count", float("nan"))
+                tr_items.append({"kind": "barge", "pts": _r(path_between(node, berth, xy)[0]), "windows": wins, "color": "#9CC3E6",
+                                 "cycle": None if math.isnan(cyc_h) else cyc_h / 24, "n": 1 if math.isnan(n) else int(n),
+                                 "trip_t": None if (math.isnan(trip_t) or math.isnan(n)) else trip_t})   # solo gabarras con datos
+        dest = next((l["to"] for l in links if l["from"] == berth and l["mode"] == "terrestre"), None)
+        if berth in xy and dest in xy:
+            isl = tb.node(berth)["island"]
+            cyc_m = par.get(f"ops.truck.{isl}.cycle_minutes", float("nan"))
+            n = par.get(f"ops.truck.{isl}.count", float("nan"))
+            lag = 0.0 if kind == "truck" else 0.02
+            tr_items.append({"kind": "truck", "pts": _r(path_between(berth, dest, xy)[0]), "color": "#E8ECF1",
+                             "windows": [[a + lag, b + lag, q] for a, b, q in wins],
+                             "cycle": None if math.isnan(cyc_m) else cyc_m / 1440, "n": 1 if math.isnan(n) else int(n)})
+    islands = [{"id": i, "label": ISLAND_LABEL[i], "color": ISLAND_COLOR[i], "deliv": sorted(isl_deliv[i])} for i in DESTINATION_ISLANDS]
+    return {"title": title, "subtitle": subtitle, "legs": legs, "nodes": nodes, "vessels": vessels, "transfers": tr_items, "islands": islands}
+
+
+def viewer_html(panels: list[dict], year: int, autonomy: float, t_per_container: float) -> str:
+    import json
+
+    views, _ = map_tables()
+    v = views.set_index("id")
+    label = {"ruta": "Ruta completa", "guayaquil": "Guayaquil", "archipielago": "Archipiélago", "san_cristobal": "San Cristóbal",
+             "santa_cruz": "Santa Cruz", "isabela": "Isabela", "floreana": "Floreana"}
+    vv = [{"id": k, "label": label[k], "lat": float(v.loc[k, "lat"]), "lon": float(v.loc[k, "lon"]),
+           "zoom": int(round(float(v.loc[k, "zoom"]) + (0.4 if k == "ruta" else 1)))} for k in VIEWER_VIEWS if k in v.index]
+    legend = [(LINE_COLOR["principal"], "Buque de las rutas 1-2", True), (LINE_COLOR["ruta3"], "Buque de la Ruta 3", True),
+              ("#9CC3E6", "Gabarra (fondeo → muelle)", True), ("#E8ECF1", "Camión (muelle → patio)", True),
+              (MODE_STYLE["maritimo_principal"][0], "Derrota rutas 1-2", False), (MODE_STYLE["maritimo_ruta3"][0], "Derrota Ruta 3", False),
+              (MODE_STYLE["terrestre"][0], "Carretera", False)]
+    data = {"panels": panels, "year": year, "autonomy": autonomy, "t_per_container": t_per_container, "views": vv, "legend": legend,
+            "map_h1": 560, "map_h2": 470,
+            "note": "Un año simulado (SimPy) con la demanda media del escenario. Gabarras y camiones se mueven a su ritmo real a "
+                    "velocidades bajas (1 a 6 horas por segundo); más rápido, el trayecto se ilumina mientras hay descarga. "
+                    "Ciclo del camión de San Cristóbal pendiente: solo se ilumina la carretera."}
+    assets = Path(__file__).resolve().parent / "assets"
+    html = (assets / "visor.html").read_text(encoding="utf-8")
+    html = html.replace("/*LEAFLET_CSS*/", (assets / "leaflet" / "leaflet.css").read_text(encoding="utf-8"))   # Leaflet 1.9.4 (BSD-2)
+    html = html.replace("/*LEAFLET_JS*/", (assets / "leaflet" / "leaflet.js").read_text(encoding="utf-8"))
+    return html.replace("/*DATA*/", json.dumps(data, ensure_ascii=False, allow_nan=False, default=float))
+
+
+def pending_label(pid: str, why: str) -> str:
+    """Texto legible de un dato pendiente del registro (para los formularios del dashboard)."""
+    p = pid.split(".")
+    tb = tables()
+    try:
+        if p[0] == "ops" and p[1] == "prod":
+            return f"{LINE_NAME.get(p[2], p[2])}: descarga en {node_name(p[3])} (t/día)"
+        if p[0] == "ops" and p[1] in ("load", "reception"):
+            what = "días de carga del buque" if p[1] == "load" else "ventana de recepción de carga (días)"
+            return f"{LINE_NAME.get(p[2], p[2])}: {what} en {node_name(p[3])}"
+        if p[0] == "net" and p[1] == "vessel":
+            vt = tb.vessel(p[2])["label"] if p[2] in set(tb.vessel_types["type"]) else p[2]
+            what = {"payload_t": "carga media por escala (t)", "capacity_t": "capacidad por escala (t)",
+                    "speed_kn": "velocidad (nudos)", "availability": "disponibilidad anual (0–1)"}.get(p[3], p[3])
+            return f"{vt}: {what}"
+    except (KeyError, IndexError):
+        pass
+    return why

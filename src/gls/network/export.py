@@ -78,7 +78,7 @@ def mermaid(tables: NetworkTables, ev=None, title: str = "") -> str:
     used = set()
     for lid in links:
         lk = tables.link(lid)
-        f, t = (origin if x == ORIGIN_TOKEN else x for x in (lk["from"], lk["to"]))
+        f, t = tables.ends(lid, origin, ev.origin_r3 if ev else None)[:2]
         used |= {f, t}
         lines.append(f"    {f} {style[lk['mode']]}|{lk['mode'].replace('maritimo_', '')}| {t}")
     for n in sorted(used):

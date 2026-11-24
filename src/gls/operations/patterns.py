@@ -17,7 +17,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
-from gls.config.network_tables import MODE_VESSEL_ROLE, ORIGIN_TOKEN, NetworkTables, split
+from gls.config.network_tables import MODE_VESSEL_ROLE, NetworkTables, split
 from gls.config.registry import Registry
 
 NAN = float("nan")
@@ -95,9 +95,8 @@ def governing(tables: NetworkTables, config: dict[str, str]) -> dict[str, str]:
     return out
 
 
-def _resolve(tables, lid, origin):
-    lk = tables.link(lid)
-    return tuple(origin if x == ORIGIN_TOKEN else x for x in (lk["from"], lk["to"]))
+def _resolve(tables, lid, origin, origin_r3=None):
+    return tables.ends(lid, origin, origin_r3)[:2]
 
 
 def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, float]) -> tuple[list[Line], list[str]]:
@@ -105,13 +104,14 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
     evaluado), solo para derivar el intervalo entre zarpes cuando el registro no lo fija."""
     notes = []
     gov = governing(tables, plan.config)
-    origin = plan.origin
-    gopt = gov.get(origin, "")
+    r3 = getattr(plan, "origin_r3", None)
     lines = []
     for role, mode in ROLE_MODE.items():
         entries = [v for v in plan.vessels if v["role"] == role]
         if not entries:
             continue
+        origin = r3 if (role == "ruta3" and r3) else plan.origin       # la Ruta 3 puede salir de otro muelle
+        gopt = tables.origin_option(plan.config, origin)
         look = _Look(reg)
         vt = entries[0]["type"]
         patterns = []
@@ -126,13 +126,13 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
                 cands = [f"{isl}|{itin}", isl] + [k for k in plan.routes if k.startswith(f"{isl}|")]
                 key = next((k for k in cands if k in plan.routes), None)
                 path = plan.routes.get(key, []) if key else []
-                arr = [(_resolve(tables, lid, origin)[1]) for lid in path if tables.link(lid)["mode"] == mode]
+                arr = [(_resolve(tables, lid, plan.origin, r3)[1]) for lid in path if tables.link(lid)["mode"] == mode]
                 if arr:
                     node_islands.setdefault(arr[-1], []).append(isl)
             # orden de escalas: recorrido de los tramos desde el origen
             nxt = {}
             for lid in legs:
-                a, b = _resolve(tables, lid, origin)
+                a, b = _resolve(tables, lid, plan.origin, r3)
                 nxt.setdefault(a, b)
             stops, cur, seen, prev = [], origin, set(), origin
             while cur in nxt and nxt[cur] != origin and nxt[cur] not in seen:

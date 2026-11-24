@@ -33,6 +33,7 @@ class Evaluation:
     investments: list[dict] = field(default_factory=list)    # opciones con inversión
     provided: set[str] = field(default_factory=set)          # capacidades disponibles (cap@nodo)
     origin: str | None = None
+    origin_r3: str | None = None                                  # origen propio de la Ruta 3 (si lo hay)
     routes: dict[str, list[str]] = field(default_factory=dict)   # isla o retorno → enlaces
     route_ids: dict[str, str] = field(default_factory=dict)
     active_nodes: list[str] = field(default_factory=list)
@@ -64,10 +65,8 @@ def _worse(a: str, b: str) -> str:
     return a if SEVERITY.index(a) >= SEVERITY.index(b) else b
 
 
-def _resolve(tables: NetworkTables, lid: str, origin: str) -> tuple[str, str, str]:
-    lk = tables.link(lid)
-    f, t = (origin if x == ORIGIN_TOKEN else x for x in (lk["from"], lk["to"]))
-    return f, t, lk["mode"]
+def _resolve(tables: NetworkTables, lid: str, ev: "Evaluation") -> tuple[str, str, str]:
+    return tables.ends(lid, ev.origin, ev.origin_r3)
 
 
 def complete(tables: NetworkTables, config: dict[str, str]) -> tuple[dict[str, str], list[str]]:
@@ -136,11 +135,21 @@ def _evaluate_pure(tables: NetworkTables, config: dict[str, str], check_routes: 
         links += split(r["activates_links"])
         for n in split(r["stop_node"]):
             ev.governing[n] = (d, r["option"])
-        if r["origin"]:
+        if r["origin"] and r["role"] == "ruta3_origin":
+            ev.origin_r3 = r["origin"]
+        elif r["origin"]:
             ev.origin = r["origin"]
         if r["investment"] == "1":
             ev.investments.append({"decision": d, "option": r["option"], "label": r["label"],
                                    "capabilities": split(r["provides"])})
+    # Parámetros de los puertos de origen: con la opción de Guayaquil o, para la Ruta 3 desde un muelle que
+    # esa opción ya no usa, con la operación actual de ese muelle (NetworkTables.origin_option).
+    for n in (ev.origin, ev.origin_r3):
+        if n and n not in ev.governing:
+            opt = tables.origin_option(config, n)
+            dec = next((d for d in tables.decisions_with_role("origin") if opt in tables.options(d)),
+                       next(iter(tables.decisions_with_role("ruta3_origin")), ""))
+            ev.governing[n] = (dec, opt)
     # Atraque en el origen: lo da la opción de Guayaquil.
     main_dec = tables.decisions_with_role("main_vessel")[0]  # una sola decisión de buque principal
     ev.vessel_types = {"principal": config[main_dec], "ruta3": "ruta3", "feeder": "feeder"}
@@ -174,7 +183,7 @@ def _evaluate_pure(tables: NetworkTables, config: dict[str, str], check_routes: 
         required += [(c, f"{d}={r['option']}") for c in split(r["requires"])]
     for path in ev.routes.values():
         for lid in path:
-            f, t, mode = _resolve(tables, lid, ev.origin)
+            f, t, mode = _resolve(tables, lid, ev)
             links.append(lid)
             nodes += [f, t]
             role = MODE_VESSEL_ROLE.get(mode)
@@ -182,10 +191,10 @@ def _evaluate_pure(tables: NetworkTables, config: dict[str, str], check_routes: 
                 continue
             vt = tables.vessel(ev.vessel_types[role])
             who = f"buque {role} ({ev.vessel_types[role]})"
-            if f == ev.origin:
+            if f in (ev.origin, ev.origin_r3):
                 required += [(f"{c}@{f}", who) for c in split(vt["needs_at_origin"])]
             kind = tables.node(t)["kind"]
-            if t == ev.origin:
+            if t in (ev.origin, ev.origin_r3):
                 continue
             if kind == "fondeo":
                 if vt["offshore_transfer_ok"] != "1":
@@ -203,7 +212,7 @@ def _evaluate_pure(tables: NetworkTables, config: dict[str, str], check_routes: 
         caps = inv["capabilities"]
         role = rows[inv["decision"]]["role"]
         used = any(c in ev.required for c in caps) if caps else (role != "transfer_fleet" or "gabarra" in modes)
-        if role == "origin":
+        if role in ("origin", "ruta3_origin"):
             used = True      # la terminal de origen siempre se usa
         if not used:
             ev.redundant.append(f"{inv['decision']}={inv['option']}")

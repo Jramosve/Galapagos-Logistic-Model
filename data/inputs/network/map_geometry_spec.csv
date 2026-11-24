@@ -1,26 +1,35 @@
-from_node,to_node,parts,notes
-puertogal,caraguay,Puertogal - Caraguay,Carretera de porteo
-caraguay,sc_fondeo,Caraguay - F1 (San Cristobal),Derrota por la ría y el golfo de Guayaquil
-caraguay,itabaca_fondeo,Caraguay - F2 (Santa Cruz),
-caraguay,floreana_fondeo,Caraguay - F3 (Floreana):rev,
-caraguay,isabela_fondeo,Caraguay - F4 (Isabella):rev,
-caraguay,baltra_hub,Caraguay - F2 (Santa Cruz);F2 - M5:rev,Por el canal de Itabaca hasta el muelle de Baltra (M5)
-sc_fondeo,itabaca_fondeo,F1 - F2,
-sc_fondeo,floreana_fondeo,F1 - F3,
-sc_fondeo,isabela_fondeo,F1 - F4:rev,
-itabaca_fondeo,isabela_fondeo,F2 - F4:rev,
-itabaca_fondeo,floreana_fondeo,F2 - F3:rev,
-isabela_fondeo,floreana_fondeo,F3 - F4:rev,
-baltra_hub,itabaca_fondeo,F2 - M5:rev,
-baltra_hub,sc_fondeo,F2 - M5:rev;F1 - F2:rev,Feeder Baltra–San Cristóbal por el canal de Itabaca
-baltra_hub,isabela_fondeo,F2 - M5:rev;F2 - F4:rev,
-baltra_hub,floreana_fondeo,F2 - M5:rev;F2 - F3:rev,
-baltra_canal,itabaca_muelle,M6 - M2,Cruce del canal de Itabaca (Baltra M6 – Santa Cruz M2)
-caraguay,sc_muelle,Caraguay - F1 (San Cristobal),Hasta el fondeo y de ahí al muelle (atraque directo)
-caraguay,itabaca_muelle,Caraguay - F2 (Santa Cruz),
-sc_fondeo,itabaca_muelle,F1 - F2,
-sc_muelle,itabaca_muelle,F1 - F2,
-sc_muelle,itabaca_fondeo,F1 - F2,
-baltra_hub,sc_muelle,F2 - M5:rev;F1 - F2:rev,
-sc_muelle,sc_desconsolidacion,M1 - D1,Carretera muelle de San Cristóbal – centro de desconsolidación (KML de ALG)
-itabaca_muelle,puerto_ayora,M2 - D2,Carretera Itabaca – Puerto Ayora (KML de ALG)
+from_node,to_node,parts,notes,join
+puertogal,caraguay,Puertogal - Caraguay,Carretera de porteo,
+caraguay,sc_fondeo,Caraguay - F1 (San Cristobal),Derrota por la ría y el golfo de Guayaquil,
+caraguay,itabaca_fondeo,Caraguay - F2 (Santa Cruz),,
+caraguay,floreana_fondeo,Caraguay - F3 (Floreana):rev,,
+caraguay,isabela_fondeo,Caraguay - F4 (Isabella):rev,,
+caraguay,baltra_hub,Caraguay - F2 (Santa Cruz);F2 - M5:rev,Por el canal de Itabaca hasta el muelle de Baltra (M5),
+sc_fondeo,itabaca_fondeo,F1 - F2,,
+sc_fondeo,floreana_fondeo,F1 - F3,,
+sc_fondeo,isabela_fondeo,F1 - F4:rev,,
+itabaca_fondeo,isabela_fondeo,F2 - F4:rev,,
+itabaca_fondeo,floreana_fondeo,F2 - F3:rev,,
+isabela_fondeo,floreana_fondeo,F3 - F4:rev,,
+baltra_hub,itabaca_fondeo,F2 - M5:rev,,
+baltra_hub,sc_fondeo,F2 - M5:rev;F1 - F2:rev,Feeder Baltra–San Cristóbal por el canal de Itabaca,
+baltra_hub,isabela_fondeo,F2 - M5:rev;F2 - F4:rev,,
+baltra_hub,floreana_fondeo,F2 - M5:rev;F2 - F3:rev,,
+baltra_canal,itabaca_muelle,M6 - M2,Cruce del canal de Itabaca (Baltra M6 – Santa Cruz M2),
+caraguay,sc_muelle,Caraguay - F1 (San Cristobal),Hasta el fondeo y de ahí al muelle (atraque directo),
+caraguay,itabaca_muelle,Caraguay - F2 (Santa Cruz),,
+sc_fondeo,itabaca_muelle,F1 - F2,,
+sc_muelle,itabaca_muelle,F1 - F2,,
+sc_muelle,itabaca_fondeo,F1 - F2,,
+baltra_hub,sc_muelle,F2 - M5:rev;F1 - F2:rev,,
+sc_muelle,sc_desconsolidacion,M1 - D1,Carretera muelle de San Cristóbal – centro de desconsolidación (KML de ALG),
+itabaca_muelle,puerto_ayora,M2 - D2,Carretera Itabaca – Puerto Ayora (KML de ALG),
+gye_terminal_nueva,sc_fondeo,Caraguay - F1 (San Cristobal),Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
+gye_terminal_nueva,itabaca_fondeo,Caraguay - F2 (Santa Cruz),Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
+gye_terminal_nueva,floreana_fondeo,Caraguay - F3 (Floreana):rev,Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
+gye_terminal_nueva,isabela_fondeo,Caraguay - F4 (Isabella):rev,Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
+gye_terminal_nueva,baltra_hub,Caraguay - F2 (Santa Cruz);F2 - M5:rev,Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
+gye_terminal_nueva,sc_muelle,Caraguay - F1 (San Cristobal),Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
+gye_terminal_nueva,itabaca_muelle,Caraguay - F2 (Santa Cruz),Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
+storeocean,floreana_fondeo,Caraguay - F3 (Floreana):rev,Derrota de Caraguay desde el punto más cercano a storeocean (proyección),proyeccion
+storeocean,isabela_fondeo,Caraguay - F4 (Isabella):rev,Derrota de Caraguay desde el punto más cercano a storeocean (proyección),proyeccion
