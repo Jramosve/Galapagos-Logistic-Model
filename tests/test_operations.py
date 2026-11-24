@@ -70,3 +70,52 @@ def test_more_frequency_less_e2e(setup):
     des = size_design(reg2, d, "A3", 90)
     ops10 = operations.run(reg2, plan, des, d)
     assert np.nanmean(ops10.fields["e2e_days"].values[:, :2]) < np.nanmean(ops13.fields["e2e_days"].values[:, :2])
+
+
+# ------------------------------------------------------------ flota y calendario
+from gls.config.network_tables import load_network_tables
+from gls.operations import fleet_opt as fo
+from gls.operations.patterns import build_lines
+
+
+@pytest.fixture(scope="module")
+def line_a3(setup):
+    reg, d, go = setup
+    isl = d.fields["t"].coords["island"]
+    base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    plan = network.run(reg, "A3", 0, base, base)
+    lines, _ = build_lines(reg, load_network_tables(), plan, base)
+    return reg, base, next(ln for ln in lines if ln.role == "principal")
+
+
+def test_vessel_fixed_gives_calls_and_fleet(line_a3):
+    reg, dem, line = line_a3
+    fus = fo.VesselSpec("f", "Fusión", "convencional", 4924.0, 9.12)
+    peak = 1 + reg.get("ops.design.peak_z") * reg.get("ops.sptmf.r12.payload_cv")
+    d = fo.solve_for_vessel(line, dem, fus, reg.get("ops.loadprod.principal.caraguay.G0.t_per_day"), 0.85, peak, 13.0)
+    assert d.calls_year == math.ceil(365 / 13)                  # hoy manda el intervalo, no la capacidad
+    assert d.binding.startswith("intervalo")
+    assert d.fleet == 2                                         # sin la espera en Guayaquil bastan 2 buques
+    assert d.rotation_days == pytest.approx(d.load_days + d.sea_days + d.stop_days)
+    small = fo.solve_for_vessel(line, dem, fo.VesselSpec("s", "1.000 t", "convencional", 1000.0, 9.12),
+                                545.0, 0.85, peak, 13.0)
+    assert small.binding.startswith("capacidad") and small.calls_year > d.calls_year
+
+
+def test_calls_fixed_gives_required_capacity(line_a3):
+    reg, dem, line = line_a3
+    need = fo.required_capacity(line, dem, 52.0, 0.85, 1.2)
+    D = sum(dem[i] for i in line.patterns[0].islands)
+    assert need == pytest.approx(D / 52 * 1.2 / 0.85)
+    cat = [fo.VesselSpec("a", "a", "c", need * 0.9, 9.0), fo.VesselSpec("b", "b", "c", need * 1.1, 9.0), fo.VesselSpec("c", "c", "c", need * 2, 9.0)]
+    _, d = fo.solve_for_calls(line, dem, 52.0, cat, 545.0, 0.85, 1.2, 13.0)
+    assert d.vessel == "b"
+
+
+def test_transshipment_profile_matches_b2(line_a3):
+    reg, dem, line = line_a3
+    tp = fo.transshipment_profile(line, dem, 28.0, 11.4, 2.0, {"sc_fondeo": 0.833, "itabaca_fondeo": 0.833},
+                                  {"sc_fondeo": 1, "itabaca_fondeo": 1}, {"sc_fondeo", "itabaca_fondeo"})
+    sc = next(r for r in tp if r["node"] == "sc_fondeo")
+    assert sc["barge_trips_per_call"] == pytest.approx(dem["san_cristobal"] / 28 / 11.4 / 2)
+    assert sum(r["vessel_days_year"] for r in tp) == pytest.approx(28 * sum(r["stay_days"] for r in tp))

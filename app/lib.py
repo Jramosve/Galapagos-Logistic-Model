@@ -505,3 +505,23 @@ def ops_run(scenario: str, alternative: str, year: int, n_sims: int, overrides: 
             "status": plan.status, "year": o.year, "n": n_sims,
             "contour": reg.get("ops.contour.e2e_max_days") if "ops.contour.e2e_max_days" in reg else float("nan"),
             "autonomy": reg.get("ops.res.autonomy.perishable") if "ops.res.autonomy.perishable" in reg else float("nan")}
+
+
+# ------------------------------------------------------- B3 · flota y calendario
+def catalog() -> pd.DataFrame:
+    return pd.read_csv(PROJECT_ROOT / "data" / "inputs" / "operations" / "buques_tipo.csv")
+
+
+def save_vessel(row: dict) -> None:
+    f = PROJECT_ROOT / "data" / "inputs" / "operations" / "buques_tipo.csv"
+    df = pd.concat([pd.read_csv(f), pd.DataFrame([row])], ignore_index=True)
+    df.to_csv(f, index=False)
+
+
+def plan_and_lines(reg, alternative: str, demand_base: dict, demand_design: dict):
+    from gls import network
+    from gls.operations.patterns import build_lines
+
+    plan = network.run(reg, alternative, 0, demand_base, demand_design, tables=tables())
+    lines, notes = build_lines(reg, tables(), plan, demand_design)
+    return plan, lines, notes

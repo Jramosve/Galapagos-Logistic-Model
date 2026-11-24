@@ -86,3 +86,36 @@ Si el registro no fija el intervalo, se deriva de la demanda (365 × carga por e
 - Sin clima, sin colas de la ABG y sin camiones ni gabarras explícitos: están dentro de la productividad calibrada.
 - Feeders del hub no simulados.
 - Las islas que hoy reciben carga de dos rutas (Isabela con Isla de la Plata) se asignan a una sola.
+
+## 8. Flota y calendario (`operations/fleet_opt.py`, página «B3 · Flota y calendario»)
+Para la solución logística elegida y la demanda de diseño (año y percentil), el usuario fija **una** de las dos variables:
+1. **Buque tipo** (capacidad C, velocidad): escalas N = max(⌈D·(1 + z·CV) / (C·u)⌉, ⌈365 / H_max⌉).
+2. **Escalas al año o intervalo:** capacidad necesaria C = D/N · (1 + z·CV) / u, y el menor buque del catálogo (`data/inputs/operations/buques_tipo.csv`) que la cubre.
+
+En los dos casos:
+- intervalo H = 365/N;
+- rotación R = carga en origen (t por escala / ritmo de carga) + navegación (derrotas del KML) + Σ escalas (descarga por productividad + vacíos + escala de retorno);
+- buques n = ⌈R/H⌉.
+
+Parámetros:
+- D: demanda de la línea en el año y percentil de diseño;
+- u: ocupación máxima (`ops.design.max_load_factor`, 0,85, supuesto);
+- z: `ops.design.peak_z` (1,28, P90);
+- CV: serie SPTMF por ruta;
+- H_max: `ops.contour.max_headway_days` (13 d, supuesto editable por el cliente);
+- t/TEU: `net.unit.t_per_teu` (11,4, supuesto).
+
+Los datos que faltan para una alternativa (productividad de descarga, ritmo de carga en la terminal nueva, distancias) los pide la página y no se rellenan solos.
+
+**Exploración.** Recorre capacidades (500–7.000 t) × escalas (12–121 al año) y marca las combinaciones factibles. Sin costes, el óptimo es el mínimo de buques y, a igualdad, la menor capacidad total. La selección se valida con SimPy pasando intervalo, flota, días de carga y buque como overrides del registro.
+
+**Transbordo en gabarra.** Por escala en fondeo calcula t, contenedores, viajes y horas de gabarra, horas/día necesarias con la flota de gabarras, días de buque fondeado al año y manipulación extra. Incluye un caso de prueba de descarga directa (× ritmo actual) que da el cambio de rotación, flota y días de buque.
+
+Resultados del comparador (ruta 1-2):
+
+| Caso | Buque | Escalas/año | Rotación | Buques |
+|---|---|---|---|---|
+| 2025, media, H_max = 13 d | Fusión | 29 (limita el servicio) | 23,8 d sin esperas | 2 |
+| 2045 P90, H_max = 13 d | Fusión | 34 (limita la capacidad) | 25,9 d | 3 |
+
+En 2045 P90, el transbordo supone unos 459 días de buque fondeado al año (52 % del tiempo de la flota), 4.900 viajes de gabarra y unos 9.800 contenedores manipulados dos veces.
