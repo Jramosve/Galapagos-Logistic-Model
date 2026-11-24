@@ -19,7 +19,7 @@ st.subheader("Estado de los bloques")
 lib.grid(pd.DataFrame([
     ("B1", "Demanda", "Operativo", "Población estática × consumo por habitante; Monte Carlo de 1.000 simulaciones"),
     ("B2", "Alternativas y red", "Operativo", "Motor de configuración, compatibilidad, rutas, escalas, flota y transbordo"),
-    ("B3", "Operación", "Pendiente", "Simulación de eventos (SimPy): colas, esperas, tiempos extremo a extremo"),
+    ("B3", "Operación", "Operativo", "Simulación de eventos (SimPy): calendario, colas, esperas, extremo a extremo; comparador calibrado"),
     ("B4", "CapEx y OpEx", "Pendiente", "Costes paramétricos y fijos por alternativa"),
     ("B5", "Finanzas", "Pendiente", "Tarifa de equilibrio, DSCR, lente sistema y lente APP"),
     ("B6", "Ambiental", "Pendiente", "Emisiones, huella, bioseguridad"),
@@ -32,6 +32,8 @@ st.markdown("""
   población estática, consumo por habitante, reparto por isla y por categoría; calibración con 2025 (87.563 t).
 - **B2 · Red logística.** Alternativa predefinida o combinación propia de decisiones. Viabilidad, mapa satelital
   con las derrotas, detalle de cada isla (fondeadero, muelle, patios), escalas, rotación, flota y gabarras.
+- **B3 · Operación.** Simulación de un año por cada simulación de demanda: flota en el tiempo, plazos de extremo a
+  extremo por isla, intervalos frente a la autonomía y calibración del comparador con los itinerarios SPTMF.
 - **Validación.** Checks automáticos del modelo, conciliación con el Excel de demanda del equipo y datos pendientes.
 """)
 st.markdown('<div class="gls-note">Lo que no se conoce se muestra como «—» (NaN), nunca como cero. Cada cifra tiene fuente y estado '

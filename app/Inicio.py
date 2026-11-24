@@ -14,6 +14,7 @@ nav = st.navigation([
     st.Page(str(HERE / "vistas" / "resumen.py"), title="Resumen", default=True),
     st.Page(str(HERE / "vistas" / "demanda.py"), title="B1 · Demanda"),
     st.Page(str(HERE / "vistas" / "red.py"), title="B2 · Red logística"),
+    st.Page(str(HERE / "vistas" / "operacion.py"), title="B3 · Operación"),
     st.Page(str(HERE / "vistas" / "validacion.py"), title="Validación"),
 ])
 nav.run()

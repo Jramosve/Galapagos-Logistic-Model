@@ -209,6 +209,14 @@ class OpsResults(CubeBundle):
         "p_gap_gt_autonomy": (("sim",), "fraction"),
     }
     alternative: str = ""
+    year: int | None = None                                  # año de demanda simulado
+    notes: list[str] = field(default_factory=list)
+    pending: dict[str, str] = field(default_factory=dict)   # id → para qué se necesita
+    lines: list[dict] = field(default_factory=list)         # líneas simuladas (rol, intervalo, flota, patrones)
+    calibration: list[dict] = field(default_factory=list)   # por simulación y línea: zarpes, rotación, esperas…
+    trace: list[dict] = field(default_factory=list)         # etapas de la simulación 0 (diagrama de Gantt)
+    extras: dict = field(default_factory=dict)              # salidas fuera del contrato ([sim, isla])
+    n_simulated: int = 0
 
 
 # --------------------------------------------------------------------------- B4

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from gls.config.scenario import Scenario
 
-from . import chain_checks, demand_checks, model_checks, network_checks, registry_checks, scenario_checks
+from . import chain_checks, demand_checks, model_checks, network_checks, operations_checks, registry_checks, scenario_checks
 from .base import CheckResult, Status
 
 
@@ -26,7 +26,7 @@ def run_all(sc: Scenario, execute_chain: bool = True) -> list[CheckResult]:
     from gls.orchestrator import run as orchestrate
 
     rr = orchestrate(sc)
-    return results + chain_checks.run(rr) + network_checks.run(resolved, tables, rr) + model_checks.run(resolved, rr)
+    return results + chain_checks.run(rr) + network_checks.run(resolved, tables, rr) + operations_checks.run(resolved, rr) + model_checks.run(resolved, rr)
 
 
 def has_failures(results: list[CheckResult]) -> bool:

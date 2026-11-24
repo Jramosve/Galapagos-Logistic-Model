@@ -475,3 +475,33 @@ def sptmf_calls():
         return None, None, None
     c = sc.calls_table()
     return c, sc.stats(c, 2024, 2025), sc.stats(c, 2023, 2025)
+
+
+# ---------------------------------------------------------------------- B3
+@st.cache_data(show_spinner="Simulando la operación (SimPy)…", max_entries=8)
+def ops_run(scenario: str, alternative: str, year: int, n_sims: int, overrides: tuple = ()) -> dict:
+    """B1 + B2 + B3 para una alternativa predefinida; devuelve resúmenes serializables."""
+    from gls import network, operations
+    from gls.checks.operations_checks import calibration_table
+    from gls.orchestrator import annual_inbound_by_island, size_design
+
+    sc = load_scenario(scenario)
+    sc.simulation.n_sims = n_sims
+    sc.overrides = {**sc.overrides, **dict(overrides)}
+    reg = sc.resolved_registry()
+    d = run_demand(sc, reg)
+    base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    des = size_design(reg, d, alternative, sc.percentiles.capacity)
+    plan = network.run(reg, alternative, 0, base, des.design_demand_t_year, config=sc.network_config(alternative, tables()), tables=tables())
+    o = operations.run(reg, plan, des, d, year=year)
+    F = o.fields
+    return {"islands": F["e2e_days"].coords["island"], "e2e": F["e2e_days"].values.copy(),
+            "e2e_max": o.extras.get("e2e_max_days"), "freq": F["frequency_per_month"].values.copy(),
+            "occ": F["berth_occupancy"].values.copy(), "pgap": F["p_gap_gt_autonomy"].values.copy(),
+            "comp": F["contour_compliance"].values.copy(), "vocc": F["vessel_occupancy"].values.copy(),
+            "sail": F["sailing_hours"].values.copy(), "trans": F["transshipments"].values.copy(),
+            "calibration": pd.DataFrame(o.calibration), "cal_targets": pd.DataFrame(calibration_table(reg, o)),
+            "trace": pd.DataFrame(o.trace), "lines": o.lines, "notes": o.notes, "pending": o.pending,
+            "status": plan.status, "year": o.year, "n": n_sims,
+            "contour": reg.get("ops.contour.e2e_max_days") if "ops.contour.e2e_max_days" in reg else float("nan"),
+            "autonomy": reg.get("ops.res.autonomy.perishable") if "ops.res.autonomy.perishable" in reg else float("nan")}

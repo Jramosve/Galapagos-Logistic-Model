@@ -37,7 +37,8 @@ def test_demand_reproduces_base_and_horizon(rr):
 def test_unknowns_are_nan_not_zero(rr):
     t = rr.demand.fields["t"]
     assert np.isnan(t.sel(direction="out")).all()
-    assert np.isnan(rr.ops["A"].fields["e2e_days"].values).all()
+    assert np.isnan(rr.ops["A"].fields["fuel_t"].values).all()            # B3 sin consumos: NaN, nunca cero
+    assert np.isfinite(rr.ops["A"].fields["e2e_days"].values[:, :2]).all()  # B3 simula el comparador
 
 
 def test_design_uses_capacity_percentile(rr):

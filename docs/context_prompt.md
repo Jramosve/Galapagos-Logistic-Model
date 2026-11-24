@@ -86,4 +86,5 @@ Amplitud P10–P90: ±1,5 % en 2030, ±6,5 % en 2045 y ±11 % en 2061.
    - precios sombra ambientales (MEF/CAF).
 4. **Para cerrar B1:** notebook de validación, página del dashboard, separar la construcción cuando haya datos por categoría y asignar la carga de cruceros a su puerto de aprovisionamiento.
 5. **B2 v0.1 (23/11/2026):** 9 decisiones, 34 opciones, 974 configuraciones compatibles y no dominadas. Calibración: el buque principal cuadra (−3 %), pero la Ruta 3 no (+72 %), porque el reparto por isla es provisional. Flota, rotación y gabarras quedan en NaN hasta tener los datos de `data/inputs/network/data_requests.csv` (Javi). `python -m gls.network`.
-6. **Siguiente bloque:** B3 (SimPy), con los tiempos por escala.
+6. **B3 v0.1 (24/11/2026):** SimPy calibrado con los itinerarios SPTMF (rotación 38,4 frente a 39 d; 28 zarpes; CV de la carga por escala 0,19). El 98 % de los intervalos entre entregas supera los 10 d de autonomía de perecederos. Alternativas APP pendientes de productividades y datos de buques nuevos.
+7. **Siguiente bloque:** B4 (CapEx y OpEx).

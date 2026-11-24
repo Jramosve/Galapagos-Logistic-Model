@@ -43,7 +43,7 @@ Perímetro: abierto; hipótesis de partida, sistema completo. Pendiente con el M
   - Salidas (vacíos, residuos, reciclables, chatarra) derivadas de las entradas mediante coeficientes, no por igualdad. Obras de la propia APP aparte de la tendencia. Ayuda humanitaria de la Armada fuera del tráfico tarifado.
 - **Percentiles** (`gov.pct.*`): P50 para el caso base, el comparador público-privado y el Valor por Dinero; P10–P25 para financiadores; P75–P90 para capacidad, por fases con disparadores. Upside mediante banda de ingresos con reparto de excedentes.
 - **Red (B2 v0.1, 23/11/2026):** motor de configuración por decisiones independientes (`data/inputs/network/`, `gls.network`); A–D son combinaciones con nombre en `alternatives.csv` (A, A1, B1, B, C, D) y el escenario admite configuraciones propias (`network_configs`). Lo desconocido da NaN y va a `data_requests.csv`. Antes: A situación actual mejorada (comparador), B multi-escala directa, C hub-and-spoke, D mixta; cruzadas con unidad de carga (Lo-Lo, Ro-Ro/chasis, paletizada), buque, número de buques y frecuencia. El orquestador itera flota y frecuencia (B2 ↔ B3) hasta cumplir el contorno al menor coste del sistema.
-- **Operación:** tiempo de extremo a extremo como distribución por etapas (SimPy). Calados como supuesto hasta la batimetría del Bloque 2.
+- **Operación (B3 v0.1, 24/11/2026):** SimPy, un año por simulación de demanda; calendario (intervalo y flota) del itinerario SPTMF en el comparador; productividades de descarga calibradas; la espera de ~13 d en Guayaquil es una ineficiencia actual (Javi). Tiempo de extremo a extremo por isla (SimPy). Calados como supuesto hasta la batimetría del Bloque 2.
 - **CapEx** (`capex_method`): paramétrico (coste unitario ALG × cantidad del modelo: patio, muelle, equipos, inspección, flota) más fijo por alternativa (abrigo, dragado inicial, accesos, rampa Ro-Ro, que es cero en Lo-Lo), sin solapamiento. Override opcional con estimación de ingeniería y check de contraste.
   - Patio = (t/día × días de permanencia × factor punta) / (densidad × utilización máxima) × relación bruto/neto. La permanencia sale de B3.
   - Muelle = eslora × **1,25** (no 0,8). Atraques según la ocupación simulada.
@@ -73,3 +73,4 @@ Repositorio privado. No subir datos brutos del cliente ni documentos de la CAF o
 - `docs/demand_model.md`: método de B1, cómo rellenar el libro de demanda y los históricos.
 - `docs/context_prompt.md`: prompt de contexto para otra IA o sesión (actualizar al cerrar hitos).
 - `docs/b2_model_spec.md`: especificación de B2 (motor de configuración de red); `docs/b2_network.md`: mapas Mermaid generados.
+- `docs/b3_model_spec.md`: especificación de B3 (SimPy, calendario, calibración con los itinerarios SPTMF).
