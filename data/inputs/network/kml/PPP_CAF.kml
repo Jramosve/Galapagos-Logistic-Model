@@ -3,7 +3,7 @@
 <Document id="1xnq6i03miRgjh7A7Q1Yvv0uyHPLIjfN2">
 	<ex:extension>base64;Co4BCoEBCn8KAggBEnkKdwokCiAKAwjQDxoHCNLtZRD_ASEAAAAAAADwPykAAAAAAAAAABgAEg8KCAitgO8HEP8BEKAfGAAaGgoHCP___wcQQBIICK2A7wcQ_wEYoB8gACgAIgkIARIFCP___wcqFwgBEggI____BxD_ARkAAAAAAADwPyAAEgQIARAAGgIIAA</ex:extension>
 	<name>PPP CAF</name>
-	<gx:CascadingStyle kml:id="__managed_style_0FB04E0A7F433EC57CA4_highlight">
+	<gx:CascadingStyle kml:id="__managed_style_0463C76A8843436C66E8_highlight">
 		<ex:extension>base64;EgIYAQ</ex:extension>
 		<Style>
 			<IconStyle>
@@ -26,7 +26,7 @@
 			</BalloonStyle>
 		</Style>
 	</gx:CascadingStyle>
-	<gx:CascadingStyle kml:id="__managed_style_0FB04E0A7F433EC57CA4_normal">
+	<gx:CascadingStyle kml:id="__managed_style_0463C76A8843436C66E8_normal">
 		<ex:extension>base64;EgIYAQ</ex:extension>
 		<Style>
 			<IconStyle>
@@ -48,7 +48,17 @@
 			</BalloonStyle>
 		</Style>
 	</gx:CascadingStyle>
-	<gx:CascadingStyle kml:id="__managed_style_0FA6F71143433EAB908C_highlight">
+	<StyleMap id="__managed_style_0463C76A8843436C66E8">
+		<Pair>
+			<key>normal</key>
+			<styleUrl>#__managed_style_0463C76A8843436C66E8_normal</styleUrl>
+		</Pair>
+		<Pair>
+			<key>highlight</key>
+			<styleUrl>#__managed_style_0463C76A8843436C66E8_highlight</styleUrl>
+		</Pair>
+	</StyleMap>
+	<gx:CascadingStyle kml:id="__managed_style_00F7E2939A43436C66E4_highlight">
 		<ex:extension>base64;EgIYAQ</ex:extension>
 		<Style>
 			<IconStyle>
@@ -71,7 +81,7 @@
 			</BalloonStyle>
 		</Style>
 	</gx:CascadingStyle>
-	<gx:CascadingStyle kml:id="__managed_style_0FA6F71143433EAB908C_normal">
+	<gx:CascadingStyle kml:id="__managed_style_00F7E2939A43436C66E4_normal">
 		<ex:extension>base64;EgIYAQ</ex:extension>
 		<Style>
 			<IconStyle>
@@ -93,17 +103,17 @@
 			</BalloonStyle>
 		</Style>
 	</gx:CascadingStyle>
-	<StyleMap id="__managed_style_0FB04E0A7F433EC57CA4">
+	<StyleMap id="__managed_style_00F7E2939A43436C66E4">
 		<Pair>
 			<key>normal</key>
-			<styleUrl>#__managed_style_0FB04E0A7F433EC57CA4_normal</styleUrl>
+			<styleUrl>#__managed_style_00F7E2939A43436C66E4_normal</styleUrl>
 		</Pair>
 		<Pair>
 			<key>highlight</key>
-			<styleUrl>#__managed_style_0FB04E0A7F433EC57CA4_highlight</styleUrl>
+			<styleUrl>#__managed_style_00F7E2939A43436C66E4_highlight</styleUrl>
 		</Pair>
 	</StyleMap>
-	<gx:CascadingStyle kml:id="__managed_style_041EC21D01433EAA32CE_highlight">
+	<gx:CascadingStyle kml:id="__managed_style_025B88B62343436C66E7_highlight">
 		<ex:extension>base64;EgIYAQ</ex:extension>
 		<Style>
 			<IconStyle>
@@ -126,17 +136,7 @@
 			</BalloonStyle>
 		</Style>
 	</gx:CascadingStyle>
-	<StyleMap id="__managed_style_0FA6F71143433EAB908C">
-		<Pair>
-			<key>normal</key>
-			<styleUrl>#__managed_style_0FA6F71143433EAB908C_normal</styleUrl>
-		</Pair>
-		<Pair>
-			<key>highlight</key>
-			<styleUrl>#__managed_style_0FA6F71143433EAB908C_highlight</styleUrl>
-		</Pair>
-	</StyleMap>
-	<gx:CascadingStyle kml:id="__managed_style_041EC21D01433EAA32CE_normal">
+	<gx:CascadingStyle kml:id="__managed_style_025B88B62343436C66E7_normal">
 		<ex:extension>base64;EgIYAQ</ex:extension>
 		<Style>
 			<IconStyle>
@@ -158,14 +158,14 @@
 			</BalloonStyle>
 		</Style>
 	</gx:CascadingStyle>
-	<StyleMap id="__managed_style_041EC21D01433EAA32CE">
+	<StyleMap id="__managed_style_025B88B62343436C66E7">
 		<Pair>
 			<key>normal</key>
-			<styleUrl>#__managed_style_041EC21D01433EAA32CE_normal</styleUrl>
+			<styleUrl>#__managed_style_025B88B62343436C66E7_normal</styleUrl>
 		</Pair>
 		<Pair>
 			<key>highlight</key>
-			<styleUrl>#__managed_style_041EC21D01433EAA32CE_highlight</styleUrl>
+			<styleUrl>#__managed_style_025B88B62343436C66E7_highlight</styleUrl>
 		</Pair>
 	</StyleMap>
 	<Placemark id="0AE1A5DC65433EAA326E">
@@ -180,7 +180,7 @@
 			<range>1467.233173794084</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Polygon>
 			<outerBoundaryIs>
 				<LinearRing>
@@ -203,7 +203,7 @@
 			<range>889.9564942136933</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Polygon>
 			<outerBoundaryIs>
 				<LinearRing>
@@ -226,7 +226,7 @@
 			<range>1241.475846487738</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Polygon>
 			<outerBoundaryIs>
 				<LinearRing>
@@ -249,7 +249,7 @@
 			<range>3779.266295810812</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-79.88524230374777,-2.228061923025515,0 -79.8440743586702,-2.271538231287006,0 -79.8368728170373,-2.350414470571145,0 -79.86307728656716,-2.485779736765636,0 -79.8997911094617,-2.655297641122265,0 -79.87008630110972,-2.73752010433228,0 -79.99362408445644,-3.045264067906109,0 -80.44466553620221,-3.289072601075791,0 -89.63546720791892,-0.9443690198619467,0 -89.63671270853526,-0.8956803176545254,0 -89.61420551140939,-0.8941860775811472,0 
@@ -268,7 +268,7 @@
 			<range>4668.221795863356</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-79.88516897776627,-2.228161216112371,0 -79.84368746014867,-2.271548157791088,0 -79.83662935910192,-2.350512428992076,0 -79.89703248228344,-2.659460246093902,0 -79.86820925410504,-2.744330890033222,0 -79.9945034214248,-3.048753191257957,0 -80.44689735264554,-3.282711774416833,0 -89.8955554888494,-0.4399732055280938,0 -90.28116292068155,-0.4867804588671064,0 -90.28163631402309,-0.4879651077037429,0 
@@ -287,7 +287,7 @@
 			<range>2713797.915506065</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.4897394314218,-1.273691781912084,0 -90.49537388158411,-1.224757714173846,0 -87.65624420822883,-1.460266894029671,0 -80.43912442880031,-3.289548101327994,0 -79.99667190410399,-3.051782078929017,0 -79.86338494499026,-2.739327869985306,0 -79.8988495248946,-2.65803196248003,0 -79.83782109199998,-2.35365108496348,0 -79.84155349480611,-2.276076388457346,0 -79.88521200548841,-2.228041590511185,0 
@@ -306,7 +306,7 @@
 			<range>8807.979492660379</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.96741295915393,-0.9663563227393688,0 -90.96806585470412,-0.9861591061497207,0 -89.81681739359315,-0.9131299402652115,0 -80.4365950887712,-3.284919303365478,0 -79.99402816531899,-3.048353050318972,0 -79.86647508106068,-2.73720310681674,0 -79.89783355098322,-2.657924610731174,0 -79.8374801711885,-2.352633337270066,0 -79.84278602782418,-2.27710622902692,0 -79.88511937896909,-2.228156530484205,0 
@@ -325,12 +325,35 @@
 			<range>966.7232991843775</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-79.88584822381758,-2.23884192116769,0 -79.88611754684378,-2.238707491642416,0 -79.88673561473195,-2.238962807802591,0 -79.88743702772901,-2.238967062278399,0 -79.8873723249382,-2.236752449813522,0 -79.89086003310452,-2.236357419280269,0 -79.8902941279143,-2.232002653842542,0 -79.89008961241002,-2.231283083096638,0 -79.89018251794545,-2.230637877548985,0 -79.8901125606065,-2.229584807155109,0 -79.88998910520299,-2.228414143712514,0 -79.88826740141459,-2.228325811045078,0 -79.8881872238,-2.22823304446573,0 -79.88813949683944,-2.228036961685815,0 -79.88657698643961,-2.227940598599788,0 
 			</coordinates>
 		</LineString>
+	</Placemark>
+	<Placemark id="0923B1C2D843436CD880">
+		<name>Desconsolidado 1</name>
+		<LookAt>
+			<longitude>-89.60704511282542</longitude>
+			<latitude>-0.8956980391931769</latitude>
+			<altitude>23.28191267225005</altitude>
+			<heading>359.9720539599403</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>409.7872808021203</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						-89.60730888442912,-0.8963382140292692,0 -89.6065239838955,-0.8962177309282315,0 -89.60615819908404,-0.8958111253074574,0 -89.60690865664905,-0.8951737278861629,0 -89.60744227274289,-0.8958866880988374,0 -89.60756196143583,-0.8961201911874815,0 -89.60730888442912,-0.8963382140292692,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
 	</Placemark>
 	<Placemark id="05E15E01AA433EB172F4">
 		<name>F1 - F2</name>
@@ -344,7 +367,7 @@
 			<range>4047.718151793815</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-89.61424626513465,-0.8942159042145157,0 -90.23403836660721,-0.4824498704087137,0 -90.28118641710698,-0.4867953658624368,0 -90.28159647417519,-0.4878828537707344,0 
@@ -363,7 +386,7 @@
 			<range>19873.73010237236</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-89.61431924440086,-0.8943389192572216,0 -90.49554667979071,-1.224407408229629,0 -90.48994719086092,-1.273823455154509,0 
@@ -382,7 +405,7 @@
 			<range>6197.922957320699</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.48983207905354,-1.273699888090669,0 -90.96818257045592,-0.9823613260951958,0 -90.96732254442905,-0.9660152054854685,0 
@@ -401,7 +424,7 @@
 			<range>4003.102200130234</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.96761973337414,-0.9665756644131348,0 -90.96796618124903,-0.9826211659800749,0 -90.95233873658633,-0.9923068684217872,0 -90.76556454857456,-0.9802481589215366,0 -90.54176288695639,-0.481767656718484,0 -90.28287704724414,-0.4869193838314471,0 -90.28165464824811,-0.487945719229207,0 
@@ -420,7 +443,7 @@
 			<range>2381.905147440266</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.49007622251217,-1.273545207759804,0 -90.5828756051482,-0.5664986014738748,0 -90.54073428850629,-0.4805402552424677,0 -90.28286524844428,-0.4869245351030894,0 -90.28163654584176,-0.4879512843082112,0 
@@ -439,7 +462,7 @@
 			<range>6066.207441471052</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FA6F71143433EAB908C</styleUrl>
+		<styleUrl>#__managed_style_00F7E2939A43436C66E4</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.96745516755776,-0.9667953080437148,0 -90.96811005764684,-0.9827622941380653,0 -90.95054721587962,-0.9928734776216067,0 -89.614245024458,-0.8942293675962988,0 
@@ -458,7 +481,7 @@
 			<range>14525.87842105189</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FB04E0A7F433EC57CA4</styleUrl>
+		<styleUrl>#__managed_style_0463C76A8843436C66E8</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.28586844907007,-0.4375021577374183,0 -90.29996786866651,-0.458496213079179,0 -90.30170228309586,-0.4831490672427596,0 -90.28279366073409,-0.4868737976381489,0 -90.28158787286785,-0.4882070046109828,0 
@@ -477,10 +500,48 @@
 			<range>3696.569733819924</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_0FB04E0A7F433EC57CA4</styleUrl>
+		<styleUrl>#__managed_style_0463C76A8843436C66E8</styleUrl>
 		<LineString>
 			<coordinates>
 				-90.27741817753683,-0.4834152652606872,0 -90.28051694686287,-0.4875619678188406,0 
+			</coordinates>
+		</LineString>
+	</Placemark>
+	<Placemark id="08378B00FF43436DC1B4">
+		<name>M1 - D1</name>
+		<LookAt>
+			<longitude>-89.6111956943773</longitude>
+			<latitude>-0.8932666783611779</latitude>
+			<altitude>9.940503241198485</altitude>
+			<heading>359.9720496475674</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>346.5861624935133</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0463C76A8843436C66E8</styleUrl>
+		<LineString>
+			<coordinates>
+				-89.60739187228833,-0.8963217089161197,0 -89.60793745161246,-0.8964888548143146,0 -89.60865136103511,-0.8966066895746067,0 -89.60942076543699,-0.8946102585424239,0 -89.60961263448252,-0.894285203829271,0 -89.6098031988565,-0.8938524384094115,0 -89.61003762961126,-0.8935606981993258,0 -89.61034528706534,-0.8932966908707638,0 -89.61077195176136,-0.8930626744513294,0 -89.61096478241762,-0.8930369163685862,0 -89.61112182186081,-0.8931628502074724,0 -89.61138921027141,-0.8932649947641983,0 -89.61162605111159,-0.8932567328178914,0 -89.61182972004822,-0.8933913712107494,0 
+			</coordinates>
+		</LineString>
+	</Placemark>
+	<Placemark id="0D8926B9184343703C6F">
+		<name>M2 - D2</name>
+		<LookAt>
+			<longitude>-90.447464838624</longitude>
+			<latitude>-0.6265900969057796</latitude>
+			<altitude>352.6172974378438</altitude>
+			<heading>359.972026799897</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>120677.7749052085</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_0463C76A8843436C66E8</styleUrl>
+		<LineString>
+			<coordinates>
+				-90.28077026703471,-0.4894349947018589,0 -90.29222504266994,-0.5053451097897146,0 -90.29496184706493,-0.5098839252987348,0 -90.3008768277214,-0.5171502015404055,0 -90.31509063961174,-0.5362120465578383,0 -90.34034997627644,-0.5713701283073501,0 -90.35776962406337,-0.5940542382394161,0 -90.37278781739084,-0.6140911044192505,0 -90.3767504162783,-0.6195031069959384,0 -90.38492828460772,-0.6247569763693248,0 -90.38511705189468,-0.6262901576100408,0 -90.39736000418011,-0.6366455647342133,0 -90.40662060219951,-0.6522042297930633,0 -90.40025202246099,-0.6582717381049089,0 -90.39436330967064,-0.6667350807220263,0 -90.37580555147341,-0.6788087473659368,0 -90.37291847758793,-0.6815710892027436,0 -90.3704141427545,-0.6835991067648224,0 -90.36625336438163,-0.6845276880391827,0 -90.36276616125292,-0.6879148413748793,0 -90.34521887674062,-0.687784689417569,0 -90.34121606765646,-0.691662422575329,0 -90.33658356122177,-0.6926438056938747,0 -90.33167730561136,-0.6945779208878221,0 -90.32425365980373,-0.6946490655748184,0 -90.32704456160663,-0.7012936617053452,0 -90.32673568127478,-0.7024254051447087,0 -90.32541082079004,-0.7053648546665605,0 -90.32658501538232,-0.7197932682673522,0 -90.32606299597521,-0.7230951978679067,0 -90.3273082005316,-0.7253250921808942,0 -90.32837042183975,-0.7319927302312892,0 -90.32720921279653,-0.7356775496181972,0 -90.32186606106092,-0.7409047088929345,0 -90.32206628336107,-0.7416027324835862,0 -90.32228108537304,-0.742553488593421,0 
 			</coordinates>
 		</LineString>
 	</Placemark>
@@ -496,7 +557,7 @@
 			<range>414.7783450482531</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Point>
 			<coordinates>-89.61182851354226,-0.8933980344715994,7.53650631621928</coordinates>
 		</Point>
@@ -513,7 +574,7 @@
 			<range>1081.315482758218</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Point>
 			<coordinates>-90.28042011243222,-0.4876228783860915,2.563115513018275</coordinates>
 		</Point>
@@ -530,7 +591,7 @@
 			<range>784.5456994294364</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Point>
 			<coordinates>-90.48929177607698,-1.273891790494365,3.213991813439823</coordinates>
 		</Point>
@@ -547,7 +608,7 @@
 			<range>467.5221245449211</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Point>
 			<coordinates>-90.9590639491517,-0.9630784213700874,2.065129760134397</coordinates>
 		</Point>
@@ -564,7 +625,7 @@
 			<range>798.6126480328676</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Point>
 			<coordinates>-90.28542384746056,-0.4364411944087329,5.585091344550401</coordinates>
 		</Point>
@@ -581,10 +642,33 @@
 			<range>505.7256225040328</range>
 			<altitudeMode>absolute</altitudeMode>
 		</LookAt>
-		<styleUrl>#__managed_style_041EC21D01433EAA32CE</styleUrl>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
 		<Point>
 			<coordinates>-90.27741861558198,-0.4833850996610004,5.308554328001243</coordinates>
 		</Point>
+	</Placemark>
+	<Placemark id="0333D5EBF54343711CF4">
+		<name>Desconsolidación 2</name>
+		<LookAt>
+			<longitude>-90.32244346182792</longitude>
+			<latitude>-0.7429803019989115</latitude>
+			<altitude>23.89049445569126</altitude>
+			<heading>359.9720255859467</heading>
+			<tilt>0</tilt>
+			<gx:fovy>35</gx:fovy>
+			<range>713.7967263565224</range>
+			<altitudeMode>absolute</altitudeMode>
+		</LookAt>
+		<styleUrl>#__managed_style_025B88B62343436C66E7</styleUrl>
+		<Polygon>
+			<outerBoundaryIs>
+				<LinearRing>
+					<coordinates>
+						-90.32266739045089,-0.7439640941790707,0 -90.32241081295706,-0.7441232628220422,0 -90.32232081970102,-0.7439495770776591,0 -90.32152576194103,-0.7443934749890497,0 -90.32150762984398,-0.7443089827528595,0 -90.32136952877384,-0.7443224440747903,0 -90.32102678086699,-0.7435234940109419,0 -90.3215540532487,-0.7434110818339346,0 -90.3213295480691,-0.7428209685065935,0 -90.3223296751998,-0.7425378242753272,0 -90.32250144804432,-0.7431357957681771,0 -90.32257372396725,-0.7437991851166954,0 -90.32266739045089,-0.7439640941790707,0 
+					</coordinates>
+				</LinearRing>
+			</outerBoundaryIs>
+		</Polygon>
 	</Placemark>
 </Document>
 </kml>

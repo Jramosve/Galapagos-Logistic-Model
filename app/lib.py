@@ -858,7 +858,7 @@ def journey_timeline(line, cargo_by_island: dict, prods: dict, load_days: float,
             seq.append((t0, t0 + 0.15, [xy[ev["node"]], xy[berth]], "Transbordo en gabarra"))
             t0 += 0.15
         if dest and dest in xy:
-            road = [xy[berth or ev["node"]], xy[dest]]
+            road = path_between(berth or ev["node"], dest, xy)[0]
             seq.append((t0, t0 + 0.2, road, "Camión al centro de desconsolidación"))
             ret_t = (ev["leave"] + (ev["ret"] or 0)) - 0.4
             seq.append((t0 + 0.2, max(t0 + 0.2, ret_t), [xy[dest]], "Desconsolidación"))

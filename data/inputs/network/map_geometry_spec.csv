@@ -22,3 +22,5 @@ sc_fondeo,itabaca_muelle,F1 - F2,
 sc_muelle,itabaca_muelle,F1 - F2,
 sc_muelle,itabaca_fondeo,F1 - F2,
 baltra_hub,sc_muelle,F2 - M5:rev;F1 - F2:rev,
+sc_muelle,sc_desconsolidacion,M1 - D1,Carretera muelle de San Cristóbal – centro de desconsolidación (KML de ALG)
+itabaca_muelle,puerto_ayora,M2 - D2,Carretera Itabaca – Puerto Ayora (KML de ALG)

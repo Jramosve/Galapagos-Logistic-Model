@@ -297,7 +297,7 @@ with exp3:
                 st.plotly_chart(lib.journey_figure(actors, T, view), width="stretch")
                 st.markdown('<div class="gls-note">Un viaje tipo con la flota y los valores operativos definidos: el contenedor sale de PuertoGal, '
                             'se embarca en Guayaquil, llega en el buque, pasa a la gabarra, va en camión al centro de desconsolidación y vuelve '
-                            'vacío al buque (logística inversa). Las carreteras de las islas son aproximadas hasta incorporar el KML de ALG.</div>',
+                            'vacío al buque (logística inversa).</div>',
                             unsafe_allow_html=True)
 
 # ============================================================== 5 · transbordo
