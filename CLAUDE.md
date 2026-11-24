@@ -56,6 +56,7 @@ Perímetro: abierto; hipótesis de partida, sistema completo. Pendiente con el M
 
 ## Reglas de rigor
 - Cada cifra con fuente y año. Distinguir dato verificado, estimación (con método) y supuesto. Nunca rellenar huecos con cifras plausibles: lo desconocido es NaN o SKIP, nunca cero ni PASS.
+- Toda variable nueva necesita bloque y grupo en `data/inputs/variable_groups.csv` (check `registro.variables_agrupadas`); el diccionario se ve en la primera página del dashboard.
 - Todo parámetro vive en el registro: `data/inputs/input_registry.csv` (con `editable_by` y `capex_method`) más el libro de demanda `data/inputs/demand_parameters.xlsx`, que se fusiona al cargar el escenario con los mismos metadatos y checks. Un id no puede estar en los dos. Cero hardcodes en `src/`.
 - Históricos y manifiestos del cliente solo en `data/raw/` (no versionado). Los resultados van a `outputs/` (no versionado).
 - Inputs, cálculos y outputs separados. Escenarios, sensibilidades y checks automáticos (`python -m gls.checks`).

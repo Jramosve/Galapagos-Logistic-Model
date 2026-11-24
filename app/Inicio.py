@@ -11,11 +11,10 @@ import streamlit as st
 st.set_page_config(page_title="Modelo logístico · Galápagos", page_icon=str(HERE / "assets" / "logos" / "alg.png"),
                    layout="wide")
 nav = st.navigation([
-    st.Page(str(HERE / "vistas" / "resumen.py"), title="Resumen", default=True),
+    st.Page(str(HERE / "vistas" / "variables.py"), title="Variables del modelo", default=True),
     st.Page(str(HERE / "vistas" / "demanda.py"), title="B1 · Demanda"),
     st.Page(str(HERE / "vistas" / "red.py"), title="B2 · Red logística"),
     st.Page(str(HERE / "vistas" / "operacion.py"), title="B3 · Operación"),
-    st.Page(str(HERE / "vistas" / "flota.py"), title="B3 · Flota y calendario"),
     st.Page(str(HERE / "vistas" / "validacion.py"), title="Validación"),
 ])
 nav.run()

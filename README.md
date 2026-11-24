@@ -47,7 +47,7 @@ pip install -e ".[app]"
 streamlit run app/Inicio.py
 ```
 
-Páginas (menú lateral): Resumen, B1 · Demanda, B2 · Red logística: alternativas predefinidas o combinaciones propias, con supuestos
+Páginas (menú lateral): Variables del modelo (diccionario por bloque), B1 · Demanda, B2 · Red logística, B3 · Operación (secciones plegables): alternativas predefinidas o combinaciones propias, con supuestos
 de prueba que no se guardan) y Validación (checks, calibración y conciliación con el Excel de demanda del equipo,
 `python -m gls.checks.excel_reconciliation`).
 

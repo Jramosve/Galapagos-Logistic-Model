@@ -129,9 +129,18 @@ def check_totals_vs_islands(reg: Registry) -> CheckResult:
     return from_issues("registro.total_vs_islas", issues, ok_message=f"Cuadran: {', '.join(checked)} (tol {tol:.0%})")
 
 
+def check_variables_grouped(reg: Registry) -> CheckResult:
+    """Toda variable cae en un bloque y grupo del diccionario (data/inputs/variable_groups.csv)."""
+    from gls.config.variables import unclassified
+
+    miss = unclassified(reg)
+    return from_issues("registro.variables_agrupadas", [f"{m}: sin bloque ni grupo en variable_groups.csv" for m in miss],
+                       ok_message="Todas las variables tienen bloque y grupo")
+
+
 ALL = (
     check_columns, check_unique_ids, check_source_status, check_method_for_estimates,
-    check_vocab, check_units, check_values_and_ranges, check_shares, check_totals_vs_islands,
+    check_vocab, check_units, check_values_and_ranges, check_shares, check_totals_vs_islands, check_variables_grouped,
 )
 
 

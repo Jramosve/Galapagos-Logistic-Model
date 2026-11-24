@@ -525,3 +525,32 @@ def plan_and_lines(reg, alternative: str, demand_base: dict, demand_design: dict
     plan = network.run(reg, alternative, 0, demand_base, demand_design, tables=tables())
     lines, notes = build_lines(reg, tables(), plan, demand_design)
     return plan, lines, notes
+
+
+# ------------------------------------------------------------ diccionario de variables
+UNIT_LABEL = {"days": "días", "hours": "horas", "minutes": "min", "years": "años", "year": "año", "months": "meses",
+              "t/year": "t/año", "t/month": "t/mes", "t/call": "t/escala", "t/day": "t/día", "t/trip": "t/viaje", "t/TEU": "t/TEU",
+              "calls/year": "escalas/año", "persons": "personas", "visitors/year": "visitantes/año", "nights/visitor": "noches",
+              "fraction": "%", "ratio": "", "count": "", "percentile": "percentil", "knots": "nudos", "nm": "millas", "km": "km",
+              "m": "m", "m2": "m²", "USD/TEU": "USD/TEU", "1/year": "%/año", "events/year": "eventos/año",
+              "containers/month": "contenedores/mes", "containers/trip": "contenedores/viaje", "TEU/trip": "TEU/viaje"}
+WHO = {"cliente": "Cliente (escenario)", "ALG": "ALG"}
+
+
+def show_value(v, unit: str) -> str:
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "—"
+    if unit in ("fraction", "1/year"):
+        return f"{v * 100:.1f} %".replace(".", ",").replace(",0 %", " %")
+    if unit == "year":
+        return str(int(v))
+    if float(v).is_integer():
+        return fmt(v, 0)
+    return fmt(v, 0 if abs(v) >= 100 else (2 if abs(v) < 10 else 1))
+
+
+@st.cache_data
+def variables_dictionary(scenario: str = "base"):
+    from gls.config.variables import dictionary, load_blocks
+
+    return dictionary(load_scenario(scenario).base_registry()), load_blocks()
