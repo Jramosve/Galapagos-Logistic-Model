@@ -54,7 +54,7 @@ Los parámetros numéricos viven en el registro (`input_registry.csv`), con esto
 | `origen_ruta3` | mismo terminal que el buque principal · Caraguay · StoreOcean (ALG, 24/11/2026). Con una terminal **solo RoRo** en PuertoGal (G1), la carga paletizada de la Ruta 3 no se atiende allí y sigue saliendo de Caraguay o de StoreOcean (regla R13); con G2 (multipropósito) puede salir de la terminal nueva. Los enlaces `maritimo_ruta3` resuelven `ORIGEN` con este muelle (`NetworkTables.ends`); sus parámetros de operación son los de la operación actual de ese muelle (`origin_option`: G0 en Caraguay) y, en StoreOcean, quedan pendientes |
 | `flota_transbordo` | gabarras actuales · gabarras nuevas |
 
-Salen 122.880 combinaciones. **974 son compatibles y no dominadas**: 2 viables, 18 condicionadas a inversión y 954 que requieren estudio (`python -m gls.network --explorar`).
+Antes de añadir `origen_ruta3` salían 122.880 combinaciones, de las que **974 eran compatibles y no dominadas** (2 viables, 18 condicionadas a inversión y 954 que requieren estudio). Con `origen_ruta3` son 368.640 y la exploración completa (`python -m gls.network --explorar`) pasa de 15 minutos: recuento pendiente de actualizar.
 
 ## 4. Compatibilidad
 Estados, de más a menos grave: **inviable > requiere_estudio > condicionado_inversion > viable**. El plan lleva el más grave en `status` y todos los que aplican en `conditions`.
