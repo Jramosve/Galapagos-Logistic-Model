@@ -157,7 +157,9 @@ with tab_ops:
             if extra:
                 o = lib.ops_for_config(sc, key_cfg, family, year, 200, tuple(sorted({**tests, **extra}.items())))
         if o["calibration"].empty:
-            st.markdown('<div class="gls-note">Faltan datos de diseño para simular esta combinación (arriba).</div>', unsafe_allow_html=True)
+            simpy_note = [n_ for n_ in o["notes"] if "SimPy" in n_]
+            st.markdown('<div class="gls-note">' + (simpy_note[0] if simpy_note else "Faltan datos de diseño para simular esta combinación (arriba).")
+                        + "</div>", unsafe_allow_html=True)
         else:
             cal = o["calibration"].groupby("line").mean(numeric_only=True)
             fleets = {l["role"]: l["fleet"] for l in o["lines"]}

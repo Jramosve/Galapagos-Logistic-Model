@@ -18,7 +18,6 @@ from __future__ import annotations
 import math
 
 import numpy as np
-import simpy
 
 from .patterns import Line
 
@@ -31,6 +30,7 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
              road_days: dict[str, float], record_trace: bool = False) -> dict:
     """`daily_t[isla]`: t/día para días 0..N-1 (los primeros `start_day` son de calentamiento).
     Devuelve registros de viajes, escalas y entregas del periodo evaluado."""
+    import simpy  # importado aquí: el resto del modelo funciona sin SimPy instalado
     env = simpy.Environment()
     horizon = len(next(iter(daily_t.values())))
     cum = {i: np.concatenate([[0.0], np.cumsum(v)]) for i, v in daily_t.items()}

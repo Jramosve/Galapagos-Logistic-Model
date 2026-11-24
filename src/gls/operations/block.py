@@ -66,6 +66,11 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
             out.notes.append(f"Línea {ln.role}: parámetros pendientes, sin simular ({', '.join(sorted(ln.pending)) or 'flota/intervalo'})")
     if not ok:
         return out
+    try:
+        import simpy  # noqa: F401
+    except ImportError:
+        out.notes.insert(0, "SimPy no está instalado en este equipo (python -m pip install simpy): la operación no se simula")
+        return out
 
     warm = int(_get(reg, "ops.sim.warmup_days", 60))
     jitter = _get(reg, "ops.sched.departure_jitter_days", 0.0)
