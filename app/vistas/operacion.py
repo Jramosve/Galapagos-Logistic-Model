@@ -140,7 +140,8 @@ cat = lib.catalog()
 t_teu = reg0.get("net.unit.t_per_teu")
 cat["capacity_t"] = cat["capacity_t"].where(cat["capacity_t"].notna(), cat["capacity_teu"] * t_teu)
 specs = [fo.VesselSpec(r_.id, r_.label, r_.type, float(r_.capacity_t), float(r_.speed_kn), float(r_.capacity_teu)) for r_ in cat.itertuples()]
-MODES = {"espera": "Mínima espera: el modelo elige escalas y buques", "buque": "Fijo el buque → escalas mínimas",
+CURRENT = {"principal": ["fusion_actual", "isla_de_la_plata"], "ruta3": ["isabella_actual", "paola"]}   # ALG, 24/11/2026
+MODES = {"actual": "Flota actual (buques y calendario de hoy)", "espera": "Mínima espera: el modelo elige escalas y buques", "buque": "Fijo el buque → escalas mínimas",
          "escalas": "Fijo las escalas → el modelo elige el buque"}
 
 with exp1:
@@ -164,7 +165,27 @@ with exp1:
                         3.0, 60.0, 0.5, help="Requisito de servicio (lo fija el cliente). Ruta 3: hoy 18 días.")
             cv = num(cc[1], "Variabilidad de la carga por escala", f"{role}:cv", reg0.get(CV_ID[role]), 0.0, 1.0, 0.01)
             peak = 1 + z * cv
-            if mode in ("espera", "buque"):
+            if mode == "actual":
+                fleet_now = [v for v in specs if v.id in CURRENT[role]] if line.origin_option in ("G0", "G3") else []
+                hw = g(f"ops.sched.{d['base_id']}.headway_days")
+                if not fleet_now:
+                    st.markdown('<div class="gls-note">Esta solución cambia la terminal de origen: la flota actual no aplica. '
+                                "Elige otro modo.</div>", unsafe_allow_html=True)
+                    design = fo.evaluate(line, dem_y, specs[0], NAN, d["load_prod"], u, peak, max_h, d["unload_prod"])
+                    vessel = specs[0]
+                else:
+                    cc = st.columns(2)
+                    hw = num(cc[0], "Un zarpe cada (d)", f"{role}:hw", hw, 2.0, 60.0, 0.5, help="Calendario actual (itinerario SPTMF)")
+                    caps = [v.capacity_t for v in fleet_now if not math.isnan(v.capacity_t)]
+                    unknown = [v.label.split(" (")[0] for v in fleet_now if math.isnan(v.capacity_t)]
+                    cc[1].markdown(f'<div class="gls-note" style="padding-top:28px">Buques: <b>{" · ".join(v.label.split(" (")[0] for v in fleet_now)}</b>'
+                                   + (f"<br>Capacidad pendiente: {', '.join(unknown)}" if unknown else "") + "</div>", unsafe_allow_html=True)
+                    v0 = fleet_now[0]
+                    vessel = fo.VesselSpec(v0.id, " + ".join(v.label.split(" (")[0] for v in fleet_now), v0.type,
+                                           min(caps) if caps and not unknown else NAN, v0.speed_kn)
+                    design = fo.evaluate_fleet(line, dem_y, vessel, 365 / hw, float(len(fleet_now)), d["load_prod"], u, peak, max_h,
+                                               d["unload_prod"])
+            elif mode in ("espera", "buque"):
                 opts = [v.id for v in specs] + ["__nuevo__"]
                 dflt = opts.index(DEF_VESSEL[role]) if DEF_VESSEL[role] in opts else 0
                 pick = lib.sticky(st.selectbox, "Buque tipo", f"{ns}:{role}:vessel", options=opts, index=dflt,
@@ -211,8 +232,11 @@ with exp1:
                             unsafe_allow_html=True)
             d.update(design=design, vessel=vessel, peak=peak, max_h=max_h, mode=mode,
                      ok=design.feasible_capacity and design.feasible_service and not math.isnan(design.fleet))
+            if mode == "actual" and d["ok"] and math.isnan(design.capacity_t):
+                st.markdown('<div class="gls-note">Sin capacidad conocida de todos los buques: no se comprueba si la carga cabe.</div>',
+                            unsafe_allow_html=True)
             if not d["ok"]:
-                why = ("falta la capacidad por escala del buque (dato pendiente: introdúcela arriba)" if math.isnan(design.capacity_t) else
+                why = ("falta la capacidad por escala del buque (dato pendiente: introdúcela arriba)" if math.isnan(design.capacity_t) and mode != "actual" else
                        "faltan productividades (sección 3)" if math.isnan(design.rotation_days) else design.binding or "faltan datos")
                 st.markdown(f'<div class="gls-note" style="color:{lib.RED}">No cumple: {why}.</div>', unsafe_allow_html=True)
 
@@ -233,7 +257,7 @@ with exp1:
                 'hacia arriba. Espera en Guayaquil = buques × intervalo − rotación: lo que el buque espera atracado a su próximo zarpe.</div>',
                 unsafe_allow_html=True)
 
-    lib.label(f"Buques necesarios según el año (demanda P{q})")
+    lib.label(f"Buques necesarios según el año (demanda P{q}; con la flota actual, el hueco indica que deja de bastar)")
     fig = go.Figure()
     for role, d in L.items():
         if not d["ok"]:
@@ -243,7 +267,10 @@ with exp1:
         yrs, fl = [], []
         for k_, y_ in enumerate(s["years"]):
             dy = dict(zip(islands, np.percentile(s["island"][:, k_, :], q, axis=0)))
-            if d["mode"] == "escalas":
+            if d["mode"] == "actual":
+                d_ = fo.evaluate_fleet(d["line"], dy, d["vessel"], de.calls_year, de.fleet, d["load_prod"], u, d["peak"], d["max_h"], d["unload_prod"])
+                d_.fleet = de.fleet if (d_.feasible_capacity and d_.feasible_service) else NAN
+            elif d["mode"] == "escalas":
                 d_ = fo.evaluate(d["line"], dy, vv, de.calls_year, d["load_prod"], u, d["peak"], d["max_h"], d["unload_prod"])
             else:
                 if d["mode"] == "espera":
@@ -287,9 +314,9 @@ with exp3:
         else:
             cal = r["calibration"].groupby("line").mean(numeric_only=True)
             rows = [{"Línea": LINE_LABEL.get(ln, ln), "Zarpes al año": x["departures"], "Un zarpe cada (d)": x["headway"],
-                     "Rotación simulada (d)": x["rotation"], "Espera en Guayaquil (d)": x["wait_origin"],
+                     "Ciclo del buque con espera (d)": x["rotation"], "Espera en Guayaquil (d)": x["wait_origin"],
                      "Carga que se queda en tierra por zarpe (t)": x["backlog_t"]} for ln, x in cal.iterrows()]
-            lib.grid(lib.table(pd.DataFrame(rows), {"Zarpes al año": 0, "Un zarpe cada (d)": 1, "Rotación simulada (d)": 1,
+            lib.grid(lib.table(pd.DataFrame(rows), {"Zarpes al año": 0, "Un zarpe cada (d)": 1, "Ciclo del buque con espera (d)": 1,
                                                     "Espera en Guayaquil (d)": 1, "Carga que se queda en tierra por zarpe (t)": 0}))
             jj = [i for i, x in enumerate(r["islands"]) if np.isfinite(r["e2e"][:, i]).any()]
             lib.grid(lib.table(pd.DataFrame([{"Isla": lib.ISLAND_LABEL[r["islands"][j]], "Días medios de la carga hasta el patio": np.nanmean(r["e2e"][:, j]),

@@ -17,16 +17,20 @@ def setup():
     reg = sc.resolved_registry()
     d = run_demand(sc, reg)
     base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
-    def go(alt):
-        des = size_design(reg, d, alt, 90)
-        plan = network.run(reg, alt, 0, base, des.design_demand_t_year)
-        return plan, operations.run(reg, plan, des, d)
+    def go(alt, r=reg):
+        des = size_design(r, d, alt, 90)
+        plan = network.run(r, alt, 0, base, des.design_demand_t_year)
+        return plan, operations.run(r, plan, des, d)
     return reg, d, go
 
 
 def test_comparator_reproduces_itinerary(setup):
+    """Con la flota y la escala de vacíos del itinerario SPTMF, el simulador reproduce ese itinerario."""
+    from gls.checks.operations_checks import ITINERARY_SETUP
+
     reg, d, go = setup
-    plan, ops = go("A")
+    reg = reg.with_overrides({k: reg.get(v) for k, v in ITINERARY_SETUP.items()})
+    plan, ops = go("A", reg)
     assert ops.validate() == [] and not ops.stub
     c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
     assert c.loc["principal", "departures"] == pytest.approx(365 / reg.get("ops.sched.principal.caraguay.G0.headway_days"), abs=1.5)
@@ -34,6 +38,19 @@ def test_comparator_reproduces_itinerary(setup):
     assert c.loc["principal", "rotation"] == pytest.approx(reg.get("ops.itin.r12.rotation"), rel=0.10)
     assert c.loc["principal", "stay_sc_fondeo"] == pytest.approx(reg.get("ops.itin.r12.sc_stay"), rel=0.10)
     assert c.loc["principal", "cv_t_per_call"] == pytest.approx(reg.get("ops.sptmf.r12.payload_cv"), abs=0.08)
+
+
+def test_base_rotation_is_gye_sc_sz_gye(setup):
+    """Base del modelo (ALG, 24/11/2026): Fusión e Isla de la Plata, Guayaquil – San Cristóbal – Santa Cruz – Guayaquil,
+    sin escala de vacíos en San Cristóbal: rotación más corta que la del itinerario y menos espera."""
+    reg, _, go = setup
+    _, ops = go("A")
+    main = next(ln for ln in ops.lines if ln["role"] == "principal")
+    assert main["fleet"] == 2
+    assert reg.get("ops.return_call.principal.sc_fondeo.offshore_actual.days") == 0
+    assert {"Escala de retorno (vacíos)"} & {t["stage"] for t in ops.trace if t["line"] == "principal"} == set()
+    c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
+    assert c.loc["principal", "rotation"] == pytest.approx(2 * reg.get("ops.sched.principal.caraguay.G0.headway_days"), rel=0.1)
 
 
 def test_ruta3_order_follows_itinerary(setup):
@@ -175,3 +192,14 @@ def test_min_wait_mode_reduces_idle_time(line_a3):
     assert b.wait_origin_days == pytest.approx(max(0.0, b.fleet * b.headway_days - b.rotation_days))
     c = fo.evaluate(line, dem, fus, b.calls_year, lp, 0.85, peak, 13.0, unload_t_per_day=lp)   # con descarga del retorno
     assert c.unload_days == pytest.approx(b.cargo_per_call_t / lp) and c.load_days == pytest.approx(b.load_days + c.unload_days)
+
+
+def test_current_fleet_mode(line_a3):
+    """Flota actual: buques y calendario fijados; la espera es buques × intervalo − rotación."""
+    reg, dem, line = line_a3
+    v = fo.VesselSpec("f", "Fusión + Isla de la Plata", "convencional", float("nan"), 9.12)
+    d = fo.evaluate_fleet(line, dem, v, 365 / 13, 2.0, reg.get("ops.loadprod.principal.caraguay.G0.t_per_day"), 0.85, 1.2, 13.0)
+    assert d.fleet == 2 and d.feasible_capacity                 # capacidad desconocida: no se juzga
+    assert d.wait_origin_days == pytest.approx(max(0.0, 2 * 13 - d.rotation_days))
+    short = fo.evaluate_fleet(line, dem, v, 365 / 5, 1.0, 545.0, 0.85, 1.2, 13.0)
+    assert not short.feasible_service                           # un buque cada 5 días no da

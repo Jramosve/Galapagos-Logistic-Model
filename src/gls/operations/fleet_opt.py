@@ -225,3 +225,21 @@ def discharge_rate(barges: float, containers_per_trip: float, t_per_container: f
     return {"barge_t_per_h": barge_th, "truck_t_per_h": truck_th, "t_per_h": lim,
             "t_per_day": lim * hours_per_day, "h_per_t": 1 / lim if lim else NAN,
             "bottleneck": "gabarra" if _nan(truck_th) or barge_th <= truck_th else "camiones"}
+
+
+def evaluate_fleet(line: Line, demand_t: dict[str, float], vessel: VesselSpec, calls_year: float, fleet: float,
+                   load_t_per_day: float, max_load_factor: float, peak: float, max_headway: float,
+                   unload_t_per_day: float = NAN) -> Design:
+    """Modo 0 (flota actual): buques y calendario fijados (los de hoy). Cumple si la flota da para el calendario
+    (buques × intervalo ≥ rotación) y, si se conoce la capacidad, si la carga por escala cabe en el buque."""
+    d = evaluate(line, demand_t, vessel, calls_year, load_t_per_day, max_load_factor, peak, max_headway, unload_t_per_day)
+    H, rot = d.headway_days, d.rotation_days
+    d.fleet = fleet
+    d.wait_origin_days = max(0.0, fleet * H - rot) if not _nan(rot) else NAN
+    d.idle_days_year = max(0.0, fleet * 365 - calls_year * rot) if not _nan(rot) else NAN
+    d.fleet_utilization = calls_year * rot / (fleet * 365) if fleet and not _nan(rot) else NAN
+    fleet_ok = not _nan(rot) and fleet * H >= rot - 1e-9
+    d.feasible_capacity = d.feasible_capacity or _nan(vessel.capacity_t)       # capacidad desconocida: no se juzga
+    d.feasible_service = d.feasible_service and fleet_ok
+    d.binding = ("" if fleet_ok else "la flota actual no da para el calendario (buques × intervalo < rotación)") or d.binding
+    return d

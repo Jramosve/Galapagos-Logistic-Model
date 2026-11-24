@@ -58,5 +58,24 @@ def check_pending(ops_by_alt: dict) -> CheckResult:
     return ok("B3.alternativas_simuladas", "Todas las alternativas simuladas")
 
 
+# Configuración del itinerario publicado (objetivo de calibración) frente a la base del modelo (decisión ALG):
+# id del parámetro de la base → id del valor del itinerario.
+ITINERARY_SETUP = {"ops.sched.principal.caraguay.G0.fleet": "ops.itin.r12.fleet",
+                   "ops.return_call.principal.sc_fondeo.offshore_actual.days": "ops.itin.r12.sc_return_call"}
+
+
+def itinerary_ops(reg: Registry, run_result, n_sims: int = 200):
+    """El comparador simulado con la flota y la escala de vacíos del itinerario SPTMF, para calibrar el simulador
+    contra ese itinerario aunque la base del modelo use la configuración actual de ALG."""
+    from gls import operations
+
+    ref = next((a for a, p in run_result.plans.items() if p.family == "A" and not p.infra_needs and not p.stub), None)
+    ov = {k: reg.get(v) for k, v in ITINERARY_SETUP.items() if v in reg and k in reg}
+    if ref is None or not ov:
+        return run_result.ops
+    o = operations.run(reg.with_overrides(ov), run_result.plans[ref], run_result.designs[ref], run_result.demand, n_sims=n_sims)
+    return {**run_result.ops, ref: o}
+
+
 def run(reg: Registry, run_result) -> list[CheckResult]:
-    return [check_calibration(reg, run_result.ops, run_result.plans), check_pending(run_result.ops)]
+    return [check_calibration(reg, itinerary_ops(reg, run_result), run_result.plans), check_pending(run_result.ops)]
