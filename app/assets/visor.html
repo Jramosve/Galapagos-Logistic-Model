@@ -208,7 +208,7 @@ function render(ts) {
     p.vesEl.innerHTML = `<tr><th>Buque</th><th>Qué hace</th><th>A bordo</th></tr>` + p.vessels.map(v =>
       `<tr><td style="color:${v.color};font-weight:600;white-space:nowrap">${v.name}</td><td>${v.state.text}</td>
        <td class="n">${fmt(v.state.tons || 0)} t</td></tr>`).join("");
-    p.islEl.innerHTML = `<tr><th>Isla</th><th>Desde la última descarga</th><th>Frente a la autonomía (${fmt(D.autonomy)} d, raya)</th><th>Descargado en el año</th></tr>` + rows;
+    p.islEl.innerHTML = `<tr><th>Isla</th><th>Días sin recibir carga</th><th>Escala 0–${fmt(2 * D.autonomy)} d · la raya es la autonomía (${fmt(D.autonomy)} d)</th><th>Descargado en el año</th></tr>` + rows;
   });
 }
 function frame(ts) {

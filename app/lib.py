@@ -50,7 +50,7 @@ NODE_XY = {
 NODE_SHORT = {
     "puertogal": "PuertoGal", "caraguay": "Caraguay", "gye_terminal_nueva": "Terminal nueva GYE",
     "sc_fondeo": "Fondeo S. Cristóbal", "sc_muelle": "Muelle P. Baquerizo", "sc_desconsolidacion": "Desconsolidación SC",
-    "itabaca_fondeo": "Fondeo Itabaca", "itabaca_muelle": "Muelle Itabaca", "puerto_ayora": "Puerto Ayora",
+    "itabaca_fondeo": "Fondeo Itabaca", "itabaca_muelle": "Muelle Itabaca", "puerto_ayora": "Desconsolidación P. Ayora",
     "baltra_hub": "Hub Baltra", "isabela_fondeo": "Fondeo Isabela", "puerto_villamil": "Pto. Villamil",
     "floreana_fondeo": "Fondeo Floreana", "puerto_velasco_ibarra": "Pto. Velasco Ibarra",
     "storeocean": "StoreOcean", "baltra_canal": "Muelle canal Baltra (M6)",
@@ -527,13 +527,48 @@ def save_vessel(row: dict) -> None:
     df.to_csv(f, index=False)
 
 
-def plan_and_lines(reg, alternative: str, demand_base: dict, demand_design: dict):
-    from gls import network
+def plan_and_lines(reg, config: dict, family: str, demand_base: dict, demand_design: dict):
+    """Plan de B2 y líneas simulables de B3 para una configuración (la solución definida en B2)."""
     from gls.operations.patterns import build_lines
 
-    plan = network.run(reg, alternative, 0, demand_base, demand_design, tables=tables())
+    plan = plan_for(reg, config, family, demand_base, demand_design)
     lines, notes = build_lines(reg, tables(), plan, demand_design)
     return plan, lines, notes
+
+
+# ------------------------------------------------------------ solución definida (compartida entre páginas)
+def sticky(fn, label, key, **kw):
+    """Widget que recuerda su valor al cambiar de página (Streamlit borra el estado de los widgets que no se pintan)."""
+    shadow = f"_keep:{key}"
+    if key not in st.session_state and shadow in st.session_state:
+        st.session_state[key] = st.session_state[shadow]
+    if key in st.session_state:
+        for k in ("index", "value"):
+            kw.pop(k, None)
+    v = fn(label, key=key, **kw)
+    st.session_state[shadow] = v
+    return v
+
+
+def solution() -> dict:
+    """Solución definida en B2 (configuración, familia, escenario y supuestos de prueba). Si no hay, la alternativa A."""
+    sol = st.session_state.get("solucion")
+    if sol:
+        return sol
+    tb = tables()
+    return {"preset": "A", "cfg": tb.preset("A"), "family": tb.preset_family("A"), "tests": {}, "changed": [], "sc": "base",
+            "name": "Alternativa A · " + tb.alternatives.set_index("config_id").loc["A", "label"], "default": True}
+
+
+def solution_banner(sol: dict) -> None:
+    tb = tables()
+    cfg = sol["cfg"]
+    parts = [f"{DECISION_LABEL.get(d, d)}: {tb.option(d, cfg[d])['label']}" for d in ("guayaquil", "buque_principal", "op_sc", "op_sz", "ruta3")]
+    if tb.option("ruta3", cfg["ruta3"])["option"] == "actual_paletizada":
+        parts.append(f"Salida de la Ruta 3: {tb.option('origen_ruta3', cfg['origen_ruta3'])['label']}")
+    note = (" · <i>no has definido ninguna en B2: se usa la alternativa A</i>" if sol.get("default") else " · definida en B2")
+    st.markdown(f'<div class="gls-status"><b>{sol["name"]}</b>{note}<br><span class="gls-note">' + " · ".join(parts)
+                + "</span></div>", unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------ diccionario de variables
@@ -661,81 +696,62 @@ MODE_BOX = {"maritimo_principal": ("Buque principal", NAVY), "maritimo_ruta3": (
             "cruce_canal": ("Cruce del canal", TEAL), "terrestre": ("Camión", GREY)}
 
 
-def _box(title: str, sub: str, color: str) -> str:
-    return (f'<div style="border:1px solid #DCE3EB;border-top:4px solid {color};border-radius:6px;padding:7px 10px;'
-            f'min-width:120px;max-width:190px;flex:1;background:#FFFFFF"><div style="font-weight:600;font-size:.82rem;color:{NAVY}">{title}</div>'
-            f'<div style="font-size:.74rem;color:#4A5A6E;line-height:1.3">{sub}</div></div>')
-
-
-ARROW = '<div style="color:#8A9BB0;font-size:1.1rem;padding:0 4px;align-self:center">→</div>'
+def _short(n: str) -> str:
+    return node_name(n).replace("Fondeo de ", "fondeo de ").replace("Fondeo del ", "fondeo del ")
 
 
 def chain_html(plan, reg, demand_t: dict) -> str:
-    """Diagrama de la cadena por isla: origen → transporte marítimo → llegada a la isla → patio."""
+    """Cadena logística de la solución en dos tablas: el continente (por línea) y cada isla, de la entrega en
+    PuertoGal al patio de destino."""
     tb = tables()
-    gov = {}
-    for d in tb.decision_names:
-        row = tb.option(d, plan.config[d])
-        for n in (row["stop_node"].split(";") if row["stop_node"] else []):
-            gov[n] = row["label"]
     vt = plan.config.get("buque_principal", "")
     vlabel = tb.vessel(vt)["label"] if vt in set(tb.vessel_types["type"]) else vt
-    origin = plan.origin
-    r3 = getattr(plan, "origin_r3", None)
+    origin, r3 = plan.origin, getattr(plan, "origin_r3", None)
 
-    def origin_boxes(o, who=""):
+    def gye(o):
         if o in ("caraguay", "storeocean"):
-            return [_box("Recepción y consolidación", "PuertoGal (8–9 días)", "#9CC3E6"),
-                    _box("Porteo", f"PuertoGal → {node_name(o)}", GREY), _box("Carga del buque", f"{node_name(o)}{who}", NAVY)]
-        return [_box("Recepción, consolidación y carga", f"{node_name(o)}: sin porteo a otra terminal{who}", "#9CC3E6")]
+            return ["PuertoGal (8–9 días de recepción)", f"Porteo en camión a {node_name(o)}", f"{node_name(o)}, con las grúas del buque"]
+        return ["PuertoGal", "Sin porteo: muelle en el mismo recinto", node_name(o)]
 
-    o_boxes = origin_boxes(origin)
-    lanes = []
+    has_r3 = any(tb.link(l)["mode"] == "maritimo_ruta3" for p_ in plan.routes.values() for l in p_)
+    cont = [("Rutas 1-2", *gye(origin))]
+    if has_r3:
+        cont.append(("Ruta 3", *gye(r3 or origin)))
+    th = lambda cols: "<thead><tr>" + "".join(f"<th>{c}</th>" for c in cols) + "</tr></thead>"
+    rows = "".join(f'<tr><td class="first">{r[0]}</td>' + "".join(f"<td>{x}</td>" for x in r[1:]) + "</tr>" for r in cont)
+    t1 = (f'<div class="gls-tw"><table class="gls-t">{th(["Línea", "Recepción y consolidación", "Traslado al muelle", "Carga del buque"])}'
+          f"<tbody>{rows}</tbody></table></div>")
     keys = [k for k in plan.routes if not k.startswith("retorno")]
     prefer = [k for k in keys if "|" not in k or k.endswith("|multiescala")]
+    out = []
     for key in prefer:
         isl = key.split("|")[0]
         path = plan.routes[key]
-        boxes, k = [], 0
-        while k < len(path):
-            lk = tb.link(path[k])
-            mode = lk["mode"]
-            if mode.startswith("maritimo"):
-                stops = []
-                while k < len(path) and tb.link(path[k])["mode"] == mode:
-                    stops.append(tb.link(path[k])["to"])
-                    k += 1
-                title, colr = MODE_BOX[mode]
-                sub = (vlabel if mode == "maritimo_principal" else "") + (" · " if mode == "maritimo_principal" else "")
-                sub += " → ".join(node_name(s).replace("Fondeo de ", "fondeo ").replace("Fondeo del ", "") for s in stops)
-                boxes.append(_box(title, sub, colr))
-                last = stops[-1]
-                if tb.node(last)["kind"] != "fondeo":
-                    boxes.append(_box("Descarga en muelle", gov.get(last, node_name(last)), BLUE))
-                continue
-            title, colr = MODE_BOX.get(mode, (mode, GREY))
-            sub = node_name(lk["to"])
-            if mode == "gabarra":
-                sub = f"{node_name(lk['from'])} → {node_name(lk['to'])}"
-            boxes.append(_box(title, sub, colr))
-            k += 1
-        dest = tb.link(path[-1])["to"]
-        boxes.append(_box("Patio de destino", node_name(dest), GREEN))
-        t = demand_t.get(isl, float("nan"))
-        label = (f'<div style="min-width:118px;align-self:center"><div style="font-weight:700;color:{NAVY}">{ISLAND_LABEL.get(isl, isl)}</div>'
-                 f'<div class="gls-note">{fmt(t)} t/año</div></div>')
-        lanes.append('<div style="display:flex;gap:2px;flex-wrap:nowrap;margin:8px 0;overflow-x:auto">' + label
-                     + ARROW.join(boxes) + "</div>")
+        sea, transfer, land = [], "Directo al muelle", "—"
+        for lid in path:
+            lk = tb.link(lid)
+            f, t, m = tb.ends(lid, origin, r3)
+            if m.startswith("maritimo"):
+                sea.append(_short(t))
+            elif m == "gabarra":
+                transfer = f"Gabarra de {_short(f)} a {_short(t)}"
+            elif m == "cruce_canal":
+                transfer = f"Cruce del canal: {_short(f)} → {_short(t)}"
+            elif m == "terrestre":
+                land = f"Camión a {node_name(t)}"
+        m0 = next((tb.link(l)["mode"] for l in path if tb.link(l)["mode"].startswith("maritimo")), "")
+        ship = {"maritimo_principal": f"Buque principal ({vlabel.lower()})", "maritimo_ruta3": "Buque de la Ruta 3",
+                "maritimo_feeder": "Feeder desde el hub"}.get(m0, "")
+        if m0 == "maritimo_feeder":
+            ship = "Buque principal al hub de Baltra y feeder"
+        dest = node_name(tb.link(path[-1])["to"])
+        out.append([ISLAND_LABEL.get(isl, isl), fmt(demand_t.get(isl, float("nan"))), f"{ship}: " + " → ".join(sea), transfer, land, dest])
+    rows = "".join(f'<tr><td class="first">{r[0]}</td><td class="num">{r[1]}</td>' + "".join(f"<td>{x}</td>" for x in r[2:]) + "</tr>"
+                   for r in out)
+    t2 = (f'<div class="gls-tw"><table class="gls-t">{th(["Isla", "t/año", "Transporte marítimo (escalas)", "Transbordo", "Transporte terrestre", "Destino"])}'
+          f"<tbody>{rows}</tbody></table></div>")
     cap = lambda t: f'<div class="gls-label" style="margin:14px 0 2px 0">{t}</div>'
-    common = ('<div style="display:flex;gap:2px;margin:6px 0 4px 0"><div style="min-width:118px;align-self:center;font-weight:700;'
-              f'color:{NAVY}">Guayaquil</div>' + ARROW.join(o_boxes) +
-              f'<div style="align-self:center;color:#8A9BB0;font-size:.8rem;padding-left:10px">↓ a todas las islas</div></div>')
-    if r3 and r3 != origin:
-        common = common.replace("↓ a todas las islas", "↓ rutas 1 y 2")
-        common += ('<div style="display:flex;gap:2px;margin:6px 0 4px 0"><div style="min-width:118px;align-self:center;font-weight:700;'
-                   f'color:{NAVY}">Ruta 3</div>' + ARROW.join(origin_boxes(r3, " · carga paletizada")) +
-                   '<div style="align-self:center;color:#8A9BB0;font-size:.8rem;padding-left:10px">↓ Isabela y Floreana</div></div>')
-    return cap("1 · En el continente (común a todas las islas)") + common + cap("2 · Transporte marítimo, llegada a cada isla y distribución") + "".join(lanes)
+    return TABLE_CSS + cap("1 · En el continente") + t1 + cap("2 · Del barco al patio de destino en cada isla") + t2
 
 
 @st.cache_data(show_spinner="Simulando la operativa de esta combinación…", max_entries=12)
@@ -762,8 +778,8 @@ def ops_for_config(scenario: str, config_items: tuple, family: str, year: int, n
 
 # ------------------------------------------------------------ B3: simulación con valores del usuario
 @st.cache_data(show_spinner="Simulando el año de operación (SimPy)…", max_entries=10)
-def ops_sim(scenario: str, alternative: str, year: int, n_sims: int, overrides: tuple = ()) -> dict:
-    """B1 + B2 + B3 de una alternativa predefinida con overrides libres (flota, calendario, ritmos de descarga…)."""
+def ops_sim(scenario: str, config_items: tuple, family: str, year: int, n_sims: int, overrides: tuple = ()) -> dict:
+    """B1 + B2 + B3 de una configuración (la solución definida en B2) con overrides libres (flota, calendario, ritmos…)."""
     from gls import network, operations
     from gls.orchestrator import annual_inbound_by_island, size_design
 
@@ -772,8 +788,9 @@ def ops_sim(scenario: str, alternative: str, year: int, n_sims: int, overrides: 
     reg = registry_with(sc.resolved_registry(), dict(overrides))
     d = run_demand(sc, reg)
     base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
-    des = size_design(reg, d, alternative, sc.percentiles.capacity)
-    plan = network.run(reg, alternative, 0, base, des.design_demand_t_year, tables=tables())
+    des = size_design(reg, d, "custom", sc.percentiles.capacity)
+    plan = network.run(reg, "custom", 0, base, des.design_demand_t_year, config={**dict(config_items), "family": family}, tables=tables())
+    plan = __import__("dataclasses").replace(plan, status="viable" if plan.status != "inviable" else "inviable")
     o = operations.run(reg, plan, des, d, year=year)
     F = o.fields
     return {"islands": F["e2e_days"].coords["island"], "e2e": F["e2e_days"].values.copy(), "e2e_max": o.extras.get("e2e_max_days"),
@@ -1092,7 +1109,9 @@ def viewer_html(panels: list[dict], year: int, autonomy: float, t_per_container:
               (MODE_STYLE["terrestre"][0], "Carretera", False)]
     data = {"panels": panels, "year": year, "autonomy": autonomy, "t_per_container": t_per_container, "views": vv, "legend": legend,
             "map_h1": 560, "map_h2": 470,
-            "note": "Un año simulado (SimPy) con la demanda media del escenario. Gabarras y camiones se mueven a su ritmo real a "
+            "note": "Días sin recibir carga: tiempo desde la última descarga en la isla. La barra va de 0 al doble de la autonomía; "
+                    "la raya negra marca la autonomía de los perecederos: si la barra la pasa (rojo), la isla lleva más días sin carga de "
+                    "los que aguantan sus perecederos; ámbar a partir del 70 %. Un año simulado (SimPy) con la demanda media del escenario. Gabarras y camiones se mueven a su ritmo real a "
                     "velocidades bajas (1 a 6 horas por segundo); más rápido, el trayecto se ilumina mientras hay descarga. "
                     "Ciclo del camión de San Cristóbal pendiente: solo se ilumina la carretera."}
     assets = Path(__file__).resolve().parent / "assets"

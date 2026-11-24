@@ -161,3 +161,17 @@ def test_ruta3_origin_follows_decision():
     assert tb.ends("L_or_scm", ev.origin, ev.origin_r3)[0] == "gye_terminal_nueva"
     ev2 = evaluate(tb, tb.preset("B1"))                                                  # multipropósito: misma terminal
     assert ev2.origin_r3 is None and tb.ends("L_or_flf", ev2.origin, ev2.origin_r3)[0] == "gye_terminal_nueva"
+
+
+def test_min_wait_mode_reduces_idle_time(line_a3):
+    """Modo mínima espera: no usa más buques que el modo buque fijado y deja menos días de buque parado."""
+    reg, dem, line = line_a3
+    fus = fo.VesselSpec("f", "Fusión", "convencional", 4924.0, 9.12)
+    peak = 1 + reg.get("ops.design.peak_z") * reg.get("ops.sptmf.r12.payload_cv")
+    lp = reg.get("ops.loadprod.principal.caraguay.G0.t_per_day")
+    a = fo.solve_for_vessel(line, dem, fus, lp, 0.85, peak, 13.0)
+    b = fo.solve_min_wait(line, dem, fus, lp, 0.85, peak, 13.0)
+    assert b.fleet <= a.fleet and b.idle_days_year <= a.idle_days_year + 1e-9
+    assert b.wait_origin_days == pytest.approx(max(0.0, b.fleet * b.headway_days - b.rotation_days))
+    c = fo.evaluate(line, dem, fus, b.calls_year, lp, 0.85, peak, 13.0, unload_t_per_day=lp)   # con descarga del retorno
+    assert c.unload_days == pytest.approx(b.cargo_per_call_t / lp) and c.load_days == pytest.approx(b.load_days + c.unload_days)

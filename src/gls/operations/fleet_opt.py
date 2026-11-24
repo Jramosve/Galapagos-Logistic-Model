@@ -9,6 +9,13 @@ En los dos: H = 365/N; rotación R = carga en origen + navegación + Σ escalas;
 D = demanda de la línea en el año de diseño (t/año); u = ocupación máxima de diseño; z·CV = punta de la escala
 (CV de la carga por escala de la serie SPTMF). Todo se lee del registro o lo fija el usuario; si falta un dato, NaN.
 
+Tiempo en Guayaquil: carga = carga por escala ÷ productividad de carga; descarga del retorno (vacíos) = carga por
+escala ÷ productividad de descarga en Guayaquil (en t equivalentes; si falta, 0 y se indica). Espera en Guayaquil por
+viaje = buques × intervalo − rotación: el buque llega antes de su zarpe programado y espera.
+
+3. **Mínima espera** (`solve_min_wait`): con el buque fijado, recorre las escalas al año factibles y elige la de menos
+   buques y, a igualdad, la de menos días de buque parado al año (espera en Guayaquil).
+
 La exploración (`frontier`) recorre catálogo × escalas y marca las combinaciones factibles; sin costes (B4) el
 criterio es el mínimo de buques y, a igualdad, la menor capacidad total (buques × capacidad). La configuración
 elegida se valida después con la simulación SimPy (B3) pasando sus valores como overrides del registro.
@@ -44,6 +51,7 @@ class Design:
     load_factor_mean: float
     load_days: float
     sea_days: float
+    unload_days: float
     stop_days: float
     rotation_days: float
     fleet: float
@@ -52,6 +60,8 @@ class Design:
     feasible_capacity: bool
     feasible_service: bool
     binding: str
+    wait_origin_days: float = NAN        # espera en Guayaquil por viaje (buques × intervalo − rotación)
+    idle_days_year: float = NAN          # días de buque parado al año (toda la flota)
 
     def as_dict(self):
         return asdict(self)
@@ -62,11 +72,13 @@ def _nan(x) -> bool:
 
 
 def route_days(line: Line, cargo_by_island: dict[str, float], speed_kn: float, load_t_per_day: float,
-               min_load_days: float = 0.0) -> tuple[float, float, float]:
-    """(días de carga en origen, navegación, escalas) de un viaje con esa carga. Usa el primer patrón de la línea."""
+               min_load_days: float = 0.0, unload_t_per_day: float = NAN) -> tuple[float, float, float]:
+    """(días en Guayaquil cargando y descargando el retorno, navegación, escalas) de un viaje con esa carga.
+    Usa el primer patrón de la línea."""
     p = line.patterns[0]
     cargo = sum(cargo_by_island.get(i, 0.0) for i in p.islands)
     load = max(min_load_days, cargo / load_t_per_day) if not _nan(load_t_per_day) else NAN
+    load += cargo / unload_t_per_day if not _nan(unload_t_per_day) and unload_t_per_day > 0 else 0.0
     sea = (sum(s.nm_from_prev for s in p.stops) + p.nm_return) / speed_kn / 24
     stops = 0.0
     for s in p.stops:
@@ -77,13 +89,14 @@ def route_days(line: Line, cargo_by_island: dict[str, float], speed_kn: float, l
 
 
 def evaluate(line: Line, demand_t: dict[str, float], vessel: VesselSpec, calls_year: float, load_t_per_day: float,
-             max_load_factor: float, peak: float, max_headway: float) -> Design:
+             max_load_factor: float, peak: float, max_headway: float, unload_t_per_day: float = NAN) -> Design:
     """Indicadores de una combinación buque × escalas/año. `peak` = 1 + z·CV."""
     isl = line.patterns[0].islands
     D = sum(demand_t.get(i, NAN) for i in isl)
     cargo_call = D / calls_year
     per_isl = {i: demand_t.get(i, NAN) / calls_year for i in isl}
-    load, sea, stops = route_days(line, per_isl, vessel.speed_kn, load_t_per_day)
+    load, sea, stops = route_days(line, per_isl, vessel.speed_kn, load_t_per_day, unload_t_per_day=unload_t_per_day)
+    unload = cargo_call / unload_t_per_day if not _nan(unload_t_per_day) and unload_t_per_day > 0 else 0.0
     rot = load + sea + stops
     H = 365 / calls_year
     fleet = math.ceil(rot / H - 1e-9) if not (_nan(rot) or _nan(H)) else NAN
@@ -94,22 +107,54 @@ def evaluate(line: Line, demand_t: dict[str, float], vessel: VesselSpec, calls_y
     return Design(vessel=vessel.label, capacity_t=vessel.capacity_t, calls_year=calls_year, headway_days=H,
                   cargo_per_call_t=cargo_call, design_cargo_t=design,
                   load_factor_mean=cargo_call / vessel.capacity_t if not _nan(vessel.capacity_t) else NAN,
-                  load_days=load, sea_days=sea, stop_days=stops, rotation_days=rot, fleet=fleet,
+                  load_days=load, sea_days=sea, unload_days=unload, stop_days=stops, rotation_days=rot, fleet=fleet,
                   vessel_days_used=calls_year * rot, fleet_utilization=calls_year * rot / (fleet * 365) if fleet else NAN,
-                  feasible_capacity=cap_ok, feasible_service=srv_ok, binding=binding)
+                  feasible_capacity=cap_ok, feasible_service=srv_ok, binding=binding,
+                  wait_origin_days=max(0.0, fleet * H - rot) if not _nan(fleet) else NAN,
+                  idle_days_year=max(0.0, fleet * 365 - calls_year * rot) if not _nan(fleet) else NAN)
 
 
-def solve_for_vessel(line: Line, demand_t: dict[str, float], vessel: VesselSpec, load_t_per_day: float,
-                     max_load_factor: float, peak: float, max_headway: float) -> Design:
-    """Modo 1: buque fijado → escalas mínimas que cumplen capacidad y servicio."""
+def min_calls(line: Line, demand_t: dict[str, float], vessel: VesselSpec, max_load_factor: float, peak: float,
+              max_headway: float) -> tuple[float, float]:
+    """(escalas mínimas por capacidad del buque, escalas mínimas por intervalo máximo)."""
     D = sum(demand_t.get(i, NAN) for i in line.patterns[0].islands)
     n_cap = math.ceil(D * peak / (vessel.capacity_t * max_load_factor)) if not (_nan(vessel.capacity_t) or _nan(D)) else NAN
     n_srv = math.ceil(365 / max_headway - 1e-9) if not _nan(max_headway) else 1
+    return n_cap, n_srv
+
+
+def solve_for_vessel(line: Line, demand_t: dict[str, float], vessel: VesselSpec, load_t_per_day: float,
+                     max_load_factor: float, peak: float, max_headway: float, unload_t_per_day: float = NAN) -> Design:
+    """Modo 1: buque fijado → escalas mínimas que cumplen capacidad y servicio."""
+    n_cap, n_srv = min_calls(line, demand_t, vessel, max_load_factor, peak, max_headway)
     if _nan(n_cap):
-        return evaluate(line, demand_t, vessel, float(n_srv), load_t_per_day, max_load_factor, peak, max_headway)
-    d = evaluate(line, demand_t, vessel, float(max(n_cap, n_srv)), load_t_per_day, max_load_factor, peak, max_headway)
+        return evaluate(line, demand_t, vessel, float(n_srv), load_t_per_day, max_load_factor, peak, max_headway, unload_t_per_day)
+    d = evaluate(line, demand_t, vessel, float(max(n_cap, n_srv)), load_t_per_day, max_load_factor, peak, max_headway, unload_t_per_day)
     d.binding = "capacidad del buque" if n_cap >= n_srv else "intervalo máximo (servicio)"
     return d
+
+
+def solve_min_wait(line: Line, demand_t: dict[str, float], vessel: VesselSpec, load_t_per_day: float,
+                   max_load_factor: float, peak: float, max_headway: float, unload_t_per_day: float = NAN,
+                   extra_calls: int = 120, min_load_factor: float = 0.0) -> Design:
+    """Modo 3: buque fijado → escalas al año con el mínimo de buques y, a igualdad, la mínima espera en Guayaquil
+    (días de buque parado al año). Recorre desde las escalas mínimas hasta `extra_calls` más. `min_load_factor`
+    evita que la espera se reduzca a base de escalas casi vacías (ocupación media mínima por escala)."""
+    n_cap, n_srv = min_calls(line, demand_t, vessel, max_load_factor, peak, max_headway)
+    n0 = int(max(n_srv, 1 if _nan(n_cap) else n_cap))
+    best = None
+    for n in range(n0, n0 + extra_calls + 1):
+        d = evaluate(line, demand_t, vessel, float(n), load_t_per_day, max_load_factor, peak, max_headway, unload_t_per_day)
+        if not (d.feasible_capacity and d.feasible_service) or _nan(d.fleet):
+            continue
+        if min_load_factor and not _nan(d.load_factor_mean) and d.load_factor_mean < min_load_factor and n > n0:
+            break                                       # más escalas solo vacían más el buque
+        if best is None or (d.fleet, round(d.idle_days_year, 6)) < (best.fleet, round(best.idle_days_year, 6)):
+            best = d
+    if best is None:
+        return solve_for_vessel(line, demand_t, vessel, load_t_per_day, max_load_factor, peak, max_headway, unload_t_per_day)
+    best.binding = "mínima espera en Guayaquil"
+    return best
 
 
 def required_capacity(line: Line, demand_t: dict[str, float], calls_year: float, max_load_factor: float, peak: float) -> float:
@@ -118,13 +163,14 @@ def required_capacity(line: Line, demand_t: dict[str, float], calls_year: float,
 
 
 def solve_for_calls(line: Line, demand_t: dict[str, float], calls_year: float, catalog: list[VesselSpec],
-                    load_t_per_day: float, max_load_factor: float, peak: float, max_headway: float) -> tuple[float, Design | None]:
+                    load_t_per_day: float, max_load_factor: float, peak: float, max_headway: float,
+                    unload_t_per_day: float = NAN) -> tuple[float, Design | None]:
     """Modo 2: escalas fijadas → capacidad necesaria y menor buque tipo del catálogo que la cubre."""
     need = required_capacity(line, demand_t, calls_year, max_load_factor, peak)
     ok = sorted([v for v in catalog if not _nan(v.capacity_t) and v.capacity_t >= need], key=lambda v: v.capacity_t)
     if not ok:
         return need, None
-    return need, evaluate(line, demand_t, ok[0], calls_year, load_t_per_day, max_load_factor, peak, max_headway)
+    return need, evaluate(line, demand_t, ok[0], calls_year, load_t_per_day, max_load_factor, peak, max_headway, unload_t_per_day)
 
 
 def frontier(line: Line, demand_t: dict[str, float], catalog: list[VesselSpec], calls_range: range, load_t_per_day: float,

@@ -22,12 +22,13 @@ alts = tb.alternatives.set_index("config_id")
 st.session_state.setdefault("reset_n", 0)
 lib.step(1, "Alternativa de partida y demanda de diseño", "Elige una alternativa predefinida; cualquier cambio en los pasos 2 a 4 crea una combinación propia.")
 c = st.columns([3, 2, 2, 1, 1], vertical_alignment="bottom")
-preset = c[0].selectbox("Alternativa de partida", tb.preset_ids, format_func=lambda x: f"{x} · {alts.loc[x, 'label']}")
-sc = c[1].selectbox("Escenario de demanda", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
+preset = lib.sticky(c[0].selectbox, "Alternativa de partida", "b2:preset", options=tb.preset_ids,
+                    format_func=lambda x: f"{x} · {alts.loc[x, 'label']}")
+sc = lib.sticky(c[1].selectbox, "Escenario de demanda", "b2:sc", options=lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
 s = lib.demand_summary(sc, 500, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
                                                "dem.vis.noise_sd": 0.079}.items())))
-year = c[2].slider("Año de dimensionamiento", s["years"][0], s["years"][-1], 2045)
-q = c[3].selectbox("Percentil", [50, 75, 90], index=2, format_func=lambda v: f"P{v}")
+year = lib.sticky(c[2].slider, "Año de dimensionamiento", "b2:year", min_value=s["years"][0], max_value=s["years"][-1], value=2045)
+q = lib.sticky(c[3].selectbox, "Percentil", "b2:q", options=[50, 75, 90], index=2, format_func=lambda v: f"P{v}")
 if c[4].button("Restablecer", help="Vuelve a las decisiones de la alternativa de partida", width="stretch"):
     st.session_state["reset_n"] += 1
 
@@ -39,9 +40,9 @@ base_reg = load_scenario(sc).resolved_registry()
 
 def pick(col, d, label=None, show_label=True):
     opts = tb.options(d)
-    cfg[d] = col.selectbox(label or lib.DECISION_LABEL.get(d, d), opts, index=opts.index(cfg0[d]),
-                           key=f"{preset}:{d}:{st.session_state['reset_n']}", format_func=lambda o, d=d: tb.option(d, o)["label"],
-                           label_visibility="visible" if show_label else "collapsed")
+    cfg[d] = lib.sticky(col.selectbox, label or lib.DECISION_LABEL.get(d, d), f"{preset}:{d}:{st.session_state['reset_n']}",
+                        options=opts, index=opts.index(cfg0[d]), format_func=lambda o, d=d: tb.option(d, o)["label"],
+                        label_visibility="visible" if show_label else "collapsed")
 
 
 lib.step(2, "Continente · Guayaquil")
@@ -64,8 +65,9 @@ else:
                   unsafe_allow_html=True)
 if cfg["itinerario"] == "mixto":
     f0 = float(base_reg.get("net.itinerary.multistop_share"))
-    pct = c[1].slider("% de escalas que hacen las dos islas en el mismo viaje", 0, 100, int(round(f0 * 100)), 5,
-                      key=f"mix:{st.session_state['reset_n']}", help="El resto va a una sola isla. Itinerario SPTMF nov–dic 2026: 100 %.")
+    pct = lib.sticky(c[1].slider, "% de escalas que hacen las dos islas en el mismo viaje", f"mix:{st.session_state['reset_n']}",
+                     min_value=0, max_value=100, value=int(round(f0 * 100)), step=5,
+                     help="El resto va a una sola isla. Itinerario SPTMF nov–dic 2026: 100 %.")
     tests["net.itinerary.multistop_share"] = pct / 100
 else:
     c[1].markdown('<div class="gls-note">' + ("Todas las escalas hacen las dos islas (100 %)." if cfg["itinerario"] == "multiescala"
@@ -127,6 +129,11 @@ verdict = {"viable": "Viable", "condicionado_inversion": "Viable con inversión"
            "inviable": "No viable"}[plan.status]
 st.markdown(f'<div class="gls-status">{name} &nbsp;·&nbsp; <span class="tag" style="color:{col}">{verdict}</span></div>',
             unsafe_allow_html=True)
+if plan.status != "inviable":        # la solución definida la leen B3 y el visor del sistema
+    st.session_state["solucion"] = {"preset": preset, "cfg": dict(cfg), "family": family, "tests": dict(tests), "changed": changed,
+                                    "sc": sc, "name": name}
+    st.markdown('<div class="gls-note">Esta es ahora la <b>solución definida</b>: B3 (flota y operación) y el visor del sistema '
+                "trabajan con ella.</div>", unsafe_allow_html=True)
 if plan.status == "inviable":
     lib.label("Por qué no funciona y cómo arreglarlo")
     lib.bullet_list(lib.humanize(plan), lib.RED)
