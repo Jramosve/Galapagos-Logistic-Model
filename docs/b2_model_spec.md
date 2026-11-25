@@ -133,3 +133,6 @@ El reparto provisional por isla (Isabela 8,5 %) no cuadra con la carga observada
 - Gabarras: capacidad en contenedores × t por contenedor; la ventana es la descarga sin la carga de vacíos.
 - Sin restricciones de marea, de ventana horaria ni del canal de acceso de Guayaquil: eso corresponde a B3.
 - La iteración de flota con B3 (`net.fleet.max_iterations`) sigue en una sola iteración hasta que B3 sea real.
+
+## 10. Distancias entre puntos de una misma bahía (25/11/2026)
+Las derrotas del KML de ALG van entre fondeaderos (F1–F4) y muelles concretos. Si el registro no tiene la distancia de un muelle a otro punto, el modelo usa la del fondeo de la misma bahía (misma isla, a menos de 2 km: `network_tables.same_bay` y `dist_ids`), p. ej. muelle de Puerto Baquerizo – Isabela = fondeo de San Cristóbal – Isabela (82,6 nm). Antes, la combinación atraque directo en San Cristóbal + feeder desde Baltra se quedaba sin distancia aunque el KML la tuviera.

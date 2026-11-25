@@ -246,3 +246,48 @@ def load_network_tables(path: Path | str = NETWORK_DIR) -> NetworkTables:
             continue
         frames[name] = pd.read_csv(f, dtype=str, keep_default_na=False)
     return NetworkTables(**frames, path=path, issues=issues)
+
+
+BAY_RADIUS_KM = 2.0     # muelle y fondeo de una misma bahía: la derrota del KML a uno vale para el otro
+
+
+def same_bay(nid: str, tables: "NetworkTables | None" = None) -> list[str]:
+    """Nodos marítimos de la misma isla a menos de BAY_RADIUS_KM (p. ej. muelle de Puerto Baquerizo ↔ fondeo de
+    San Cristóbal). Sirve para leer la distancia de una derrota del KML trazada desde el otro punto de la bahía."""
+    import math
+
+    tb = tables or _default_tables()
+    nodes = tb.nodes.set_index("id")
+    if nid not in nodes.index or not nodes.loc[nid, "lat"]:
+        return []
+    la, lo = float(nodes.loc[nid, "lat"]), float(nodes.loc[nid, "lon"])
+    out = []
+    for oid, r in nodes.iterrows():
+        if oid == nid or r["island"] != nodes.loc[nid, "island"] or r["kind"] not in ("fondeo", "puerto_isla", "hub") or not r["lat"]:
+            continue
+        la2, lo2 = float(r["lat"]), float(r["lon"])
+        h = math.sin(math.radians(la2 - la) / 2) ** 2 + math.cos(math.radians(la)) * math.cos(math.radians(la2)) * math.sin(math.radians(lo2 - lo) / 2) ** 2
+        if 2 * 6371.0 * math.asin(math.sqrt(h)) <= BAY_RADIUS_KM:
+            out.append(oid)
+    return out
+
+
+_TABLES = None
+
+
+def _default_tables():
+    global _TABLES
+    if _TABLES is None:
+        _TABLES = load_network_tables()
+    return _TABLES
+
+
+def dist_ids(a: str, b: str) -> list[str]:
+    """Ids del registro con los que se puede leer la distancia a–b: directa, inversa y, si faltan, desde el otro
+    punto de la misma bahía (muelle ↔ fondeo)."""
+    out = [f"net.dist.{a}.{b}.nm", f"net.dist.{b}.{a}.nm"]
+    for a2 in [a, *same_bay(a)]:
+        for b2 in [b, *same_bay(b)]:
+            if (a2, b2) != (a, b):
+                out += [f"net.dist.{a2}.{b2}.nm", f"net.dist.{b2}.{a2}.nm"]
+    return out

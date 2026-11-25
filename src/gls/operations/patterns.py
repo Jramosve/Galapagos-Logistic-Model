@@ -81,7 +81,8 @@ class _Look:
         return default
 
     def dist(self, a: str, b: str) -> float:
-        for pid in (f"net.dist.{a}.{b}.nm", f"net.dist.{b}.{a}.nm"):
+        from gls.config.network_tables import dist_ids
+        for pid in dist_ids(a, b):                 # directa, inversa o desde el otro punto de la bahía
             if pid in self.reg:
                 return self(pid, "")
         return self(f"net.dist.{a}.{b}.nm", f"Distancia {a}–{b}")
