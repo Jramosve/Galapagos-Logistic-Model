@@ -81,12 +81,11 @@ with exp2:
                 "carga (más la descarga del retorno si se conoce); en cada isla, carga de la isla ÷ ritmo de descarga, que es el menor "
                 "entre lo que mueve la gabarra y lo que retiran los camiones, por las horas de trabajo. Valores por defecto: operación actual "
                 "(itinerarios SPTMF y lámina ALG); vacío = dato pendiente.")
-    lib.label("Secuencia actual de recepción y estiba en Guayaquil (referencia)")
-    cat_y = s["cat"][iy] if np.ndim(s["cat"]) == 2 else s["cat"]
-    st.markdown(lib.loading_html(dict(zip(s["cats"], np.asarray(cat_y) / np.nansum(cat_y)))), unsafe_allow_html=True)
-    st.markdown('<div class="gls-note">Es la operación de hoy en Caraguay. Con otra terminal (p. ej. una rampa RoRo en PuertoGal) el tiempo de '
-                "carga cambia: el modelo lo calcula con la productividad de carga de esa terminal (abajo), y con él la rotación y la flota.</div>",
-                unsafe_allow_html=True)
+    lib.label("Carga en Guayaquil: orden de estiba y días que tarda cada línea")
+    st.markdown('<div class="gls-note">El buque carga lo que se ha acumulado desde el zarpe anterior: días de carga = carga por escala ÷ '
+                "productividad de carga de la terminal elegida en B2. El orden es el de la lámina de ALG (pesada al fondo, después la media "
+                "y general, el reefer al final) y cada grupo ocupa el tiempo que le toca por su peso en la demanda.</div>", unsafe_allow_html=True)
+    seq_box = st.container()          # se rellena cuando se conoce la carga por escala de cada línea (sección 2)
     for line0 in lines0:
         role = line0.role
         base_id = f"{role}.{line0.origin}.{line0.origin_option}"
@@ -298,6 +297,22 @@ with exp1:
     fig.add_vline(x=year, line=dict(color="#C9D3DE", dash="dot"))
     st.plotly_chart(fig, width="stretch")
 
+# ============================================================== 3 · secuencia de carga (con la carga por escala de cada línea)
+cat_y = s["cat"][iy] if np.ndim(s["cat"]) == 2 else s["cat"]
+cat_share = dict(zip(s["cats"], np.asarray(cat_y) / np.nansum(cat_y)))
+with seq_box:
+    for role, d in L.items():
+        de = d["design"]
+        days_load = de.cargo_per_call_t / d["load_prod"] if d["load_prod"] == d["load_prod"] and d["load_prod"] else float("nan")
+        st.markdown(f'<div style="font-weight:700;color:{lib.LINE_COLOR[role]};margin-top:10px">{LINE_LABEL[role]}</div>', unsafe_allow_html=True)
+        if days_load == days_load:
+            st.markdown(lib.loading_html(cat_share, days_load, de.cargo_per_call_t, d["load_prod"]), unsafe_allow_html=True)
+        else:
+            st.markdown('<div class="gls-note">Falta la productividad de carga de esta terminal: no se puede calcular el tiempo de carga.</div>',
+                        unsafe_allow_html=True)
+    with st.expander("Referencia: secuencia actual de la lámina de ALG (9 días)"):
+        st.markdown(lib.loading_html(cat_share), unsafe_allow_html=True)
+
 # ============================================================== 4 · simulación
 sim_ov = {}
 for role, d in L.items():
@@ -307,6 +322,7 @@ for role, d in L.items():
     vt = d["line"].vessel_type
     sim_ov.update(d["ops_ov"])
     sim_ov.update({f"ops.sched.{b}.headway_days": de.headway_days, f"ops.sched.{b}.fleet": de.fleet, f"ops.load.{b}.days": de.load_days,
+                   f"ops.loadprod.{b}.t_per_day": d["load_prod"],
                    f"net.vessel.{vt}.capacity_t": de.capacity_t, f"net.vessel.{vt}.payload_t": de.cargo_per_call_t,
                    f"net.vessel.{vt}.speed_kn": v_.speed_kn})
 sim_ov = {k: float(v) for k, v in {**sol["tests"], **sim_ov}.items() if not (isinstance(v, float) and math.isnan(v))}

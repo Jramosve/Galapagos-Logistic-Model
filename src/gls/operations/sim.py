@@ -2,7 +2,9 @@
 
 Modelo (v0.1, calendario):
 - Despachador por línea: zarpe k en t0 + k·intervalo ± variación. Necesita un buque libre en el origen con
-  `load_days` de carga antes del zarpe; si no hay buque a tiempo, el zarpe se retrasa.
+  `load_days` de carga antes del zarpe; si no hay buque a tiempo, el zarpe se retrasa. Si se conoce la productividad de
+  carga (`load_t_per_day`), cada viaje carga lo que se ha acumulado desde el zarpe anterior ÷ productividad: con poca
+  carga el buque carga en menos días (y no ocupa el muelle de más).
 - La carga de cada isla llega a diario (demanda mensual de B1 de esa simulación). En el zarpe se embarca lo
   acumulado desde el zarpe anterior que sirvió a esa isla; si supera la capacidad del buque, el exceso espera
   al siguiente (cola en Guayaquil).
@@ -114,12 +116,26 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
             sched = k * line.headway_days + (rng.uniform(-jitter, jitter) if jitter else 0.0)
             if sched >= horizon:
                 return
-            wait_until = max(0.0, sched - line.load_days)
+            prod = line.load_t_per_day
+
+            def load_time(until):                 # días de carga con lo acumulado hasta `until` (tope: capacidad)
+                q = sum(backlog[i] + arrived(i, last_pick[i], until) for i in line.islands)
+                if not _isnan(line.capacity_t):
+                    q = min(q, line.capacity_t)
+                return q / prod
+
+            per_voyage = not _isnan(prod) and prod > 0
+            dur = load_time(sched) if per_voyage else line.load_days
+            wait_until = max(0.0, sched - dur)
             if env.now < wait_until:
                 yield env.timeout(wait_until - env.now)
             vessel, came = yield store.get()
             load_start = max(env.now, came)
-            depart = max(sched, load_start + line.load_days)
+            if per_voyage:
+                for _ in range(3):                # la carga sigue llegando mientras se carga
+                    dur = load_time(max(sched, load_start + dur))
+            load_end = load_start + dur
+            depart = max(sched, load_end)
             if depart > env.now:
                 yield env.timeout(depart - env.now)
             pat = line.patterns[rng.choice(len(line.patterns), p=weights)] if len(line.patterns) > 1 else line.patterns[0]
@@ -139,15 +155,18 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                     backlog[i] = 0.0
             vid = len(voyages)
             voyages.append({"line": line.role, "voyage": vid, "vessel": vessel, "pattern": pat.itinerary, "scheduled": sched,
-                            "arrive_origin": came, "load_start": load_start, "depart": depart,
-                            "wait_origin": max(0.0, load_start - max(came, 0.0)) if came >= 0 else np.nan,
+                            "arrive_origin": came, "load_start": load_start, "load_days": load_end - load_start, "depart": depart,
+                            "wait_origin": max(0.0, load_start - max(came, 0.0)) + (depart - load_end) if came >= 0 else np.nan,
                             "delay": depart - sched, "t": sum(cargo.values()),
                             "backlog_t": sum(backlog.values())})
             if record_trace:
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Espera en Guayaquil",
                               "start": max(came, 0.0), "end": load_start, "node": line.origin})
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Carga en Guayaquil",
-                              "start": load_start, "end": depart, "node": line.origin, "t": sum(cargo.values())})
+                              "start": load_start, "end": load_end, "node": line.origin, "t": sum(cargo.values())})
+                if depart > load_end + 1e-9:
+                    trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Espera en Guayaquil",
+                                  "start": load_end, "end": depart, "node": line.origin})
             env.process(voyage(line, vid, vessel, pat, cargo, depart, store, came))
             k += 1
 

@@ -61,6 +61,7 @@ class Line:
     patterns: list[Pattern]
     headway_source: str = ""
     pending: dict[str, str] = field(default_factory=dict)
+    load_t_per_day: float = NAN       # productividad de carga en el origen: si se conoce, cada viaje carga su carga ÷ productividad
 
     @property
     def islands(self) -> list[str]:
@@ -168,7 +169,8 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
                     reception_days=look(f"ops.reception.{base}.days", f"Ventana de recepción de carga en {origin} ({gopt})"),
                     speed_kn=look(f"net.vessel.{vt}.speed_kn", f"Velocidad del buque {vt}"), payload_t=payload,
                     capacity_t=look(f"net.vessel.{vt}.capacity_t", f"Capacidad de carga por escala del buque {vt}"),
-                    patterns=patterns, headway_source=src)
+                    patterns=patterns, headway_source=src,
+                    load_t_per_day=look(f"ops.loadprod.{base}.t_per_day", "", optional=True))
         if math.isnan(line.fleet):
             rot = line.load_days + sum(_pattern_days(p, line) for p in patterns) / max(1, len(patterns))
             line.fleet = math.ceil(rot / line.headway_days) if not (math.isnan(rot) or math.isnan(line.headway_days)) else NAN

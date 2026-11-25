@@ -203,3 +203,15 @@ def test_current_fleet_mode(line_a3):
     assert d.wait_origin_days == pytest.approx(max(0.0, 2 * 13 - d.rotation_days))
     short = fo.evaluate_fleet(line, dem, v, 365 / 5, 1.0, 545.0, 0.85, 1.2, 13.0)
     assert not short.feasible_service                           # un buque cada 5 días no da
+
+
+def test_loading_time_follows_cargo_per_voyage(setup):
+    """Con productividad de carga, cada viaje carga lo acumulado ÷ productividad: más productividad, menos días cargando."""
+    reg, _, go = setup
+    lp = "ops.loadprod.principal.caraguay.G0.t_per_day"
+    _, base = go("A")
+    _, fast = go("A", reg.with_overrides({lp: 4 * reg.get(lp)}))
+    cb = pd.DataFrame(base.calibration).groupby("line").mean(numeric_only=True)
+    cf = pd.DataFrame(fast.calibration).groupby("line").mean(numeric_only=True)
+    assert cf.loc["principal", "load_days"] == pytest.approx(cb.loc["principal", "load_days"] / 4, rel=0.15)
+    assert cb.loc["principal", "load_days"] == pytest.approx(cb.loc["principal", "t_per_call"] / reg.get(lp), rel=0.1)

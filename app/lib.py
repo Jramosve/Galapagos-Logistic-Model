@@ -1308,22 +1308,42 @@ def loading_sequence() -> pd.DataFrame:
     return pd.read_csv(PROJECT_ROOT / "data" / "inputs" / "operations" / "secuencia_carga.csv")
 
 
-def loading_html(cat_share: dict[str, float]) -> str:
-    """Secuencia de recepción y carga en Guayaquil (lámina ALG): pesada al fondo, media, reefer el día antes del zarpe."""
+def loading_html(cat_share: dict[str, float], days: float | None = None, tons: float | None = None, prod: float | None = None) -> str:
+    """Secuencia de recepción y carga en Guayaquil (lámina ALG): pesada al fondo, media y general, reefer al final.
+    Sin `days`: la lámina de referencia (9 días). Con `days` (carga por escala ÷ productividad), las barras se escalan a ese
+    tiempo con el peso de cada grupo en la demanda; reefer y zarpe van al final, sin duración propia."""
     seq = loading_sequence()
-    n_days = int(seq["day_to"].max())
-    days = "".join(f'<div style="flex:1">Día {d}</div>' for d in range(1, n_days + 1))
-    bars = ""
-    for r in seq.itertuples():
-        w = r.day_to - r.day_from + 1
-        cats = [c for c in str(r.categories).split(";") if c and c != "nan"]
-        share = sum(cat_share.get(c, 0.0) for c in cats)
-        txt = r.short + (f" · {share:.0%}".replace(".", ",") if cats and share else "")
-        bars += f'<div style="flex:{w};background:{r.color}" title="{r.description}">{txt}</div>'
+    if days is None or not days == days:
+        n_days = int(seq["day_to"].max())
+        ticks = "".join(f'<div style="flex:1">Día {d}</div>' for d in range(1, n_days + 1))
+        bars = ""
+        for r in seq.itertuples():
+            cats = [c for c in str(r.categories).split(";") if c and c != "nan"]
+            share = sum(cat_share.get(c, 0.0) for c in cats)
+            bars += (f'<div style="flex:{r.day_to - r.day_from + 1};background:{r.color}" title="{r.description}">'
+                     f'{r.short}{f" · {share:.0%}".replace(".", ",") if cats and share else ""}</div>')
+        head = ""
+    else:
+        bars, used = "", 0.0
+        for r in seq.itertuples():
+            cats = [c for c in str(r.categories).split(";") if c and c != "nan"]
+            if cats:
+                share = sum(cat_share.get(c, 0.0) for c in cats)
+                d = share * days
+                used += share
+                lab = f"{r.short} · {fmt(d, 1)} d"
+                bars += f'<div style="flex:{max(d, 0.01):.3f};background:{r.color}" title="{r.description}">{lab}</div>'
+            else:
+                bars += f'<div style="flex:{0.09 * days:.3f};background:{r.color}" title="{r.description}">{r.short}</div>'
+        full = int(math.floor(days))
+        ticks = "".join(f'<div style="flex:1;text-align:left">día {k}</div>' for k in range(0, full))
+        ticks += f'<div style="flex:{days - full:.3f}"></div><div style="flex:{0.18 * days:.3f}"></div>'   # resto y reefer + zarpe
+        head = (f'<div class="gls-status" style="font-size:.9rem">Carga por escala <b>{fmt(tons)} t</b> ÷ productividad '
+                f'<b>{fmt(prod)} t/día</b> = <b>{fmt(days, 1)} días</b> de carga en Guayaquil</div>')
     notes = " ".join(f"<b>{r.stage}:</b> {r.description}." for r in seq.itertuples() if r.stage != "Zarpe")
-    return (CARD_CSS + f'<div class="gls-seqdays">{days}</div><div class="gls-seq">{bars}</div>'
-            f'<div class="gls-note" style="margin-top:4px">{notes} Porcentaje: peso de esas categorías en la demanda. '
-            f'Fuente: lámina ALG «Recepción y consolidación de carga».</div>')
+    return (CARD_CSS + head + f'<div class="gls-seqdays">{ticks}</div><div class="gls-seq">{bars}</div>'
+            f'<div class="gls-note" style="margin-top:4px">{notes} Reparto del tiempo según el peso de cada grupo en la demanda; '
+            f'el reefer se carga al final. Fuente: lámina ALG «Recepción y consolidación de carga».</div>')
 
 
 def chain_cards(plan, reg, demand_t: dict, demand_base: dict) -> tuple[str, str]:

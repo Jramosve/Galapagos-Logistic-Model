@@ -58,7 +58,9 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
                   "fleet": ln.fleet, "load_days": ln.load_days, "reception_days": ln.reception_days, "islands": ln.islands,
                   "patterns": [{"itinerary": p.itinerary, "stops": [s.node for s in p.stops], "weight": p.weight} for p in ln.patterns]}
                  for ln in lines]
-    ok = [ln for ln in lines if not any(math.isnan(x) for x in (ln.headway_days, ln.fleet, ln.load_days, ln.reception_days,
+    ok = [ln for ln in lines if not any(math.isnan(x) for x in (ln.headway_days, ln.fleet,
+                                                                     ln.load_days if math.isnan(ln.load_t_per_day) else ln.load_t_per_day,
+                                                                     ln.reception_days,
                                                                      ln.speed_kn) + tuple(s.prod_t_per_day for p in ln.patterns
                                                                                           for s in p.stops if s.islands))]
     for ln in lines:
@@ -139,6 +141,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
                              "headway": float(np.mean(np.diff(sorted(x["depart"] for x in vv)))) if len(vv) > 1 else np.nan,
                              "rotation": float(np.mean(cyc)) if cyc else np.nan,
                              "wait_origin": float(np.nanmean([x["wait_origin"] for x in vv])) if vv else np.nan,
+                             "load_days": float(np.mean([x["load_days"] for x in vv])) if vv else np.nan,
                              "t_per_call": float(loads_t.mean()) if len(loads_t) else np.nan,
                              "cv_t_per_call": float(loads_t.std(ddof=1) / loads_t.mean()) if len(loads_t) > 1 and loads_t.mean() else np.nan,
                              "backlog_t": float(np.mean([x["backlog_t"] for x in vv])) if vv else np.nan,
