@@ -1,5 +1,5 @@
 id,label,type,capacity_teu,capacity_t,speed_kn,draft_m,loa_m,source,status,notes
 fusion_actual,Fusión (rutas 1-2),convencional,364,4924,9.12,6.24,100.94,Ficha de ALG (23/11/2026); velocidad media del itinerario y KML,estimado,Capacidad en t = peso muerto; velocidad media (incluye ría y golfo)
-isla_de_la_plata,Isla de la Plata (rutas 1-2),convencional,,,9.12,,91.30,Ficha de ALG (23/11/2026); velocidad media del itinerario ruta 1-2 y KML,estimado,Armador Transnave; GT 3.477. Faltan peso muerto y capacidad
+isla_de_la_plata,Isla de la Plata (rutas 1-2),convencional,,,9.12,,91.3,Ficha de ALG (23/11/2026); velocidad media del itinerario ruta 1-2 y KML,estimado,Armador Transnave; GT 3.477. Faltan peso muerto y capacidad
 isabella_actual,Isabella (Ruta 3),ruta3,,,9.8,,,Itinerario SPTMF ruta 3 (22/10/2026); escalas SPTMF 2025,estimado,Ficha pendiente: capacidad desconocida (2025: 405 t por escala de media)
 paola,Paola (Ruta 3),ruta3,,,9.8,,52.08,Ficha de ALG (23/11/2026); itinerario SPTMF ruta 3,estimado,GT 422. Capacidad pendiente (2026: ≈480 t por escala)
