@@ -11,7 +11,10 @@ from gls.config.sources import design_data as dd
 @pytest.fixture
 def sandbox(tmp_path, monkeypatch):
     reg, cat = tmp_path / "input_registry.csv", tmp_path / "buques_tipo.csv"
-    shutil.copy(dd.REGISTRY, reg)
+    # registro de prueba sin los datos de diseño que se cargan (la prueba no depende de lo que ya haya cargado ALG)
+    req = set(pd.read_csv(dd.REQUEST)["id"])
+    lines = dd.REGISTRY.read_text(encoding="utf-8").split("\r\n")
+    reg.write_text("\r\n".join(l for l in lines if l.split(",", 1)[0] not in req), encoding="utf-8", newline="")
     shutil.copy(dd.CATALOG, cat)
     monkeypatch.setattr(dd, "REGISTRY", reg)
     monkeypatch.setattr(dd, "CATALOG", cat)
