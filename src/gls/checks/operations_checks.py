@@ -15,20 +15,26 @@ TARGETS = [
     ("principal", "rotation", "ops.itin.r12.rotation"),
     ("principal", "wait_origin", "ops.itin.r12.wait_gye"),
     ("principal", "stay_sc_fondeo", "ops.itin.r12.sc_stay"),
-    ("principal", "cv_t_per_call", "ops.sptmf.r12.payload_cv"),
     ("ruta3", "headway", "ops.itin.r3.headway"),
+]
+# Variabilidad de la carga por escala: el «observado» es una aproximación por buque y mes (serie SPTMF mensual), no
+# pesos por escala, y el modelo solo la genera a través del remuestreo del histórico mensual. Se informa aparte y sin
+# aprobar ni suspender hasta tener pesos por escala (auditoría fase 1A, 25/11/2026).
+PROXY_TARGETS = [
+    ("principal", "cv_t_per_call", "ops.sptmf.r12.payload_cv"),
     ("ruta3", "cv_t_per_call", "ops.sptmf.r3.payload_cv"),
 ]
 
 
-def calibration_table(reg: Registry, ops) -> list[dict]:
+def calibration_table(reg: Registry, ops, targets=None) -> list[dict]:
+    targets = TARGETS if targets is None else targets
     rows = []
     if not ops.calibration:
         return rows
     import pandas as pd
 
     c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
-    for line, col, pid in TARGETS:
+    for line, col, pid in targets:
         if pid not in reg or line not in c.index or col not in c.columns:
             continue
         obs, mod = reg.get(pid), float(c.loc[line, col])
@@ -51,8 +57,23 @@ def check_calibration(reg: Registry, ops_by_alt: dict, plans: dict) -> CheckResu
     return ok(name, f"Comparador {ref}: {len(rows)} indicadores dentro de ±{tol:.0%} del itinerario y de la serie SPTMF")
 
 
+def check_load_variability(reg: Registry, ops_by_alt: dict, plans: dict, history_loaded: bool) -> CheckResult:
+    """Variabilidad de la carga por escala frente a la aproximación SPTMF por buque y mes: sin calibrar."""
+    name = "B3.variabilidad_por_escala"
+    ref = next((a for a, p in plans.items() if p.family == "A" and not p.infra_needs and not p.stub), None)
+    if ref is None or ref not in ops_by_alt or not ops_by_alt[ref].calibration:
+        return CheckResult(name, Status.SKIP, "Sin comparador simulado")
+    rows = calibration_table(reg, ops_by_alt[ref], PROXY_TARGETS)
+    items = [f"{r['línea']}: modelo {r['modelo']:.2f} frente a {r['observado']:.2f} (aproximación por buque y mes)" for r in rows]
+    items.append("Para calibrarla hacen falta pesos por escala con fecha (manifiestos SPTMF / Seporgalsa)")
+    if not history_loaded:
+        items.append("Sin históricos en esta máquina: el remuestreo mensual está apagado y la variabilidad sale más baja")
+    return CheckResult(name, Status.WARN, "Sin calibrar: el objetivo es una aproximación, no un dato por escala", items)
+
+
 def check_pending(ops_by_alt: dict) -> CheckResult:
-    items = [f"{a}: {', '.join(o.notes[:1])}" for a, o in ops_by_alt.items() if not o.calibration and not o.stub]
+    items = [f"{a}: {next((n for n in o.notes if 'pendientes' in n), o.notes[0] if o.notes else 'sin simular')}"
+             for a, o in ops_by_alt.items() if not o.calibration and not o.stub]
     if items:
         return CheckResult("B3.alternativas_simuladas", Status.WARN, f"{len(items)} alternativa(s) sin simular por datos pendientes", items)
     return ok("B3.alternativas_simuladas", "Todas las alternativas simuladas")
@@ -78,4 +99,7 @@ def itinerary_ops(reg: Registry, run_result, n_sims: int = 200):
 
 
 def run(reg: Registry, run_result) -> list[CheckResult]:
-    return [check_calibration(reg, itinerary_ops(reg, run_result), run_result.plans), check_pending(run_result.ops)]
+    it_ops = itinerary_ops(reg, run_result)
+    history_loaded = not any("Históricos no disponibles" in n for n in run_result.demand.notes)
+    return [check_calibration(reg, it_ops, run_result.plans),
+            check_load_variability(reg, it_ops, run_result.plans, history_loaded), check_pending(run_result.ops)]

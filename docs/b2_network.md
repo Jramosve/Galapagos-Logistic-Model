@@ -1,6 +1,6 @@
 # B2 — Mapa de la red logística (D1)
 
-Generado con `python -m gls.network` el 24/11/2026 a partir de `data/inputs/network/`. Trazo grueso: buque principal; discontinuo: Ruta 3; nodos en rojo: infraestructura nueva.
+Generado con `python -m gls.network` el 25/11/2026 a partir de `data/inputs/network/`. Trazo grueso: buque principal; discontinuo: Ruta 3; nodos en rojo: infraestructura nueva.
 
 ## Red completa (todas las opciones)
 
@@ -13,7 +13,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
@@ -78,7 +78,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
@@ -114,7 +114,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
@@ -150,7 +150,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
@@ -185,7 +185,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
@@ -221,7 +221,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
@@ -260,7 +260,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
     gye_terminal_nueva["Terminal nueva en PuertoGal (RoRo o multipropósito)"]
@@ -298,7 +298,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     isabela_fondeo["Fondeo de Puerto Villamil"]
     gye_terminal_nueva["Terminal nueva en PuertoGal (RoRo o multipropósito)"]
@@ -337,7 +337,7 @@ flowchart LR
     puertogal["PuertoGal"]
     puerto_villamil["Puerto Villamil"]
     puerto_velasco_ibarra["Puerto Velasco Ibarra"]
-    puerto_ayora["Puerto Ayora"]
+    puerto_ayora["Zona de desconsolidación de Puerto Ayora (Santa Cruz)"]
     itabaca_muelle["Zona de descarga de Itabaca (Santa Cruz)"]
     itabaca_fondeo["Fondeo del canal de Itabaca"]
     isabela_fondeo["Fondeo de Puerto Villamil"]

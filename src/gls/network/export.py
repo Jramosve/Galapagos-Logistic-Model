@@ -59,6 +59,7 @@ EXTRA_REQUESTS = [
     ("retorno.volumen", "t/year", "Volumen y composición de la carga de retorno por buque y ruta; quién paga vacíos y residuos", "Armadores / OPC / ABG", "media"),
     ("baltra.uso_suelo", "na", "Suelo disponible en Baltra (FAE, aeropuerto, puerto de combustibles) y viabilidad de un hub", "MIT / DPNG / FAE", "media"),
     ("cruceros.aprovisionamiento", "t/year", "Puerto de aprovisionamiento de los cruceros (asignación de su carga)", "DPNG / armadores", "media"),
+    ("sptmf.carga_por_escala", "t/call", "Pesos por escala con fecha (manifiestos o reservas por envío): calibrar la variabilidad de la carga por escala de B3 y el modelo de llegadas por envío (auditoría 1A)", "SPTMF / Seporgalsa", "alta"),
 ]
 
 

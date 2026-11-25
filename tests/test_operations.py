@@ -37,6 +37,20 @@ def test_comparator_reproduces_itinerary(setup):
     assert c.loc["principal", "headway"] == pytest.approx(reg.get("ops.itin.r12.headway"), rel=0.05)
     assert c.loc["principal", "rotation"] == pytest.approx(reg.get("ops.itin.r12.rotation"), rel=0.10)
     assert c.loc["principal", "stay_sc_fondeo"] == pytest.approx(reg.get("ops.itin.r12.sc_stay"), rel=0.10)
+
+
+def test_load_variability_with_history(setup):
+    """Con el histórico mensual (data/raw, no versionado) la variabilidad por escala se acerca a la aproximación SPTMF.
+    Sin él, el remuestreo se apaga y la variabilidad baja: no es un fallo del modelo sino falta de datos (auditoría 1A),
+    así que la prueba se salta. Es una aproximación por buque y mes, no una calibración por escala."""
+    reg, d, go = setup
+    if any("Históricos no disponibles" in n for n in d.notes):
+        pytest.skip("Sin históricos SPTMF en data/raw: variabilidad por escala sin calibrar")
+    from gls.checks.operations_checks import ITINERARY_SETUP
+
+    reg = reg.with_overrides({k: reg.get(v) for k, v in ITINERARY_SETUP.items()})
+    _, ops = go("A", reg)
+    c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
     assert c.loc["principal", "cv_t_per_call"] == pytest.approx(reg.get("ops.sptmf.r12.payload_cv"), abs=0.08)
 
 

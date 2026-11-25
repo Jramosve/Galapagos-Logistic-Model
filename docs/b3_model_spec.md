@@ -159,3 +159,11 @@ Orden de lectura y de cálculo:
 - Ids: `ops.sched|load|loadprod.feeder.baltra_hub.<opción del hub>`, `ops.prod.feeder.<nodo>.<opción>` (una productividad por isla), buque `net.vessel.feeder.*`. Todos pendientes en el registro: se fijan en B3.
 - B3 dimensiona el feeder como una línea más (por defecto, escalas mínimas que cumplen el intervalo máximo y buque a medida de la capacidad necesaria). El mapa del contenedor sigue la cadena completa: buque principal → espera en el hub → feeder → gabarra → camión, y el vacío de vuelta.
 - Con valores de prueba (no son datos): un feeder de ~1.800 t cada 12,6 días basta (rotación 3,8 d, uso del 30 %); San Cristóbal pasa de unos 9 días hasta el patio a unos 18,5 por la espera en el hub; Isabela y Floreana, unos 20.
+
+## 14. Auditoría del 25/11/2026: qué se ha corregido
+- **Variabilidad de la carga por escala:** el «observado» (0,19 rutas 1-2; 0,23 Ruta 3) es una aproximación por buque y mes de la serie mensual SPTMF, no pesos por escala, y el modelo solo la genera con el remuestreo del histórico mensual (`data/raw`, no versionado: sin él da 0,10 y 0,09). Sale de la calibración del itinerario y pasa a un check propio, `B3.variabilidad_por_escala`, siempre en WARN («sin calibrar»). Su test se salta si no hay histórico. No se añade ruido para cuadrarla. Para calibrarla: pesos por escala con fecha (petición `sptmf.carga_por_escala`) y un modelo de llegadas por envío (recomendación de la fase 1A).
+- **Sumas con datos desconocidos:** la demanda anual por isla (orquestador) y la mensual de B3 usan `np.sum`: un dato de entrada desconocido deja el total en NaN, no en cero.
+- **Semillas:** B1 usa la del escenario y B3 `ops.sim.seed` (números aleatorios comunes entre alternativas); las dos se imprimen y B3 la anota en sus notas.
+- **Consolas de Windows (cp1252):** los comandos `gls.orchestrator` y `gls.checks` ya no se rompen al imprimir «σ».
+- **Diseño de capacidades y bucle de flota:** el diseño figura como stub en `RunResult.stubs` y el bucle B2 ↔ B3 se declara como no optimizador hasta tener B4.
+- **README:** tabla de estado real por bloque.

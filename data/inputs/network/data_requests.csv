@@ -7,6 +7,7 @@ itinerario.multiescala,fraction,Itinerario mixto: fracción de la carga (o de lo
 net.barge.gabarras_actuales.count,t/trip,Número de gabarras disponibles (gabarras_actuales),A;A2;A3;B,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
 net.barge.gabarras_nuevas.capacity_t,t/trip,Capacidad de carga por viaje de la gabarra (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
 net.barge.gabarras_nuevas.count,t/trip,Número de gabarras disponibles (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
+net.node.caraguay.capacity_t_year,t/year,Capacidad actual de caraguay (t/año),A;A1;A2;A3;B,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
 net.node.floreana_fondeo.capacity_t_year,t/year,Capacidad actual de floreana_fondeo (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
 net.node.isabela_fondeo.capacity_t_year,t/year,Capacidad actual de isabela_fondeo (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
 net.node.itabaca_fondeo.capacity_t_year,t/year,Capacidad actual de itabaca_fondeo (t/año),A;A1;A2;A3;B1;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
@@ -44,6 +45,7 @@ ops.time.port.ruta3.gye_terminal_nueva.G2,days,Estancia del buque ruta3 en gye_t
 rotacion.atraque_guayaquil,days,Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d),todas,Seporgalsa / armadores,alta,pendiente
 rotacion.retorno,nm,Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación),todas,ALG,alta,pendiente
 ruta3.carga,t/year,Ruta 3 (Isabella y Paola): ¿cómo llega a Isabela el 8 % de la carga (≈7.000 t) si en 2025 el Isabella llevó ≈4.460 t y Paola no tuvo escalas?,todas,ALG / SPTMF,alta,pendiente
+sptmf.carga_por_escala,t/call,Pesos por escala con fecha (manifiestos o reservas por envío): calibrar la variabilidad de la carga por escala de B3 y el modelo de llegadas por envío (auditoría 1A),todas,SPTMF / Seporgalsa,alta,pendiente
 unidad.carga,fraction,"Reparto de la carga por unidad (contenedor, paletizada, suelta, rodada) por categoría",todas,ABG / armadores,alta,pendiente
 baltra.distancias,nm,"Distancias de Baltra a Guayaquil, San Cristóbal, Isabela y Floreana (opción de hub)",todas,ALG,media,pendiente
 baltra.uso_suelo,na,"Suelo disponible en Baltra (FAE, aeropuerto, puerto de combustibles) y viabilidad de un hub",todas,MIT / DPNG / FAE,media,pendiente
@@ -52,6 +54,7 @@ contenedores.reparto,count,185 / 65 contenedores por buque (74 / 26 %) frente a 
 cruceros.aprovisionamiento,t/year,Puerto de aprovisionamiento de los cruceros (asignación de su carga),todas,DPNG / armadores,media,pendiente
 net.node.baltra_canal.capacity_t_year,t/year,Capacidad actual de baltra_canal (t/año),C,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
 net.node.baltra_hub.capacity_t_year,t/year,Capacidad actual de baltra_hub (t/año),C,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.gye_terminal_nueva.capacity_t_year,t/year,Capacidad actual de gye_terminal_nueva (t/año),B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
 net.vessel.feeder.availability,fraction,Disponibilidad anual del feeder,C,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
 net.vessel.multiproposito.availability,fraction,Disponibilidad anual del buque multiproposito (fracción del año operativa),B1;C;D,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
 net.vessel.roro.availability,fraction,Disponibilidad anual del buque roro (fracción del año operativa),B,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente

@@ -49,7 +49,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     tables = tables or load_network_tables()
     yi = t.coords["year"].index(year)
     v = t.sel(direction="in")[:, yi]                           # [sim, month, island, category]
-    monthly = np.nansum(v, axis=3)                             # [sim, month, island]
+    monthly = np.sum(v, axis=3)                                # [sim, month, island]; NaN de entrada → NaN, no cero
     annual_mean = dict(zip(islands, monthly.sum(axis=1).mean(axis=0)))
     lines, notes = build_lines(reg, tables, plan, annual_mean)
     out.notes += notes
@@ -85,7 +85,10 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     offshore_nodes = {n for n in tables.nodes["id"] if tables.node(n)["kind"] == "fondeo"}
 
     n = len(sims) if n_sims is None else min(n_sims, len(sims))
-    rng = np.random.default_rng(int(_get(reg, "ops.sim.seed", 20261124)))
+    seed = int(_get(reg, "ops.sim.seed", 20261124))
+    rng = np.random.default_rng(seed)
+    out.notes.append(f"Semilla de B3: {seed} (ops.sim.seed), independiente de la de demanda: todas las alternativas ven "
+                     "los mismos números aleatorios en la operación")
     res = {k: np.full((len(sims), len(islands)), np.nan) for k in ("e2e", "e2e_max", "freq", "port_h", "occ", "moves")}
     sail = np.full(len(sims), np.nan)
     trans = np.full(len(sims), np.nan)

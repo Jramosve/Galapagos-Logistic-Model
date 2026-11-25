@@ -3,12 +3,20 @@
 Modelo del sistema logístico de abastecimiento de Galápagos (Bloque 1, Prefactibilidad y CNI).
 Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). Especificación: [`docs/model_spec.md`](docs/model_spec.md) v0.2 (arquitectura v5).
 
-## Estado: B1 Demanda en construcción (paso 0 de la spec v0.2 cerrado)
-- Contratos de datos (`src/gls/contracts.py`), orquestador (`src/gls/orchestrator.py`) y un stub por bloque B1–B7: la cadena completa corre con las 4 alternativas y 1.000 simulaciones.
-- B1 Demanda: Monte Carlo en tres capas parametrizado con `data/inputs/demand_parameters.xlsx` (ver `docs/demand_model.md`). Las capas sin parámetros están apagadas y avisadas. B2–B6 siguen en stub (NaN). B7 calcula percentiles y los abanicos de demanda.
-- Checks 1–3 (contratos, índice de simulación, percentiles solo en B7) y 4–9 (los que dependen de bloques en stub dan SKIP).
+## Estado (25/11/2026)
 
-Siguiente: sustituir los stubs en el orden B1 → B2 → B3 → B4 → B5 → B6 → B7.
+| Bloque | Estado | Qué hace hoy | Qué falta |
+|---|---|---|---|
+| B1 Demanda | Implementado | Monte Carlo por isla, categoría y mes; calibrado a 2025 (87.563 t) | 4 capas aleatorias apagadas por falta de parámetros (Dirichlet de composición e isla, eventos, crecimiento incierto): los percentiles están condicionados a eso. Remuestreo del histórico solo si existe `data/raw/historicos_sptmf.xlsx` |
+| B2 Red | Implementado | Motor de configuraciones, rutas, flujos y dimensionamiento preliminar | Reparto oficial por isla (la Ruta 3 sale +61 % en escalas frente a 2025) |
+| Diseño de capacidades | Stub | Solo la demanda de diseño por isla | Patio, muelle y atraques (NaN): llegan con B4 |
+| B3 Operación | Parcial | SimPy de un año: rutas 1-2, Ruta 3 y feeder desde el hub; flota y calendario en `fleet_opt` | A1, B1, B, C y D sin simular hasta tener sus datos de diseño; variabilidad de la carga por escala sin calibrar (aproximación por buque y mes) |
+| Iteración de flota B2 ↔ B3 | No implementada | El orquestador repite B2 → B3 con el mismo diseño | Criterio de parada y coste (B4) |
+| B4 Costes | Stub | — | Petición de datos en `docs/b4_peticion_datos.xlsx` |
+| B5 Financiero, B6 Ambiental | Stub | — | B4, perímetro y precios sombra |
+| B7 Decisión | Parcial | Percentiles y abanicos de demanda | Ranking: no se presenta hasta que todas las alternativas tengan la misma cobertura y existan B4 y B5 |
+
+Checks: `python -m gls.checks base` (SKIP = el bloque que da el dato no existe o falta un input; nunca cuenta como aprobado). Semillas: B1 usa la del escenario y B3 la suya (`ops.sim.seed`), y las dos se imprimen al ejecutar `python -m gls.orchestrator`.
 
 ## Uso
 ```bash

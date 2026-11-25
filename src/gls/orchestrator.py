@@ -7,8 +7,13 @@ Reglas:
    (`size_design`, única excepción declarada a la regla 4) y después se evalúa
    cada simulación con esa infraestructura fija.
 4. Los percentiles de resultados solo se calculan en B7.
-5. Iteración de flota B2 ↔ B3 hasta cumplir el contorno al menor coste
-   (`net.fleet.max_iterations`; con stubs, una sola iteración).
+5. Iteración de flota B2 ↔ B3 hasta cumplir el contorno al menor coste: **todavía no implementada**. Hoy el bucle
+   repite B2 → B3 con el mismo diseño `net.fleet.max_iterations` veces, sin criterio de parada ni coste (hace falta B4),
+   y lo deja escrito en `RunResult.log`. La flota se dimensiona en B3 (`operations.fleet_opt`), no aquí.
+6. El diseño de capacidades (`Design`: patio, muelle, atraques) sigue en stub (NaN) y figura en `RunResult.stubs`.
+
+Semillas: B1 usa la del escenario (`simulation.seed`); B3 usa `ops.sim.seed`, independiente a propósito para que todas
+las alternativas vean los mismos números aleatorios en la operación. Las dos se imprimen al ejecutar.
 
 Uso: `python -m gls.orchestrator [escenario]`.
 """
@@ -45,7 +50,8 @@ class RunResult:
     @property
     def stubs(self) -> list[str]:
         out = []
-        for name, obj in [("B1", self.demand), *[(f"B2[{a}]", p) for a, p in self.plans.items()],
+        for name, obj in [("B1", self.demand), *[(f"Diseño[{a}]", d) for a, d in self.designs.items()],
+                          *[(f"B2[{a}]", p) for a, p in self.plans.items()],
                           *[(f"B3[{a}]", o) for a, o in self.ops.items()], *[(f"B4[{a}]", c) for a, c in self.costs.items()],
                           *[(f"B5[{a}]", f) for a, f in self.fin.items()], *[(f"B6[{a}]", e) for a, e in self.env.items()],
                           ("B7", self.decision)]:
@@ -58,7 +64,7 @@ def annual_inbound_by_island(d: DemandCube) -> np.ndarray:
     """[sim, año, isla] en t/año de entrada."""
     t = d.fields["t"]
     v = t.sel(direction="in")  # [sim, year, month, island, category]
-    return np.nansum(v, axis=(2, 4))
+    return np.sum(v, axis=(2, 4))     # un dato de entrada desconocido (NaN) deja el total en NaN: nunca cuenta como cero
 
 
 def size_design(reg: Registry, d: DemandCube, alternative: str, pct: float) -> Design:
@@ -122,7 +128,7 @@ def run(sc: Scenario) -> RunResult:
             _check(res, f"B2[{alt}]→", plan)
             ops = operations.run(reg, plan, design, dem)
             _check(res, f"B3[{alt}]→", ops)
-            # Con stubs no hay criterio de parada: el contorno se evalúa cuando B3 sea real.
+            # Sin criterio de parada ni coste (B4): repite con el mismo diseño. No es una optimización.
         cf = costs.run(reg, plan, design, ops)
         _check(res, f"B4[{alt}]→", cf)
         fr = finance.run(reg, cf, dem, ops, sc.perimeter)
@@ -130,7 +136,7 @@ def run(sc: Scenario) -> RunResult:
         er = environment.run(reg, plan, ops)
         _check(res, f"B6[{alt}]→", er)
         res.plans[alt], res.designs[alt], res.ops[alt], res.costs[alt], res.fin[alt], res.env[alt] = plan, design, ops, cf, fr, er
-        res.log.append(f"{alt}: {max_iter} iteración(es) de flota")
+        res.log.append(f"{alt}: {max_iter} pasada(s) B2 → B3 con el mismo diseño (sin optimización de flota todavía)")
 
     pcts = sorted({sc.percentiles.lenders, sc.percentiles.base_case, sc.percentiles.capacity})
     res.decision = evaluation.run(reg, {a: [res.ops[a], res.fin[a], res.env[a]] for a in sc.alternatives}, pcts)
@@ -139,8 +145,14 @@ def run(sc: Scenario) -> RunResult:
 
 
 def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):          # consolas de Windows en cp1252: no romper al imprimir «σ»
+        sys.stdout.reconfigure(errors="replace")
     argv = sys.argv[1:] if argv is None else argv
-    r = run(load_scenario(argv[0] if argv else "base"))
+    sc = load_scenario(argv[0] if argv else "base")
+    r = run(sc)
+    reg = sc.resolved_registry()
+    ops_seed = int(reg.get("ops.sim.seed")) if "ops.sim.seed" in reg else "no fijada"
+    print(f"Semillas: demanda (B1) {sc.simulation.seed}; operación (B3) {ops_seed}")
     ann = annual_inbound_by_island(r.demand)
     print(f"Escenario {r.scenario}: {r.n_sims} simulaciones, alternativas {list(r.plans)}")
     print(f"Demanda de entrada año base: {np.nanmean(ann[:, 0, :].sum(axis=1)):,.0f} t")
