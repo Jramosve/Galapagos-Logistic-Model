@@ -44,8 +44,12 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
 
     berths = {}
     voyages, stops, deliveries, trace = [], [], [], []
+    # Hub: la carga de las islas servidas en feeder queda en el hub (lotes: disponible, t, recepción media, recepción mínima)
+    hub_isl = {i: ln.source_hub for ln in lines if ln.source_hub for i in ln.islands}
+    hub_batches = {i: [] for i in hub_isl}
 
-    def voyage(line: Line, vid: int, vessel: int, pattern, cargo: dict, depart: float, store, arrived_at_origin: float):
+    def voyage(line: Line, vid: int, vessel: int, pattern, cargo: dict, depart: float, store, arrived_at_origin: float,
+               meta: dict | None = None):
         t = depart
         legs_nm = []
         prev = line.origin
@@ -71,6 +75,16 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
             stops.append({"line": line.role, "voyage": vid, "vessel": vessel, "node": s.node, "arrive": arr, "start": start,
                           "end_discharge": end_dis, "leave": leave, "queue_days": start - arr, "t": t_here})
             for i in s.islands:
+                if cargo.get(i, 0.0) > 0 and not line.source_hub and hub_isl.get(i) == s.node:
+                    hub_batches[i].append([end_dis, cargo[i], depart - line.reception_days / 2, depart - line.reception_days])
+                    continue
+                if cargo.get(i, 0.0) > 0 and meta and i in meta:      # feeder: plazo desde la recepción en PuertoGal
+                    rm, r0 = meta[i]
+                    deliveries.append({"line": line.role, "voyage": vid, "island": i, "t": cargo[i], "depart": depart,
+                                       "start": start, "end": end_dis,
+                                       "e2e_mean": start + (end_dis - start) / 2 - rm + road_days.get(i, 0.0),
+                                       "e2e_max": end_dis - r0 + road_days.get(i, 0.0)})
+                    continue
                 if cargo.get(i, 0.0) > 0:
                     deliveries.append({"line": line.role, "voyage": vid, "island": i, "t": cargo[i], "depart": depart,
                                        "start": start, "end": end_dis,
@@ -119,7 +133,10 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
             prod = line.load_t_per_day
 
             def load_time(until):                 # días de carga con lo acumulado hasta `until` (tope: capacidad)
-                q = sum(backlog[i] + arrived(i, last_pick[i], until) for i in line.islands)
+                if line.source_hub:
+                    q = sum(b[1] for i in line.islands for b in hub_batches[i] if b[0] <= until)
+                else:
+                    q = sum(backlog[i] + arrived(i, last_pick[i], until) for i in line.islands)
                 if not _isnan(line.capacity_t):
                     q = min(q, line.capacity_t)
                 return q / prod
@@ -139,13 +156,36 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
             if depart > env.now:
                 yield env.timeout(depart - env.now)
             pat = line.patterns[rng.choice(len(line.patterns), p=weights)] if len(line.patterns) > 1 else line.patterns[0]
-            cargo = {}
-            for i in pat.islands:
-                q = backlog[i] + arrived(i, last_pick[i], depart)
-                last_pick[i] = depart
-                cargo[i] = q
+            cargo, meta = {}, None
+            if line.source_hub:                   # feeder: toma del stock del hub, por orden de llegada y hasta su capacidad
+                meta = {}
+                room = line.capacity_t if not _isnan(line.capacity_t) else float("inf")
+                for i in pat.islands:
+                    taken, wsum, r0, rest = 0.0, 0.0, float("inf"), []
+                    for b in hub_batches[i]:
+                        if b[0] <= depart and room - taken > 1e-9:
+                            q_ = min(b[1], room - taken)
+                            taken += q_
+                            wsum += q_ * b[2]
+                            r0 = min(r0, b[3])
+                            if b[1] - q_ > 1e-9:
+                                rest.append([b[0], b[1] - q_, b[2], b[3]])
+                        else:
+                            rest.append(b)
+                    hub_batches[i] = rest
+                    cargo[i] = taken
+                    meta[i] = (wsum / taken if taken else np.nan, r0)
+                    room -= taken
+                    backlog[i] = sum(b[1] for b in rest if b[0] <= depart)
+            else:
+                for i in pat.islands:
+                    q = backlog[i] + arrived(i, last_pick[i], depart)
+                    last_pick[i] = depart
+                    cargo[i] = q
             tot = sum(cargo.values())
-            if not _isnan(line.capacity_t) and tot > line.capacity_t:
+            if line.source_hub:
+                pass
+            elif not _isnan(line.capacity_t) and tot > line.capacity_t:
                 f = line.capacity_t / tot
                 for i in cargo:
                     backlog[i] = cargo[i] * (1 - f)
@@ -160,14 +200,15 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                             "delay": depart - sched, "t": sum(cargo.values()),
                             "backlog_t": sum(backlog.values())})
             if record_trace:
-                trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Espera en Guayaquil",
+                where = "el hub" if line.source_hub else "Guayaquil"
+                trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Espera en {where}",
                               "start": max(came, 0.0), "end": load_start, "node": line.origin})
-                trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Carga en Guayaquil",
+                trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Carga en {where}",
                               "start": load_start, "end": load_end, "node": line.origin, "t": sum(cargo.values())})
                 if depart > load_end + 1e-9:
-                    trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": "Espera en Guayaquil",
+                    trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Espera en {where}",
                                   "start": load_end, "end": depart, "node": line.origin})
-            env.process(voyage(line, vid, vessel, pat, cargo, depart, store, came))
+            env.process(voyage(line, vid, vessel, pat, cargo, depart, store, came, meta))
             k += 1
 
     for line in lines:

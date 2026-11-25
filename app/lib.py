@@ -874,8 +874,11 @@ def _along(pts, frac):
     return pts[-1]
 
 
-def journey_timeline(line, cargo_by_island: dict, prods: dict, load_days: float, speed: float, reg) -> tuple[dict, float]:
-    """Tramos (t0, t1, puntos, etapa) del buque y de un contenedor por isla, en días, para un viaje tipo."""
+def journey_timeline(line, cargo_by_island: dict, prods: dict, load_days: float, speed: float, reg,
+                     routes: dict | None = None, feeders: dict | None = None) -> tuple[dict, float]:
+    """Tramos (t0, t1, puntos, etapa) del buque y de un contenedor por isla, en días, para un viaje tipo.
+    `routes[isla]`: tramos (desde, hasta, modo) que siguen a la escala del buque (gabarra, feeder, camión, cruce del canal).
+    `feeders[isla]`: {"wait", "load", "speed", "dis"} del feeder desde el hub."""
     tb = tables()
     xy = {r.id: (float(r.lat), float(r.lon)) for r in tb.nodes.itertuples() if str(r.lat) not in ("", "nan")}
     links = tb.links
@@ -913,32 +916,51 @@ def journey_timeline(line, cargo_by_island: dict, prods: dict, load_days: float,
     dur = pat.nm_return / speed / 24
     actors["Buque"].append((t, t + dur, pts, "Navegación de regreso a Guayaquil"))
     T = t + dur
-    # contenedores: PuertoGal → porteo → buque → gabarra → camión → patio → vacío de vuelta
+    # contenedores: PuertoGal → porteo → buque → (hub → feeder) → gabarra → camión → patio → vacío de vuelta
+    STEP = {"gabarra": (0.15, "Transbordo en gabarra"), "terrestre": (0.2, "Camión"), "cruce_canal": (0.15, "Cruce del canal")}
+    links = tb.links.to_dict("records")
+    end_all = T
     for i, ev in island_events.items():
-        seq = []
-        seq.append((-1.0, 0.0, [road_pg[0]], "Recepción en PuertoGal"))
-        seq.append((0.0, 0.3, road_pg, "Porteo PuertoGal → muelle"))
-        seq.append((0.3, ev["mid"], None, "A bordo"))           # None = sigue al buque
-        berth = next((l["to"] for l in links.to_dict("records") if l["from"] == ev["node"] and l["mode"] == "gabarra"), None)
-        dest = next((l["to"] for l in links.to_dict("records") if l["from"] == (berth or ev["node"]) and l["mode"] == "terrestre"), None)
-        t0 = ev["mid"]
-        if berth and berth in xy:
-            seq.append((t0, t0 + 0.15, [xy[ev["node"]], xy[berth]], "Transbordo en gabarra"))
-            t0 += 0.15
-        if dest and dest in xy:
-            road = path_between(berth or ev["node"], dest, xy)[0]
-            seq.append((t0, t0 + 0.2, road, "Camión al centro de desconsolidación"))
-            ret_t = (ev["leave"] + (ev["ret"] or 0)) - 0.4
-            seq.append((t0 + 0.2, max(t0 + 0.2, ret_t), [xy[dest]], "Desconsolidación"))
-            seq.append((max(t0 + 0.2, ret_t), max(t0 + 0.4, ret_t + 0.2), road[::-1], "Vacío de vuelta al muelle"))
-            t1 = max(t0 + 0.4, ret_t + 0.2)
-            if berth and berth in xy:
-                seq.append((t1, t1 + 0.15, [xy[berth], xy[ev["node"]]], "Vacío en gabarra al buque"))
-                t1 += 0.15
-            seq.append((t1, T, None, "Vacío a bordo, de vuelta a Guayaquil"))
+        legs = (routes or {}).get(i)
+        if legs is None:                          # sin rutas: gabarra y camión desde el nodo de la escala
+            berth = next((l["to"] for l in links if l["from"] == ev["node"] and l["mode"] == "gabarra"), None)
+            dest = next((l["to"] for l in links if l["from"] == (berth or ev["node"]) and l["mode"] == "terrestre"), None)
+            legs = ([(ev["node"], berth, "gabarra")] if berth else []) + ([(berth or ev["node"], dest, "terrestre")] if dest else [])
+        legs = [x for x in legs if x[0] in xy and x[1] in xy]
+        seq = [(-1.0, 0.0, [road_pg[0]], "Recepción en PuertoGal"), (0.0, 0.3, road_pg, "Porteo PuertoGal → muelle"),
+               (0.3, ev["mid"], None, "A bordo")]
+        t0, back = ev["mid"], []
+        for f, to, mode in legs:
+            pts = path_between(f, to, xy)[0]
+            if mode == "maritimo_feeder":
+                fd = (feeders or {}).get(i, {})
+                w, ld = fd.get("wait", 0.0), fd.get("load", 0.0)
+                sail = haversine(xy[f], xy[to]) / 1.852 / max(fd.get("speed", 10.0), 1e-6) / 24 * 1.15
+                seq.append((t0, t0 + w, [xy[f]], "Espera en el hub de Baltra al feeder"))
+                seq.append((t0 + w, t0 + w + ld, [xy[f]], "Carga en el feeder"))
+                seq.append((t0 + w + ld, t0 + w + ld + sail, pts, f"Feeder hacia {NODE_SHORT.get(to, to)}"))
+                t0 += w + ld + sail + fd.get("dis", 0.0) / 2
+                back.append((pts[::-1], sail, "Vacío de vuelta al hub en feeder"))
+            else:
+                d, lab = STEP.get(mode, (0.2, mode))
+                lab = "Camión al centro de desconsolidación" if mode == "terrestre" and to in ("sc_desconsolidacion", "puerto_ayora") else lab
+                seq.append((t0, t0 + d, pts, lab))
+                t0 += d
+                back.append((pts[::-1], d, {"gabarra": "Vacío en gabarra", "terrestre": "Vacío de vuelta en camión",
+                                            "cruce_canal": "Vacío de vuelta por el canal"}.get(mode, "Vacío de vuelta")))
+        last = legs[-1][1] if legs else ev["node"]
+        ret_t = max(t0 + 0.5, (ev["leave"] + (ev["ret"] or 0)) - sum(x[1] for x in back) - 0.05)
+        seq.append((t0, ret_t, [xy[last]], "Desconsolidación"))
+        t1 = ret_t
+        for pts, d, lab in reversed(back):
+            seq.append((t1, t1 + d, pts, lab))
+            t1 += d
+        seq.append((t1, max(t1, T), None, "Vacío a bordo, de vuelta a Guayaquil"))
+        end_c = max(t1, T)
+        seq.append((end_c, end_c + 0.3, road_pg[::-1], "Vacío a PuertoGal"))
+        end_all = max(end_all, end_c + 0.3)
         actors[f"Contenedor {ISLAND_LABEL.get(i, i)}"] = seq
-        actors[f"Contenedor {ISLAND_LABEL.get(i, i)}"].append((T, T + 0.3, road_pg[::-1], "Vacío a PuertoGal"))
-    return actors, T + 0.3
+    return actors, end_all
 
 
 def _pos(actor_segs, vessel_segs, t):
@@ -997,8 +1019,8 @@ def journey_figure(actors: dict, T: float, view: str, step: float = 0.25):
 
 # ------------------------------------------------------------ Resumen: visor del sistema (animación de un año)
 VIEWER_VIEWS = ["ruta", "guayaquil", "archipielago", "san_cristobal", "santa_cruz", "isabela", "floreana"]
-LINE_NAME = {"principal": "Rutas 1-2", "ruta3": "Ruta 3"}
-LINE_COLOR = {"principal": "#1F6FB2", "ruta3": "#D9822B"}
+LINE_NAME = {"principal": "Rutas 1-2", "ruta3": "Ruta 3", **{f"feeder_{i}": f"Feeder {ISLAND_LABEL[i]}" for i in ISLAND_LABEL}}
+LINE_COLOR = {"principal": "#1F6FB2", "ruta3": "#D9822B", **{f"feeder_{i}": TEAL for i in ISLAND_LABEL}}
 
 
 @st.cache_data(show_spinner="Simulando el año de operación de esta solución…", max_entries=12)
@@ -1064,7 +1086,7 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
                                  "text": f"navegando hacia {NODE_SHORT.get(x.to, x.to)}", "tons": tons, "tons_after": tons})
                 elif isinstance(x.node, str) and x.node in xy:
                     at = list(xy[x.node])
-                    home = home or (at if stage in ("Espera en Guayaquil", "Carga en Guayaquil") else None)
+                    home = home or (at if stage.startswith(("Espera en", "Carga en")) else None)
                     if stage.startswith("Escala de retorno"):
                         f = x.src
                         if isinstance(f, str) and f in xy and f != x.node:
@@ -1089,12 +1111,11 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
                         else:
                             transfers.append(("truck", x.node, float(x.start_dis), float(x.end_dis), t_here))
                     else:
-                        tons = float(x.t) if stage == "Carga en Guayaquil" and not pd.isna(x.t) else 0.0
-                        segs.append({"t0": x.start, "t1": x.end, "kind": "origen", "at": at,
-                                     "text": "carga en Guayaquil" if stage == "Carga en Guayaquil" else "espera en Guayaquil",
+                        tons = float(x.t) if stage.startswith("Carga en") and not pd.isna(x.t) else 0.0
+                        segs.append({"t0": x.start, "t1": x.end, "kind": "origen", "at": at, "text": stage[0].lower() + stage[1:],
                                      "tons": tons, "tons_after": tons})
             home = home or (segs[0].get("at") if segs and segs[0].get("at") else list(xy.get(plan.origin, (0, 0))))
-            vessels.append({"name": f"{LINE_NAME.get(line, line)} · buque {vessel + 1}", "short": f"{'R1-2' if line == 'principal' else 'R3'}·{vessel + 1}",
+            vessels.append({"name": f"{LINE_NAME.get(line, line)} · buque {vessel + 1}", "short": f"{ {'principal': 'R1-2', 'ruta3': 'R3'}.get(line, 'F ' + ISLAND_LABEL.get(line.replace('feeder_', ''), '')[:3]) }·{vessel + 1}",
                             "color": LINE_COLOR.get(line, NAVY), "home": home, "segs": segs})
     # gabarras (fondeo → muelle) y camiones (muelle → patio) durante cada descarga
     links = tb.links.to_dict("records")

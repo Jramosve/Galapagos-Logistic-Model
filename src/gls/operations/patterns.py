@@ -62,6 +62,7 @@ class Line:
     headway_source: str = ""
     pending: dict[str, str] = field(default_factory=dict)
     load_t_per_day: float = NAN       # productividad de carga en el origen: si se conoce, cada viaje carga su carga ÷ productividad
+    source_hub: str = ""              # feeder: la carga sale del stock del hub que deja el buque principal (no de la demanda diaria)
 
     @property
     def islands(self) -> list[str]:
@@ -163,22 +164,76 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
             t_role = sum(annual_t.get(i, NAN) for i in {i for p in patterns for i in p.islands})
             headway = 365 * payload / t_role if t_role else NAN
             src = "derivado: 365 × carga por escala / demanda del año"
+        lp = look(f"ops.loadprod.{base}.t_per_day", "", optional=True)
         line = Line(role=role, vessel_type=vt, origin=origin, origin_option=gopt, headway_days=headway,
                     fleet=look(f"ops.sched.{base}.fleet", "", optional=True),
-                    load_days=look(f"ops.load.{base}.days", f"Días de carga del buque {role} en {origin} ({gopt})"),
+                    load_days=look(f"ops.load.{base}.days", f"Días de carga del buque {role} en {origin} ({gopt})",
+                                   optional=not math.isnan(lp), default=payload / lp if lp == lp and lp else NAN),
                     reception_days=look(f"ops.reception.{base}.days", f"Ventana de recepción de carga en {origin} ({gopt})"),
                     speed_kn=look(f"net.vessel.{vt}.speed_kn", f"Velocidad del buque {vt}"), payload_t=payload,
                     capacity_t=look(f"net.vessel.{vt}.capacity_t", f"Capacidad de carga por escala del buque {vt}"),
-                    patterns=patterns, headway_source=src,
-                    load_t_per_day=look(f"ops.loadprod.{base}.t_per_day", "", optional=True))
+                    patterns=patterns, headway_source=src, load_t_per_day=lp)
         if math.isnan(line.fleet):
             rot = line.load_days + sum(_pattern_days(p, line) for p in patterns) / max(1, len(patterns))
             line.fleet = math.ceil(rot / line.headway_days) if not (math.isnan(rot) or math.isnan(line.headway_days)) else NAN
         line.pending = look.pending
         lines.append(line)
-    if any(v["role"] == "feeder" for v in plan.vessels):
-        notes.append("Feeders desde el hub: no simulados en B3 v0.1 (islas servidas en feeder en NaN)")
+    lines += _feeder_lines(reg, tables, plan, gov, annual_t, notes)
     return lines, notes
+
+
+def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_t: dict, notes: list) -> list[Line]:
+    """Un feeder por isla desde el hub (ida y vuelta). Su carga es la que el buque principal deja en el hub para esa isla.
+    Ids: ops.sched / ops.load / ops.loadprod .feeder_<isla>.<hub>.<opción del hub>; descarga ops.prod.feeder_<isla>.<nodo>.<opción>;
+    buque net.vessel.feeder.*."""
+    out = []
+    r3 = getattr(plan, "origin_r3", None)
+    for isl, path in plan.routes.items():
+        if isl.startswith("retorno") or "|" in isl:
+            continue
+        legs = [lid for lid in path if tables.link(lid)["mode"] == "maritimo_feeder"]
+        if not legs:
+            continue
+        hub, dest = tables.ends(legs[0], plan.origin, r3)[:2]
+        look = _Look(reg)
+        role = f"feeder_{isl}"
+        hopt = gov.get(hub, "")
+        base = f"{role}.{hub}.{hopt}"
+        vt = "feeder"
+        dopt = gov.get(dest, "sin_decision")
+        stop = Stop(node=dest, islands=[isl], option=dopt, nm_from_prev=look.dist(hub, dest),
+                    prod_t_per_day=look(f"ops.prod.{role}.{dest}.{dopt}.t_per_day", f"Descarga del feeder en {dest} ({dopt})"),
+                    dwell_days=look(f"ops.dwell.{role}.{dest}.{dopt}.days", "", optional=True, default=0.0),
+                    min_stay_days=look(f"ops.min_stay.{role}.{dest}.{dopt}.days", "", optional=True, default=0.0),
+                    return_call_days=look(f"ops.return_call.{role}.{dest}.{dopt}.days", "", optional=True, default=0.0))
+        pat = Pattern(itinerary="feeder", islands=[isl], stops=[stop], nm_return=look.dist(dest, hub), weight=1.0)
+        def vv(attr, why):                        # buque del feeder de esta isla si se ha fijado; si no, el feeder tipo
+            pid = f"net.vessel.{role}.{attr}"
+            return look(pid, "") if pid in reg and reg.param(pid).base is not None else look(f"net.vessel.{vt}.{attr}", why)
+
+        payload = vv("payload_t", "Carga media por escala del feeder")
+        hw_id = f"ops.sched.{base}.headway_days"
+        if hw_id in reg:
+            headway, src = look(hw_id, ""), "registro"
+        else:
+            t = annual_t.get(isl, NAN)
+            headway = 365 * payload / t if t else NAN
+            src = "derivado: 365 × carga por escala / demanda del año"
+        lp = look(f"ops.loadprod.{base}.t_per_day", f"Productividad de carga del feeder en el hub ({hopt})")
+        line = Line(role=role, vessel_type=vt, origin=hub, origin_option=hopt, headway_days=headway,
+                    fleet=look(f"ops.sched.{base}.fleet", "", optional=True),
+                    load_days=payload / lp if lp == lp and lp else NAN, reception_days=0.0,
+                    speed_kn=vv("speed_kn", "Velocidad del feeder"), payload_t=payload,
+                    capacity_t=vv("capacity_t", "Capacidad por escala del feeder"),
+                    patterns=[pat], headway_source=src, load_t_per_day=lp, source_hub=hub)
+        if math.isnan(line.fleet):
+            rot = line.load_days + _pattern_days(pat, line)
+            line.fleet = math.ceil(rot / line.headway_days) if not (math.isnan(rot) or math.isnan(line.headway_days)) else NAN
+        line.pending = look.pending
+        out.append(line)
+    if any(tables.link(l)["mode"] == "cruce_canal" for p in plan.routes.values() for l in p):
+        notes.append("Cruce del canal de Itabaca desde el hub: sin tiempo propio todavía (ops.crossing.*): Santa Cruz cuenta desde la descarga en el hub")
+    return out
 
 
 def _pattern_days(p: Pattern, line: Line) -> float:

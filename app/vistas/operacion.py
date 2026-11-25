@@ -21,11 +21,15 @@ lib.header("B3 · Operación",
            "Flota y buque de cada línea, valores operativos de cada puerto y simulación del año, para la solución definida en B2.")
 tb = lib.tables()
 NAN = float("nan")
-LINE_LABEL = {"principal": "Rutas 1-2", "ruta3": "Ruta 3"}
-LINE_ISL = {"principal": "San Cristóbal y Santa Cruz", "ruta3": "Isabela y Floreana"}
-CV_ID = {"principal": "ops.sptmf.r12.payload_cv", "ruta3": "ops.sptmf.r3.payload_cv"}
+LINE_LABEL = lib.LINE_NAME
+CV_ID = {"principal": "ops.sptmf.r12.payload_cv", "ruta3": "ops.sptmf.r3.payload_cv"}       # feeders: la de las rutas 1-2 (supuesto)
 DEF_VESSEL = {"principal": "fusion_actual", "ruta3": "isabella_actual"}
-DEF_MAXH = {"principal": None, "ruta3": 18.0}      # Ruta 3: intervalo del itinerario SPTMF (22/10/2026)
+DEF_MAXH = {"ruta3": 18.0}      # Ruta 3: intervalo del itinerario SPTMF (22/10/2026)
+
+
+def line_islands(ln) -> str:
+    isl = [lib.ISLAND_LABEL.get(i, i) for i in ln.islands]
+    return isl[0] if len(isl) == 1 else ", ".join(isl[:-1]) + " y " + isl[-1]
 
 sol = lib.solution()
 lib.solution_banner(sol)
@@ -51,8 +55,9 @@ dem_y = dict(zip(islands, np.percentile(s["island"][:, iy, :], q, axis=0)))
 reg0 = lib.registry_with(load_scenario(sc).resolved_registry(), sol["tests"])
 plan, lines0, notes = lib.plan_and_lines(reg0, sol["cfg"], sol["family"], dem_base, dem_y)
 lines0 = [ln for ln in lines0 if ln.role in LINE_LABEL]
+feeder_lines = [ln for ln in lines0 if ln.source_hub]
 if not lines0:
-    st.markdown('<div class="gls-note">Esta solución no tiene líneas simulables (se sirve con feeders desde el hub, aún no simulados).</div>',
+    st.markdown('<div class="gls-note">Esta solución no tiene líneas simulables.</div>',
                 unsafe_allow_html=True)
     st.stop()
 offshore = {n for n in tb.nodes["id"] if tb.node(n)["kind"] == "fondeo"}
@@ -89,24 +94,30 @@ with exp2:
     for line0 in lines0:
         role = line0.role
         base_id = f"{role}.{line0.origin}.{line0.origin_option}"
-        lib.label(f"{LINE_LABEL[role]} · {LINE_ISL[role]} · sale de {lib.node_name(line0.origin)}")
+        lib.label(f"{LINE_LABEL[role]} · {line_islands(line0)} · sale de {lib.node_name(line0.origin)}")
         stops = [st_ for st_ in line0.patterns[0].stops if st_.islands]
         cols = st.columns(len(stops) + 1)
         with cols[0]:
+            where = "Hub de Baltra · carga del feeder" if line0.source_hub else f"Guayaquil · {lib.NODE_SHORT.get(line0.origin, line0.origin)}"
             st.markdown(f'<div style="font-weight:700;color:{lib.NAVY};border-bottom:2px solid {lib.NAVY};padding-bottom:3px;'
-                        f'margin-bottom:2px">Guayaquil · {lib.NODE_SHORT.get(line0.origin, line0.origin)}</div>'
+                        f'margin-bottom:2px">{where}</div>'
                         f'<div class="gls-note" style="margin-bottom:6px">Depende de: {lib.option_label(line0.origin_option)}</div>',
                         unsafe_allow_html=True)
             load_prod = num(cols[0], "Productividad de carga (t/día)", f"{role}:lp", g(f"ops.loadprod.{base_id}.t_per_day"), 0.0, 50000.0, 10.0)
-            unload_prod = num(cols[0], "Productividad de descarga del retorno (t/día)", f"{role}:up", NAN, 0.0, 50000.0, 10.0,
-                              help="Vacíos y carga de retorno, en toneladas equivalentes. Vacío: no se suma (hoy va dentro de los días "
-                                   "de carga calibrados).")
-            reception = num(cols[0], "Ventana de recepción de carga (d)", f"{role}:rec", g(f"ops.reception.{base_id}.days"), 0.0, 40.0, 0.25)
+            if line0.source_hub:
+                unload_prod, reception = NAN, 0.0
+            else:
+                unload_prod = num(cols[0], "Productividad de descarga del retorno (t/día)", f"{role}:up", NAN, 0.0, 50000.0, 10.0,
+                                  help="Vacíos y carga de retorno, en toneladas equivalentes. Vacío: no se suma (hoy va dentro de los días "
+                                       "de carga calibrados).")
+                reception = num(cols[0], "Ventana de recepción de carga (d)", f"{role}:rec", g(f"ops.reception.{base_id}.days"), 0.0, 40.0, 0.25)
         prods, ops_ov, rates = {}, {f"ops.reception.{base_id}.days": reception}, {}
         for col, s_ in zip(cols[1:], stops):
             isl = s_.islands[0]
-            col.markdown(f'<div style="font-weight:700;color:{lib.NAVY};border-bottom:2px solid {lib.ISLAND_COLOR.get(isl, lib.GREY)};'
-                         f'padding-bottom:3px;margin-bottom:2px">{lib.ISLAND_LABEL.get(isl, isl)} · {lib.NODE_SHORT.get(s_.node, s_.node)}</div>'
+            ttl = (f"Hub de Baltra · descarga de {len(s_.islands)} islas" if len(s_.islands) > 1
+                   else f"{lib.ISLAND_LABEL.get(isl, isl)} · {lib.NODE_SHORT.get(s_.node, s_.node)}")
+            col.markdown(f'<div style="font-weight:700;color:{lib.NAVY};border-bottom:2px solid {lib.ISLAND_COLOR.get(isl, lib.GREY) if len(s_.islands) == 1 else lib.TEAL};'
+                         f'padding-bottom:3px;margin-bottom:2px">{ttl}</div>'
                          f'<div class="gls-note" style="margin-bottom:6px">Depende de: {lib.option_label(s_.option, s_.node)}</div>',
                          unsafe_allow_html=True)
             k = f"{role}:{s_.node}"
@@ -163,17 +174,27 @@ with exp1:
     z = num(c[1], "Margen de punta (z)", "z", reg0.get("ops.design.peak_z"), 0.0, 3.0, 0.1, help="1,28 = escala P90")
     umin = num(c[2], "Ocupación media mínima por escala (mínima espera)", "umin", 0.5, 0.0, 1.0, 0.05,
                help="Criterio de diseño por validar con ALG: evita bajar la espera a base de escalas casi vacías. 0 = sin límite.")
-    cols = st.columns(len(L))
+    if feeder_lines:
+        st.markdown('<div class="gls-note">Con hub en Baltra el buque principal descarga todas las islas en el hub y un <b>feeder por isla</b> '
+                    "reparte desde allí (Santa Cruz, por el cruce del canal). Cada feeder se dimensiona como una línea: buque, escalas y "
+                    "buques necesarios; su carga es la que deja el buque principal en el hub.</div>", unsafe_allow_html=True)
+    roles = list(L)
+    cols = []
+    for k0 in range(0, len(roles), 2):
+        cols += list(st.columns(2))
     for col, (role, d) in zip(cols, L.items()):
         line = d["line"]
         with col:
-            st.markdown(f'<div style="font-weight:700;color:{lib.LINE_COLOR[role]};border-bottom:2px solid {lib.LINE_COLOR[role]};'
-                        f'padding-bottom:3px;margin-bottom:6px">{LINE_LABEL[role]} · {LINE_ISL[role]}</div>', unsafe_allow_html=True)
-            mode = lib.sticky(st.radio, "Cómo se dimensiona", f"{ns}:{role}:mode", options=list(MODES), format_func=MODES.get)
+            colr = lib.LINE_COLOR.get(role, lib.TEAL)
+            st.markdown(f'<div style="font-weight:700;color:{colr};border-bottom:2px solid {colr};'
+                        f'padding-bottom:3px;margin-bottom:6px;margin-top:10px">{LINE_LABEL[role]} · {line_islands(line)}</div>', unsafe_allow_html=True)
+            modes = list(MODES) if not line.source_hub else ["escalas", "espera", "buque"]
+            mode = lib.sticky(st.radio, "Cómo se dimensiona", f"{ns}:{role}:mode", options=modes, format_func=MODES.get)
             cc = st.columns(2)
-            max_h = num(cc[0], "Intervalo máximo entre escalas (d)", f"{role}:maxh", DEF_MAXH[role] or reg0.get("ops.contour.max_headway_days"),
+            max_h = num(cc[0], "Intervalo máximo entre escalas (d)", f"{role}:maxh", DEF_MAXH.get(role) or reg0.get("ops.contour.max_headway_days"),
                         3.0, 60.0, 0.5, help="Requisito de servicio (lo fija el cliente). Ruta 3: hoy 18 días.")
-            cv = num(cc[1], "Variabilidad de la carga por escala", f"{role}:cv", reg0.get(CV_ID[role]), 0.0, 1.0, 0.01)
+            cv = num(cc[1], "Variabilidad de la carga por escala", f"{role}:cv", reg0.get(CV_ID.get(role, "ops.sptmf.r12.payload_cv")), 0.0, 1.0, 0.01,
+                     help="Feeders: la de las rutas 1-2 (supuesto)" if line.source_hub else None)
             peak = 1 + z * cv
             if mode == "actual":
                 fleet_now = [v for v in specs if v.id in CURRENT[role]] if line.origin_option in ("G0", "G3") else []
@@ -197,7 +218,7 @@ with exp1:
                                                d["unload_prod"])
             elif mode in ("espera", "buque"):
                 opts = [v.id for v in specs] + ["__nuevo__"]
-                dflt = opts.index(DEF_VESSEL[role]) if DEF_VESSEL[role] in opts else 0
+                dflt = opts.index(DEF_VESSEL[role]) if DEF_VESSEL.get(role) in opts else len(opts) - 1
                 pick = lib.sticky(st.selectbox, "Buque tipo", f"{ns}:{role}:vessel", options=opts, index=dflt,
                                   format_func=lambda i: "Nuevo buque tipo…" if i == "__nuevo__" else
                                   next(f"{v.label} · " + (f"{lib.fmt(v.capacity_t)} t" if not math.isnan(v.capacity_t) else "capacidad pendiente")
@@ -229,10 +250,12 @@ with exp1:
                     design = fo.solve_for_vessel(line, dem_y, vessel, d["load_prod"], u, peak, max_h, d["unload_prod"])
             else:
                 cc = st.columns(2)
-                n_calls = num(cc[0], "Escalas al año", f"{role}:calls", 28.0 if role == "principal" else 21.0, 4.0, 200.0, 1.0)
+                n_calls = num(cc[0], "Escalas al año", f"{role}:calls", float(math.ceil(365 / max_h - 1e-9)), 4.0, 400.0, 1.0,
+                              help="Por defecto, las mínimas que cumplen el intervalo máximo")
                 spd = num(cc[1], "Velocidad del buque (nudos)", f"{role}:spd", line.speed_kn, 0.0, 25.0, 0.5)
+                pool = [v for v in specs if not line.source_hub or v.type == "feeder"]     # feeder: solo buques tipo feeder
                 need, d2 = fo.solve_for_calls(line, dem_y, n_calls, [fo.VesselSpec(v.id, v.label, v.type, v.capacity_t, spd, v.capacity_teu)
-                                                                      for v in specs], d["load_prod"], u, peak, max_h, d["unload_prod"])
+                                                                      for v in pool], d["load_prod"], u, peak, max_h, d["unload_prod"])
                 vessel = fo.VesselSpec("requerido", f"Buque de {lib.fmt(need)} t", line.vessel_type, need, spd, need / t_teu)
                 design = d2 if d2 is not None else fo.evaluate(line, dem_y, vessel, n_calls, d["load_prod"], u, peak, max_h, d["unload_prod"])
                 if d2 is not None:
@@ -253,9 +276,9 @@ with exp1:
     lib.label(f"Resultado en paralelo · demanda {year} P{q}")
     rows = {"Buque tipo": lambda x: x.vessel, "Capacidad por escala (t)": lambda x: x.capacity_t, "Carga media por escala (t)": lambda x: x.cargo_per_call_t,
             "Ocupación media": lambda x: x.load_factor_mean, "Escalas al año": lambda x: x.calls_year, "Un zarpe cada (d)": lambda x: x.headway_days,
-            "Días en Guayaquil cargando y descargando": lambda x: x.load_days, "Navegación, ida y vuelta (d)": lambda x: x.sea_days,
+            "Días en el puerto de salida (carga y descarga)": lambda x: x.load_days, "Navegación, ida y vuelta (d)": lambda x: x.sea_days,
             "Días en las islas (descarga y vacíos)": lambda x: x.stop_days, "Rotación (d)": lambda x: x.rotation_days,
-            "Buques necesarios": lambda x: x.fleet, "Espera en Guayaquil por viaje (d)": lambda x: x.wait_origin_days,
+            "Buques necesarios": lambda x: x.fleet, "Espera en el puerto de salida por viaje (d)": lambda x: x.wait_origin_days,
             "Días de buque parado al año": lambda x: x.idle_days_year, "Uso de la flota": lambda x: x.fleet_utilization}
     tab = pd.DataFrame({"Indicador": list(rows)} | {LINE_LABEL[r]: [f(d["design"]) for f in rows.values()] for r, d in L.items()})
     for r in L:
@@ -263,8 +286,16 @@ with exp1:
                               (lib.fmt(v, 1) if isinstance(v, float) and k.endswith("(d)") or k.startswith("Días") else
                                (lib.fmt(v) if isinstance(v, (int, float)) else v)) for k, v in zip(tab["Indicador"], tab[LINE_LABEL[r]])]
     lib.grid(tab)
-    st.markdown('<div class="gls-note">Rotación = días en Guayaquil + navegación + días en las islas. Buques = rotación ÷ intervalo, redondeado '
-                'hacia arriba. Espera en Guayaquil = buques × intervalo − rotación: lo que el buque espera atracado a su próximo zarpe.</div>',
+    fd_ok = [d["design"] for d in L.values() if d["line"].source_hub and d["ok"]]
+    if fd_ok:
+        own = sum(x.fleet for x in fd_ok)
+        shared = math.ceil(sum(x.vessel_days_used for x in fd_ok) / 365 - 1e-9)
+        st.markdown(f'<div class="gls-status">Feeders: <b>{lib.fmt(own)}</b> buques si cada isla tiene el suyo; <b>{lib.fmt(shared)}</b> si la '
+                    f'flota feeder se comparte entre islas (días de buque al año ÷ 365). Con buques de capacidades distintas, la flota '
+                    "compartida necesita el buque de la isla más exigente.</div>", unsafe_allow_html=True)
+    st.markdown('<div class="gls-note">Puerto de salida: Guayaquil para las rutas 1-2 y la Ruta 3; el hub de Baltra para los feeders. '
+                'Rotación = días en el puerto de salida + navegación + días en las islas. Buques = rotación ÷ intervalo, redondeado '
+                'hacia arriba. Espera = buques × intervalo − rotación: lo que el buque espera a su próximo zarpe.</div>',
                 unsafe_allow_html=True)
 
     lib.label(f"Buques necesarios según el año (demanda P{q}; con la flota actual, el hueco indica que deja de bastar)")
@@ -289,7 +320,7 @@ with exp1:
                     d_ = fo.solve_for_vessel(d["line"], dy, vv, d["load_prod"], u, d["peak"], d["max_h"], d["unload_prod"])
             yrs.append(y_)
             fl.append(d_.fleet)
-        fig.add_trace(go.Scatter(x=yrs, y=fl, mode="lines", line=dict(shape="hv", color=lib.LINE_COLOR[role], width=2.5),
+        fig.add_trace(go.Scatter(x=yrs, y=fl, mode="lines", line=dict(shape="hv", color=lib.LINE_COLOR.get(role, lib.TEAL), width=2.5),
                                  name=LINE_LABEL[role], hovertemplate="%{x}: %{y} buques<extra>" + LINE_LABEL[role] + "</extra>"))
     lib.style_fig(fig, 260)
     fig.update_layout(yaxis_title="buques", margin=dict(l=60, r=30, t=20, b=40))
@@ -304,7 +335,7 @@ with seq_box:
     for role, d in L.items():
         de = d["design"]
         days_load = de.cargo_per_call_t / d["load_prod"] if d["load_prod"] == d["load_prod"] and d["load_prod"] else float("nan")
-        st.markdown(f'<div style="font-weight:700;color:{lib.LINE_COLOR[role]};margin-top:10px">{LINE_LABEL[role]}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div style="font-weight:700;color:{lib.LINE_COLOR.get(role, lib.TEAL)};margin-top:10px">{LINE_LABEL[role]}</div>', unsafe_allow_html=True)
         if days_load == days_load:
             st.markdown(lib.loading_html(cat_share, days_load, de.cargo_per_call_t, d["load_prod"]), unsafe_allow_html=True)
         else:
@@ -319,7 +350,7 @@ for role, d in L.items():
     if not d["ok"]:
         continue
     de, v_, b = d["design"], d["vessel"], d["base_id"]
-    vt = d["line"].vessel_type
+    vt = role if d["line"].source_hub else d["line"].vessel_type        # cada feeder con su buque
     sim_ov.update(d["ops_ov"])
     sim_ov.update({f"ops.sched.{b}.headway_days": de.headway_days, f"ops.sched.{b}.fleet": de.fleet, f"ops.load.{b}.days": de.load_days,
                    f"ops.loadprod.{b}.t_per_day": d["load_prod"],
@@ -364,10 +395,12 @@ with exp3:
                 t_["end"] = t_["end"].clip(upper=win[1])
                 t_["buque"] = t_["line"].map(LINE_LABEL) + " · buque " + (t_["vessel"] + 1).astype(str)
                 stage_col = {"Espera en Guayaquil": "#C9D3DE", "Carga en Guayaquil": lib.NAVY, "Navegación y retorno": "#9CC3E6",
+                             "Espera en el hub": "#C9D3DE", "Carga en el hub": lib.TEAL,
                              "Escala de retorno (vacíos)": "#F2C38F"}
                 fig = go.Figure()
                 order = sorted(t_["buque"].unique(), reverse=True)
-                for stage in ["Navegación y retorno", "Espera en Guayaquil", "Carga en Guayaquil", "Escala de retorno (vacíos)"] + sorted(
+                for stage in ["Navegación y retorno", "Espera en Guayaquil", "Carga en Guayaquil", "Espera en el hub", "Carga en el hub",
+                              "Escala de retorno (vacíos)"] + sorted(
                         x for x in t_["stage"].unique() if x.startswith("Escala ") and "retorno" not in x):
                     x = t_[t_["stage"] == stage]
                     if x.empty:
@@ -387,12 +420,27 @@ with exp3:
                 st.markdown('<div class="gls-note">Una simulación. La barra azul claro es el viaje completo; encima, las escalas. '
                             'Gris: espera en Guayaquil hasta el embarque; azul marino: carga.</div>', unsafe_allow_html=True)
             with t_m:
-                ok_roles = [ro for ro in L if L[ro]["ok"]]
+                ok_roles = [ro for ro in L if L[ro]["ok"] and not L[ro]["line"].source_hub]
                 ro = st.radio("Línea", ok_roles, horizontal=True, format_func=LINE_LABEL.get, key="b3:jline")
                 d = L[ro]
                 de = d["design"]
                 cargo_call = {i: dem_y.get(i, 0) / de.calls_year for s_ in d["line"].patterns[0].stops for i in s_.islands}
-                actors, T = lib.journey_timeline(d["line"], cargo_call, d["prods"], de.load_days, d["vessel"].speed_kn, reg0)
+                routes, feeders = {}, {}
+                for k, path in plan.routes.items():
+                    isl_k = k.split("|")[0]
+                    if k.startswith("retorno") or ("|" in k and not k.endswith("|multiescala")):
+                        continue
+                    routes[isl_k] = [tb.ends(l, plan.origin, plan.origin_r3) for l in path
+                                     if tb.link(l)["mode"] not in ("maritimo_principal", "maritimo_ruta3")]
+                for fr, fd in L.items():
+                    if fd["line"].source_hub and fd["ok"]:
+                        fde, isl_f = fd["design"], fd["line"].islands[0]
+                        st_f = fd["line"].patterns[0].stops[0]
+                        feeders[isl_f] = {"wait": fde.headway_days / 2, "speed": fd["vessel"].speed_kn,
+                                          "load": fde.cargo_per_call_t / fd["load_prod"] if fd["load_prod"] else 0.0,
+                                          "dis": fde.cargo_per_call_t / st_f.prod_t_per_day if st_f.prod_t_per_day else 0.0}
+                actors, T = lib.journey_timeline(d["line"], cargo_call, d["prods"], de.load_days, d["vessel"].speed_kn, reg0,
+                                                 routes=routes, feeders=feeders)
                 view = st.radio("Vista", ["ruta", "guayaquil", "san_cristobal", "santa_cruz", "isabela", "floreana"], horizontal=True,
                                 format_func=lambda v_: {"ruta": "Ruta completa", "guayaquil": "Guayaquil", "san_cristobal": "San Cristóbal",
                                                         "santa_cruz": "Santa Cruz", "isabela": "Isabela", "floreana": "Floreana"}[v_])
