@@ -67,12 +67,12 @@ def num(col, label, key, value, lo, hi, step, **kw):
     return NAN if out is None else float(out)
 
 
-exp1 = st.expander("2 · Flota y tipo de buque de cada línea", expanded=True)
-exp2 = st.expander("3 · Valores operativos: Guayaquil y descarga en cada isla", expanded=True)
-exp3 = st.expander("4 · Simulación del año de operación", expanded=True)
-exp4 = st.expander("5 · Transbordo en gabarra")
-exp5 = st.expander("6 · Tiempos reales de los buques (itinerarios SPTMF)")
-exp6 = st.expander("7 · Detalle técnico")
+exp1 = lib.section(2, "Flota y tipo de buque de cada línea", expanded=True)
+exp2 = lib.section(3, "Valores operativos: Guayaquil y descarga en cada isla", expanded=True)
+exp3 = lib.section(4, "Simulación del año de operación", expanded=True)
+exp4 = lib.section(5, "Transbordo en gabarra")
+exp5 = lib.section(6, "Tiempos reales de los buques (itinerarios SPTMF)")
+exp6 = lib.section(7, "Detalle técnico")
 
 # ============================================================== 3 · valores operativos (alimentan la flota)
 L = {}
@@ -299,8 +299,9 @@ for role, d in L.items():
                    f"net.vessel.{vt}.capacity_t": de.capacity_t, f"net.vessel.{vt}.payload_t": de.cargo_per_call_t,
                    f"net.vessel.{vt}.speed_kn": v_.speed_kn})
 sim_ov = {k: float(v) for k, v in {**sol["tests"], **sim_ov}.items() if not (isinstance(v, float) and math.isnan(v))}
-st.session_state["flota"] = {"key": key_cfg, "sc": sc, "year": year, "overrides": sim_ov,
-                             "lines": [r for r, d in L.items() if d["ok"]]}
+st.session_state["flota"] = {"key": key_cfg, "sc": sc, "year": year, "q": q, "overrides": sim_ov,
+                             "lines": [r for r, d in L.items() if d["ok"]],
+                             "designs": {LINE_LABEL[r]: {"modo": MODES[d["mode"]], **d["design"].as_dict()} for r, d in L.items()}}
 
 with exp3:
     if not any(d["ok"] for d in L.values()):

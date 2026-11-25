@@ -137,6 +137,15 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
                 role = MODE_VESSEL_ROLE.get(mode)
                 if role:
                     by_role.setdefault(role, {})[key] = q
+    # Acceso terrestre al puerto de origen (p. ej. porteo PuertoGal → Caraguay): no está en las rutas por isla, que
+    # empiezan en el muelle; lleva toda la carga que embarca en ese muelle.
+    for lid in ev.active_links:
+        f, t, mode = _resolved(tables, lid, ev)
+        if lid in link_flows or mode != "terrestre" or t not in (ev.origin, ev.origin_r3):
+            continue
+        link_flows[lid] = sum(t_isl[k] for k, path in ev.routes.items()
+                              if not k.startswith("retorno:") and path and _resolved(tables, path[0], ev)[0] == t)
+        node_flows[t] = node_flows.get(t, 0.0) + link_flows[lid]
     if any(k.startswith("retorno:") for k in ev.routes):
         look.pending.setdefault("dem.out_coef.*", "Coeficientes de salida por categoría de B1 (vacíos, residuos, retorno): flujos de retorno")
         notes.append("Flujos de retorno (vacíos, residuos, reciclables) en NaN hasta tener los coeficientes de salida de B1")

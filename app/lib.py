@@ -603,10 +603,28 @@ def variables_dictionary(scenario: str = "base"):
 # ------------------------------------------------------------ B2: pasos, mensajes y cadena
 def step(n: int, title: str, note: str = "") -> None:
     """Encabezado de paso numerado (número grande)."""
-    st.markdown(f'<div style="display:flex;align-items:baseline;gap:14px;margin:26px 0 8px 0;border-bottom:1px solid #DCE3EB;'
-                f'padding-bottom:6px"><div style="font-size:2.4rem;font-weight:700;color:{BLUE};line-height:1">{n}</div>'
-                f'<div><div style="font-size:1.02rem;font-weight:600;color:{NAVY};text-transform:uppercase;letter-spacing:.8px">{title}</div>'
+    st.markdown(f'<div style="display:flex;align-items:center;gap:14px;margin:26px 0 8px 0;border-bottom:1px solid #DCE3EB;'
+                f'padding-bottom:8px"><div style="font-size:2.4rem;font-weight:700;color:{BLUE};line-height:1;min-width:1.4rem">{n}</div>'
+                f'<div><div style="font-size:1.02rem;font-weight:600;color:{NAVY};text-transform:uppercase;letter-spacing:.8px;line-height:1.3">{title}</div>'
                 + (f'<div class="gls-note">{note}</div>' if note else "") + "</div></div>", unsafe_allow_html=True)
+
+
+def section(n: int, title: str, expanded: bool = False):
+    """Paso numerado plegable: mismo aspecto que `step` (número grande y título), sin caja; se abre y se cierra."""
+    key = f"glssec{n}"
+    st.markdown(f"""<style>
+      .st-key-{key} [data-testid="stExpander"] details {{border:none !important; border-bottom:1px solid #DCE3EB !important;
+          border-radius:0 !important; background:transparent !important;}}
+      .st-key-{key} [data-testid="stExpander"] summary {{padding:14px 0 8px 0 !important; background:transparent !important;}}
+      .st-key-{key} [data-testid="stExpander"] summary:hover p {{color:{BLUE} !important;}}
+      .st-key-{key} [data-testid="stExpander"] summary p {{display:flex; align-items:center; gap:14px; margin:0;
+          font-size:1.02rem !important; font-weight:600; color:{NAVY}; text-transform:uppercase; letter-spacing:.8px;}}
+      .st-key-{key} [data-testid="stExpander"] summary p::before {{content:"{n}"; font-size:2.4rem; font-weight:700; color:{BLUE};
+          line-height:1; min-width:1.4rem; letter-spacing:0;}}
+      .st-key-{key} [data-testid="stExpanderDetails"] {{padding-left:0 !important; padding-right:0 !important;}}
+    </style>""", unsafe_allow_html=True)
+    with st.container(key=key):
+        return st.expander(title, expanded=expanded)
 
 
 CAP_TEXT = {"atraque_directo": "un muelle de atraque directo", "rampa_roro": "una rampa RoRo", "grua_lolo": "grúas de muelle",
@@ -1139,3 +1157,104 @@ def pending_label(pid: str, why: str) -> str:
     except (KeyError, IndexError):
         pass
     return why
+
+
+# ------------------------------------------------------------ Validación: todos los resultados en Excel
+DESIGN_COLS = {"modo": "Cómo se dimensiona", "vessel": "Buque tipo", "capacity_t": "Capacidad por escala (t)",
+               "cargo_per_call_t": "Carga media por escala (t)", "design_cargo_t": "Carga de diseño por escala (t)",
+               "load_factor_mean": "Ocupación media", "calls_year": "Escalas al año", "headway_days": "Un zarpe cada (d)",
+               "load_days": "Días en Guayaquil (carga y descarga)", "unload_days": "de ellos, descarga del retorno (d)",
+               "sea_days": "Navegación (d)", "stop_days": "Días en las islas (d)", "rotation_days": "Rotación (d)",
+               "fleet": "Buques", "wait_origin_days": "Espera en Guayaquil por viaje (d)", "idle_days_year": "Días de buque parado al año",
+               "vessel_days_used": "Días de buque en servicio al año", "fleet_utilization": "Uso de la flota",
+               "feasible_capacity": "Cumple capacidad", "feasible_service": "Cumple servicio", "binding": "Qué limita"}
+
+
+def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q: int, n_sims: int = 200) -> bytes:
+    """Libro Excel con todos los resultados de la solución definida: demanda (B1), red (B2), flota y operación (B3),
+    checks, inputs del registro y datos pendientes. Lo desconocido va vacío (NaN), nunca como cero."""
+    import io
+    from datetime import datetime
+
+    tb = tables()
+    key_cfg = tuple(sorted(sol["cfg"].items()))
+    fleet_ok = bool(flota) and flota.get("key") == key_cfg
+    overrides = {**sol["tests"], **(flota["overrides"] if fleet_ok else {})}
+    reg = registry_with(load_scenario(scenario).resolved_registry(), overrides)
+    s = demand_summary(scenario, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
+                                                      "dem.vis.noise_sd": 0.079}.items())))
+    years, isl = s["years"], s["islands"]
+    iy = years.index(year)
+    dem_base = dict(zip(isl, s["island"][:, 0, :].mean(axis=0)))
+    dem_y = dict(zip(isl, np.percentile(s["island"][:, iy, :], q, axis=0)))
+    plan = plan_for(reg, sol["cfg"], sol["family"], dem_base, dem_y)
+    r = ops_sim(scenario, key_cfg, sol["family"], year, n_sims, tuple(sorted({k: float(v) for k, v in overrides.items()}.items())))
+    sheets = {}
+    sheets["Portada"] = pd.DataFrame([
+        ("Proyecto", "APP · Sistema logístico de abastecimiento de Galápagos"), ("Documento", "Resultados del modelo · documento de trabajo, uso interno"),
+        ("Generado", datetime.now().strftime("%d/%m/%Y %H:%M")), ("Solución", sol["name"]),
+        ("Escenario de demanda", SCENARIO_LABEL.get(scenario, scenario)), ("Año de dimensionamiento y simulación", year),
+        ("Percentil de diseño", f"P{q}"), ("Simulaciones de demanda (B1 / B3)", f"1.000 / {n_sims}"),
+        ("Flota", "definida en B3" if fleet_ok else "valores del registro (no se ha definido en B3 para esta solución)"),
+        ("Celdas vacías", "dato pendiente o no aplicable (nunca cero)")], columns=["Campo", "Valor"])
+    sheets["Solución"] = pd.DataFrame([{"Decisión": DECISION_LABEL.get(d, d), "Opción": o, "Descripción": tb.option(d, o)["label"]}
+                                       for d, o in sol["cfg"].items()])
+    rows = []
+    for k_, y_ in enumerate(years):
+        tot = s["total"][:, k_]
+        row = {"Año": y_, "Total P10 (t)": np.percentile(tot, 10), "Total P50 (t)": np.percentile(tot, 50),
+               "Total P90 (t)": np.percentile(tot, 90)}
+        row.update({f"{ISLAND_LABEL.get(i, i)} P{q} (t)": np.percentile(s["island"][:, k_, j], q) for j, i in enumerate(isl)})
+        rows.append(row)
+    sheets["B1 Demanda"] = pd.DataFrame(rows)
+    sheets["B2 Cadena"] = pd.DataFrame([{"Isla": ISLAND_LABEL.get(k.split("|")[0], k), "Variante": k.split("|")[1] if "|" in k else "",
+                                         "Enlaces": " > ".join(p_)} for k, p_ in plan.routes.items()])
+    sheets["B2 Enlaces"] = pd.DataFrame([{"Enlace": l["link"], "Desde": node_name(l["from"]), "Hasta": node_name(l["to"]),
+                                          "Modo": MODE_LABEL.get(l["mode"], l["mode"]), "t/año base": l["t_year_base"],
+                                          f"t/año diseño {year} P{q}": l["t_year_design"]} for l in plan.legs])
+    sheets["B2 Buques"] = pd.DataFrame(plan.vessels)
+    sheets["B2 Estado"] = pd.DataFrame([{"Tipo": "estado", "Detalle": STATUS_LABEL.get(plan.status, plan.status)}]
+                                       + [{"Tipo": "no viable", "Detalle": v} for v in plan.violations]
+                                       + [{"Tipo": "estudio", "Detalle": v} for v in plan.studies]
+                                       + [{"Tipo": "inversión sin uso", "Detalle": v} for v in plan.redundant])
+    if fleet_ok and flota.get("designs"):
+        des = pd.DataFrame(flota["designs"]).rename(index=DESIGN_COLS)
+        des.index.name = "Indicador"
+        sheets["B3 Flota"] = des.reset_index()
+    if not r["calibration"].empty:
+        cal = r["calibration"].groupby("line").mean(numeric_only=True).reset_index()
+        cal["line"] = cal["line"].map(LINE_NAME).fillna(cal["line"])
+        sheets["B3 Líneas"] = cal.rename(columns={"line": "Línea", "departures": "Zarpes al año", "headway": "Intervalo (d)",
+                                                  "rotation": "Ciclo del buque con espera (d)", "wait_origin": "Espera en Guayaquil (d)",
+                                                  "t_per_call": "t por escala", "cv_t_per_call": "CV t por escala",
+                                                  "backlog_t": "Carga en tierra por zarpe (t)", "queue_days": "Cola en escala (d)"}).drop(columns=["sim"], errors="ignore")
+        sheets["B3 Islas"] = pd.DataFrame([{
+            "Isla": ISLAND_LABEL.get(i, i), "Días medios hasta el patio": np.nanmean(r["e2e"][:, j]),
+            "Días medios P90": np.nanpercentile(r["e2e"][:, j], 90) if np.isfinite(r["e2e"][:, j]).any() else np.nan,
+            "Días máximos": np.nanmean(r["e2e_max"][:, j]) if r["e2e_max"] is not None else np.nan,
+            "Escalas al mes": np.nanmean(r["freq"][:, j]), "Ocupación del fondeo o muelle": np.nanmean(r["occ"][:, j])}
+            for j, i in enumerate(r["islands"])])
+        sheets["B3 Sistema"] = pd.DataFrame([("Carga dentro del plazo", np.nanmean(r["comp"]), f"plazo {fmt(r['contour'])} d"),
+                                             ("Intervalos por encima de la autonomía", np.nanmean(r["pgap"]), f"perecederos {fmt(r['autonomy'])} d")],
+                                            columns=["Indicador", "Valor", "Referencia"])
+        sheets["B3 Traza (1 simulación)"] = r["trace"]
+    sheets["B3 Notas"] = pd.DataFrame({"Nota": r["notes"]})
+    sheets["Checks"] = checks(scenario)
+    regp = reg.params
+    sheets["Inputs"] = pd.DataFrame([{"Id": p.id, "Nombre": p.name, "Valor": p.base, "Unidad": p.unit, "Bajo": p.low, "Alto": p.high,
+                                      "Estado": p.status, "Fuente": p.source, "Editable por": p.editable_by,
+                                      "Cambiado en el dashboard": "sí" if p.id in overrides else ""} for p in regp])
+    sheets["Datos pendientes"] = pd.read_csv(tb.path / "data_requests.csv")
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
+        for name, df in sheets.items():
+            df.to_excel(xw, sheet_name=name[:31], index=False)
+            ws = xw.sheets[name[:31]]
+            ws.freeze_panes = "A2"
+            for col in ws.columns:
+                width = min(60, max(10, *(len(str(c.value)) if c.value is not None else 0 for c in col[:200])))
+                ws.column_dimensions[col[0].column_letter].width = width + 2
+            for cell in ws[1]:
+                cell.font = __import__("openpyxl").styles.Font(bold=True, color="FFFFFF")
+                cell.fill = __import__("openpyxl").styles.PatternFill("solid", fgColor=NAVY.lstrip("#"))
+    return buf.getvalue()

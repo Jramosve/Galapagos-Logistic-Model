@@ -251,3 +251,16 @@ def test_new_terminal_joins_caraguay_route():
     d = g[(g["from"] == "gye_terminal_nueva") & (g["to"] == "sc_fondeo")].sort_values("seq")
     assert len(d) > 3
     assert all(haversine_km((r.lat, r.lon), xy["caraguay"]) > 0.5 for r in d.itertuples())
+
+
+def test_drayage_to_origin_carries_all_cargo():
+    """El porteo PuertoGal → Caraguay lleva toda la carga que embarca en Caraguay (antes salía a 0 t)."""
+    from gls.config.scenario import load_scenario
+    from gls.network import run
+
+    reg = load_scenario("base").resolved_registry()
+    d = {"santa_cruz": 52000.0, "san_cristobal": 28000.0, "isabela": 7500.0, "floreana": 180.0}
+    legs = {l["link"]: l["t_year_base"] for l in run(reg, "A", 0, d, d).legs}
+    assert legs["L_pg_cg"] == pytest.approx(sum(d.values()))
+    legs = {l["link"]: l["t_year_base"] for l in run(reg, "B", 0, d, d).legs}       # RoRo en PuertoGal; Ruta 3 por Caraguay
+    assert legs["L_pg_gn"] == pytest.approx(80000.0) and legs["L_pg_cg"] == pytest.approx(7680.0)
