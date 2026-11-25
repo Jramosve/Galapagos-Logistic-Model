@@ -609,6 +609,14 @@ def step(n: int, title: str, note: str = "") -> None:
                 + (f'<div class="gls-note">{note}</div>' if note else "") + "</div></div>", unsafe_allow_html=True)
 
 
+def divider(title: str, note: str = "") -> None:
+    """Separata entre bloques de la página (p. ej. decisiones y resultados)."""
+    st.markdown(f'<div style="margin:34px 0 6px 0;padding:10px 14px;background:{NAVY};color:#FFFFFF;border-radius:3px;'
+                f'font-size:.86rem;font-weight:600;letter-spacing:1.4px;text-transform:uppercase">{title}'
+                + (f'<span style="font-weight:400;letter-spacing:.2px;text-transform:none;opacity:.85;margin-left:14px">{note}</span>' if note else "")
+                + "</div>", unsafe_allow_html=True)
+
+
 def section(n: int, title: str, expanded: bool = False):
     """Paso numerado plegable: mismo aspecto que `step` (número grande y título), sin caja; se abre y se cierra."""
     key = f"glssec{n}"
@@ -1333,9 +1341,8 @@ def chain_cards(plan, reg, demand_t: dict, demand_base: dict) -> tuple[str, str]
         porteo = "sin porteo (mismo recinto)" if o == "gye_terminal_nueva" else \
             (f"{fmt(g('ops.road.puertogal_caraguay.km'), 1)} km en camión" if o == "caraguay" else "en camión (distancia por confirmar)")
         g_cards.append(card(f"{LINE_NAME[role]} · sale de {NODE_SHORT.get(o, o)}", fmt(t_line[role]), "t/año",
-                            [("Recepción en PuertoGal", f"{fmt(g(f'ops.reception.{base}.days'), 1)} d"),
-                             ("Traslado al muelle", porteo),
-                             ("Carga del buque", f"{fmt(g(f'ops.load.{base}.days'), 1)} d · {fmt(g(f'ops.loadprod.{base}.t_per_day'))} t/día")],
+                            [("Recepción y consolidación", "PuertoGal"), ("Traslado al muelle", porteo),
+                             ("Carga del buque", f"{node_name(o)}")],
                             LINE_COLOR[role]))
     keys = [k for k in plan.routes if not k.startswith("retorno") and ("|" not in k or k.endswith("|multiescala"))]
     i_cards = []
@@ -1363,3 +1370,14 @@ def chain_cards(plan, reg, demand_t: dict, demand_base: dict) -> tuple[str, str]
                              ("Llega a", arrive), ("Transbordo", transfer), ("Al patio", land), ("Destino", dest.replace("Zona de desconsolidación de ", "Desconsolidación "))],
                             ISLAND_COLOR[isl], flow=ship))
     return cards(g_cards, 2), cards(i_cards, 4)
+
+
+def option_label(option: str, node: str = "") -> str:
+    """Texto de la opción de B2 que gobierna un nodo (terminal de origen u operación en una isla)."""
+    tb = tables()
+    for d in tb.decision_names:
+        if option in tb.options(d):
+            row = tb.option(d, option)
+            if not node or node in (row["stop_node"] or "").split(";") or node == row["origin"] or tb.decisions[tb.decisions["decision"] == d]["role"].iloc[0] in ("origin", "ruta3_origin"):
+                return row["label"]
+    return option

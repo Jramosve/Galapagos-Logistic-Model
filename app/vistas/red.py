@@ -6,12 +6,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 import numpy as np
 import pandas as pd
-import plotly.graph_objects as go
 import streamlit as st
 
 import lib
 from gls.config.scenario import load_scenario
-from gls.config.vocab import DESTINATION_ISLANDS
 
 lib.header("B2 · Alternativas logísticas y red",
            "Cada alternativa es una combinación de decisiones independientes; el motor comprueba su compatibilidad y dimensiona la red.")
@@ -19,6 +17,7 @@ tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 
 st.session_state.setdefault("reset_n", 0)
+lib.divider("Decisiones", "cómo se abastece cada isla: es lo que eliges")
 lib.step(1, "Alternativa de partida y demanda de diseño", "Elige una alternativa predefinida; cualquier cambio en los pasos 2 a 4 crea una combinación propia.")
 c = st.columns([3, 2, 2, 1, 1.3], vertical_alignment="bottom")
 preset = lib.sticky(c[0].selectbox, "Alternativa de partida", "b2:preset", options=tb.preset_ids,
@@ -111,8 +110,8 @@ with lib.section(4, "Galápagos · operación y obras por isla", expanded=True):
 
 changed = [d for d in cfg if cfg[d] != cfg0[d]]
 
-# ============================================================== 5 · resultado
-lib.step(5, "Resultado")
+# ============================================================== resultados
+lib.divider("Resultados", "la red que sale de estas decisiones; los tiempos, la flota y la operación se calculan en B3")
 reg = lib.registry_with(base_reg, tests)
 islands = s["islands"]
 iy = s["years"].index(year)
@@ -145,71 +144,18 @@ if plan.redundant:
     lib.bullet_list([f"{lib.DECISION_LABEL.get(x.split('=')[0], x)}: {tb.option(*x.split('='))['label']}" for x in plan.redundant], lib.AMBER)
 
 # ============================================================== 6 · cadena logística
-with lib.section(6, "Cadena logística", expanded=True):
+with lib.section(5, "Cadena logística", expanded=True):
     gye, isl_cards = lib.chain_cards(plan, reg, dem_design, dem_base)
     lib.label(f"En el continente · de la entrega en PuertoGal al zarpe · demanda de diseño {year} P{q}")
     st.markdown(gye, unsafe_allow_html=True)
-    lib.label("Cómo se recibe y se estiba la carga antes del zarpe")
-    cat = s["cat"][iy] if np.ndim(s["cat"]) == 2 else s["cat"]
-    st.markdown(lib.loading_html(dict(zip(s["cats"], np.asarray(cat) / np.nansum(cat)))), unsafe_allow_html=True)
     lib.label(f"Del barco al patio en cada isla · demanda de diseño {year} P{q}")
     st.markdown(isl_cards, unsafe_allow_html=True)
-    st.markdown('<div class="gls-note">Con itinerario mixto se muestra el viaje que hace las dos islas. Las escalas, la flota y los días '
-                'hasta el patio están en la operativa simulada (7) y en B3.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="gls-note">Con itinerario mixto se muestra el viaje que hace las dos islas. Los tiempos (carga en Guayaquil, '
+                'navegación, descarga), las escalas y la flota dependen de la terminal, del buque y del tipo de descarga elegidos: se calculan '
+                'en B3.</div>', unsafe_allow_html=True)
 
-# ============================================================== 7 · operativa simulada
-with lib.section(7, "Operativa simulada", expanded=True):
-    st.markdown(f"Un año ({year}) de operación simulado con SimPy y 200 simulaciones de demanda, **como si todas las obras fueran "
-                "viables**, sin restricciones de clima, medio ambiente ni autorizaciones. Flota y calendario del registro (en el "
-                "comparador, la flota actual); en B3 se ajustan.")
-    extra = {}
-    key_cfg = tuple(sorted(cfg.items()))
-    o = lib.ops_for_config(sc, key_cfg, family, year, 200, tuple(sorted(tests.items())))
-    need = dict(o["pending"])
-    if need:
-        with st.expander(f"Datos de diseño que faltan para simular ({len(need)})", expanded=o["calibration"].empty):
-            cols = st.columns(3)
-            for k_, (pid, why) in enumerate(sorted(need.items())):
-                v_ = cols[k_ % 3].number_input(lib.pending_label(pid, why), min_value=0.0, value=None, step=10.0, key=f"ops:{pid}", help=pid)
-                if v_:
-                    extra[pid] = v_
-        if extra:
-            o = lib.ops_for_config(sc, key_cfg, family, year, 200, tuple(sorted({**tests, **extra}.items())))
-    if o["calibration"].empty:
-        simpy_note = [n_ for n_ in o["notes"] if "SimPy" in n_]
-        st.markdown('<div class="gls-note">' + (simpy_note[0] if simpy_note else "Faltan datos de diseño para simular esta combinación (arriba).")
-                    + "</div>", unsafe_allow_html=True)
-    else:
-        cal = o["calibration"].groupby("line").mean(numeric_only=True)
-        fleets = {l["role"]: l["fleet"] for l in o["lines"]}
-        line_cards = [lib.card(lib.LINE_NAME.get(ln, ln), lib.fmt(fleets.get(ln, float("nan"))), "buques",
-                               [("Un zarpe cada", f"{lib.fmt(x['headway'], 1)} d"), ("Zarpes al año", lib.fmt(x["departures"])),
-                                ("Ciclo del buque", f"{lib.fmt(x['rotation'], 1)} d"), ("Espera en Guayaquil", f"{lib.fmt(x['wait_origin'], 1)} d"),
-                                ("Carga por escala", f"{lib.fmt(x['t_per_call'])} t")], lib.LINE_COLOR.get(ln, lib.NAVY))
-                      for ln, x in cal.iterrows()]
-        contour = reg.get("ops.contour.e2e_max_days")
-        autonomy = reg.get("ops.res.autonomy.perishable")
-        sys_cards = [lib.card("Carga dentro del plazo", f"{np.nanmean(o['comp']):.0%}".replace(".", ","), "",
-                              [("Plazo máximo de servicio", f"{lib.fmt(contour)} d")]),
-                     lib.card("Intervalos por encima de la autonomía", f"{np.nanmean(o['pgap']):.0%}".replace(".", ","), "",
-                              [("Autonomía de perecederos", f"{lib.fmt(autonomy)} d")], lib.RED)]
-        st.markdown(lib.cards(line_cards + sys_cards, 4), unsafe_allow_html=True)
-        isl_ = list(o["islands"])
-        ic = []
-        for i in DESTINATION_ISLANDS:
-            j = isl_.index(i)
-            ok_ = np.isfinite(o["e2e"][:, j]).any()
-            ic.append(lib.card(lib.ISLAND_LABEL[i], lib.fmt(np.nanmedian(o["e2e"][:, j]) if ok_ else float("nan"), 1), "días hasta el patio",
-                               [("Plazo máximo", f"{lib.fmt(np.nanmedian(o['e2e_max'][:, j]) if ok_ else float('nan'), 1)} d"),
-                                ("Escalas al mes", lib.fmt(np.nanmean(o["freq"][:, j]) if ok_ else float("nan"), 2))], lib.ISLAND_COLOR[i]))
-        st.markdown(lib.cards(ic, 4), unsafe_allow_html=True)
-        st.markdown('<div class="gls-note">Días hasta el patio: desde que la carga se entrega en PuertoGal hasta que llega al patio de destino '
-                    '(mediana de las simulaciones). Plazo máximo: carga entregada el primer día de la recepción y descargada la última. '
-                    'Ciclo del buque: de una llegada a Guayaquil a la siguiente, con la espera. «—»: isla servida por una línea aún no '
-                    'simulada (feeders del hub).</div>', unsafe_allow_html=True)
-
-# ============================================================== 8 · mapa
-with lib.section(8, "Mapa", expanded=True):
+# ============================================================== 6 · mapa
+with lib.section(6, "Mapa", expanded=True):
     c1, c2 = st.columns([3, 1])
     with c2:
         vista = st.radio("Vista", ["ruta", "archipielago", "guayaquil"], format_func=lambda v: {"ruta": "Guayaquil – Galápagos",
@@ -225,69 +171,8 @@ with lib.section(8, "Mapa", expanded=True):
         if missing:
             st.markdown(f'<div class="gls-note">Sin ubicación todavía (no se dibujan): {", ".join(missing)}.</div>', unsafe_allow_html=True)
 
-# ============================================================== 9 · detalle por isla
-with lib.section(9, "Detalle por isla"):
-    views, _ = lib.map_tables()
-    det = views[views["nodes"].notna() & (views["nodes"] != "")]
-    vid = st.selectbox("Isla o puerto", list(det["id"]), format_func=lambda v: det.set_index("id").loc[v, "label"])
-    vnodes = det.set_index("id").loc[vid, "nodes"].split(";")
-    c1, c2 = st.columns([3, 2])
-    nd = tb.nodes.set_index("id")
-    with c1:
-        fig, _ = lib.satellite_map(plan, vid, height=520)
-        xy = {n: (float(nd.loc[n, "lat"]), float(nd.loc[n, "lon"])) for n in vnodes if nd.loc[n, "lat"] != ""}
-        fig.add_trace(go.Scattermap(lat=[xy[n][0] for n in xy], lon=[xy[n][1] for n in xy], mode="markers+text",
-                                    marker=dict(size=18, color=[lib.KIND_COLOR.get(nd.loc[n, "kind"], "#FFFFFF") for n in xy], opacity=0.9),
-                                    text=[f"{lib.KIND_LABEL.get(nd.loc[n, 'kind'], '')}: {lib.NODE_SHORT.get(n, n)}" for n in xy],
-                                    textposition="bottom right", textfont=dict(color="#FFFFFF", size=13), showlegend=False,
-                                    hoverinfo="skip"))
-        st.plotly_chart(fig, width="stretch", config={"scrollZoom": True})
-        st.markdown('<div class="gls-note">Fondeadero en amarillo, muelle en blanco, patios en azul claro.</div>', unsafe_allow_html=True)
-    with c2:
-        flows = [lib.card(nd.loc[n, "name"], lib.fmt(plan.node_flows_t.get(n, float("nan"))) if n in plan.active_nodes else "no se usa",
-                          "t/año" if n in plan.active_nodes else "", [("Tipo", lib.KIND_LABEL.get(nd.loc[n, "kind"], nd.loc[n, "kind"]))])
-                 for n in vnodes]
-        st.markdown(lib.cards(flows, 1), unsafe_allow_html=True)
-        notes = [f"<b>{lib.NODE_SHORT.get(n, n)}</b>: {nd.loc[n, 'notes']}" for n in vnodes if nd.loc[n, "notes"]]
-        if notes:
-            lib.label("Situación actual")
-            lib.bullet_list(notes)
-    lib.label("Parámetros del registro (fuente y estado)")
-    lib.grid(lib.island_parameters(reg, vid, vnodes))
-
-# ============================================================== 10 · buques, transbordo e inversiones
-with lib.section(10, "Buques, transbordo e inversiones"):
-    rows = [{"Línea": lib.LINE_NAME.get(v["role"], v["role"]) + (f" ({v['itinerary']})" if v.get("itinerary") else ""),
-             "Islas": ", ".join(lib.ISLAND_LABEL.get(i, i) for i in v["islands"]), "t/año": v["t_year"], "t por escala": v["payload_t"],
-             "Escalas 2025": v.get("calls_year_base", float("nan")), f"Escalas {year}": v["calls_year"], "Un zarpe cada (d)": v["interval_days"],
-             "Días en puerto": v["port_days"], "Días de mar": v["sea_days"], "Rotación (d)": v["rotation_days"], "Buques": v["vessels"]}
-            for v in plan.vessels]
-    lib.label("Dimensionamiento preliminar de la flota (B2; el definitivo, en B3)")
-    lib.grid(lib.table(pd.DataFrame(rows), {"t/año": 0, "t por escala": 0, "Escalas 2025": 1, f"Escalas {year}": 1, "Un zarpe cada (d)": 1,
-                                            "Días en puerto": 1, "Días de mar": 1, "Rotación (d)": 1, "Buques": 1}))
-    c1, c2 = st.columns(2)
-    with c1:
-        lib.label("Transbordo (gabarras) y cruce del canal")
-        br = [{"Fondeo": lib.NODE_SHORT.get(b.get("anchorage", ""), b.get("link")), "t por escala": b.get("t_per_call", float("nan")),
-               "Viajes por escala": b.get("trips_per_call", float("nan")), "Horas de gabarra por escala": b.get("barge_hours_per_call", float("nan")),
-               "Gabarras hoy": b.get("barges_available", float("nan")), "Gabarras necesarias": b.get("barges_required", float("nan"))}
-              for b in plan.intra_island]
-        if br:
-            lib.grid(lib.table(pd.DataFrame(br), {"t por escala": 0, "Viajes por escala": 1, "Horas de gabarra por escala": 1,
-                                                  "Gabarras hoy": 0, "Gabarras necesarias": 0}))
-        else:
-            st.markdown('<div class="gls-note">Sin transbordo en esta configuración.</div>', unsafe_allow_html=True)
-    with c2:
-        lib.label("Inversiones que exige")
-        if plan.infra_needs:
-            lib.grid(lib.table(pd.DataFrame([{"Qué": tb.option(i["decision"], i["option"])["label"],
-                                              "Dónde": ", ".join(lib.NODE_SHORT.get(n, n) for n in i["nodes"]),
-                                              "t/año en el nodo": i["t_year"]} for i in plan.infra_needs]), {"t/año en el nodo": 0}))
-        else:
-            st.markdown('<div class="gls-note">Ninguna.</div>', unsafe_allow_html=True)
-
-# ============================================================== 11 · detalle técnico
-with lib.section(11, "Detalle técnico"):
+# ============================================================== 7 · detalle técnico
+with lib.section(7, "Detalle técnico"):
     lib.label("Recorrido de la carga por isla")
     rr = []
     for k, path in plan.routes.items():

@@ -81,6 +81,12 @@ with exp2:
                 "carga (más la descarga del retorno si se conoce); en cada isla, carga de la isla ÷ ritmo de descarga, que es el menor "
                 "entre lo que mueve la gabarra y lo que retiran los camiones, por las horas de trabajo. Valores por defecto: operación actual "
                 "(itinerarios SPTMF y lámina ALG); vacío = dato pendiente.")
+    lib.label("Secuencia actual de recepción y estiba en Guayaquil (referencia)")
+    cat_y = s["cat"][iy] if np.ndim(s["cat"]) == 2 else s["cat"]
+    st.markdown(lib.loading_html(dict(zip(s["cats"], np.asarray(cat_y) / np.nansum(cat_y)))), unsafe_allow_html=True)
+    st.markdown('<div class="gls-note">Es la operación de hoy en Caraguay. Con otra terminal (p. ej. una rampa RoRo en PuertoGal) el tiempo de '
+                "carga cambia: el modelo lo calcula con la productividad de carga de esa terminal (abajo), y con él la rotación y la flota.</div>",
+                unsafe_allow_html=True)
     for line0 in lines0:
         role = line0.role
         base_id = f"{role}.{line0.origin}.{line0.origin_option}"
@@ -89,7 +95,9 @@ with exp2:
         cols = st.columns(len(stops) + 1)
         with cols[0]:
             st.markdown(f'<div style="font-weight:700;color:{lib.NAVY};border-bottom:2px solid {lib.NAVY};padding-bottom:3px;'
-                        f'margin-bottom:6px">Guayaquil · {lib.NODE_SHORT.get(line0.origin, line0.origin)}</div>', unsafe_allow_html=True)
+                        f'margin-bottom:2px">Guayaquil · {lib.NODE_SHORT.get(line0.origin, line0.origin)}</div>'
+                        f'<div class="gls-note" style="margin-bottom:6px">Depende de: {lib.option_label(line0.origin_option)}</div>',
+                        unsafe_allow_html=True)
             load_prod = num(cols[0], "Productividad de carga (t/día)", f"{role}:lp", g(f"ops.loadprod.{base_id}.t_per_day"), 0.0, 50000.0, 10.0)
             unload_prod = num(cols[0], "Productividad de descarga del retorno (t/día)", f"{role}:up", NAN, 0.0, 50000.0, 10.0,
                               help="Vacíos y carga de retorno, en toneladas equivalentes. Vacío: no se suma (hoy va dentro de los días "
@@ -99,7 +107,8 @@ with exp2:
         for col, s_ in zip(cols[1:], stops):
             isl = s_.islands[0]
             col.markdown(f'<div style="font-weight:700;color:{lib.NAVY};border-bottom:2px solid {lib.ISLAND_COLOR.get(isl, lib.GREY)};'
-                         f'padding-bottom:3px;margin-bottom:6px">{lib.ISLAND_LABEL.get(isl, isl)} · {lib.NODE_SHORT.get(s_.node, s_.node)}</div>',
+                         f'padding-bottom:3px;margin-bottom:2px">{lib.ISLAND_LABEL.get(isl, isl)} · {lib.NODE_SHORT.get(s_.node, s_.node)}</div>'
+                         f'<div class="gls-note" style="margin-bottom:6px">Depende de: {lib.option_label(s_.option, s_.node)}</div>',
                          unsafe_allow_html=True)
             k = f"{role}:{s_.node}"
             if s_.node in offshore and f"ops.barge.{s_.node}.cycle_hours" in reg0:
@@ -145,7 +154,9 @@ MODES = {"actual": "Flota actual (buques y calendario de hoy)", "espera": "Míni
          "escalas": "Fijo las escalas → el modelo elige el buque"}
 
 with exp1:
-    st.markdown("Cada línea se dimensiona en paralelo. El objetivo por defecto es que el buque **espere lo menos posible**: "
+    st.markdown("La velocidad sale del buque elegido (catálogo de buques tipo); los días en Guayaquil y en las islas, de las "
+                "productividades de la sección 3, que dependen de la terminal y del tipo de descarga elegidos en B2. "
+                "Cada línea se dimensiona en paralelo. El objetivo por defecto es que el buque **espere lo menos posible**: "
                 "rotación = días en Guayaquil (carga y descarga) + navegación + días en las islas + regreso; con el buque fijado, el modelo "
                 "elige las escalas al año con menos buques y, a igualdad, menos días de buque parado esperando en Guayaquil.")
     c = st.columns(3)
