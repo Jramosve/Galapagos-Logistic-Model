@@ -622,6 +622,13 @@ def section(n: int, title: str, expanded: bool = False):
       .st-key-{key} [data-testid="stExpander"] summary p::before {{content:"{n}"; font-size:2.4rem; font-weight:700; color:{BLUE};
           line-height:1; min-width:1.4rem; letter-spacing:0;}}
       .st-key-{key} [data-testid="stExpanderDetails"] {{padding-left:0 !important; padding-right:0 !important;}}
+      .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] details {{border:1px solid #DCE3EB !important;
+          border-radius:6px !important;}}
+      .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary {{padding:8px 12px !important;}}
+      .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary p {{font-size:.9rem !important; font-weight:400;
+          color:#26364A; text-transform:none; letter-spacing:normal;}}
+      .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary p::before {{content:none;}}
+      .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] [data-testid="stExpanderDetails"] {{padding:0 12px 12px 12px !important;}}
     </style>""", unsafe_allow_html=True)
     with st.container(key=key):
         return st.expander(title, expanded=expanded)
@@ -1258,3 +1265,101 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
                 cell.font = __import__("openpyxl").styles.Font(bold=True, color="FFFFFF")
                 cell.fill = __import__("openpyxl").styles.PatternFill("solid", fgColor=NAVY.lstrip("#"))
     return buf.getvalue()
+
+
+# ------------------------------------------------------------ B2: cadena logística visual (cifras grandes)
+CARD_CSS = f"""<style>
+  .gls-cards {{display:grid; gap:14px; margin:6px 0 14px 0;}}
+  .gls-card {{border-top:3px solid {NAVY}; padding:10px 2px 6px 2px; min-width:0;}}
+  .gls-card .t {{font-size:.74rem; text-transform:uppercase; letter-spacing:.7px; color:#6B7B8F; font-weight:600;}}
+  .gls-card .big {{font-size:2.1rem; font-weight:700; color:{NAVY}; line-height:1.15; font-variant-numeric:tabular-nums;}}
+  .gls-card .big small {{font-size:.95rem; font-weight:600; color:#4A5A6E; margin-left:4px;}}
+  .gls-card .row {{display:flex; justify-content:space-between; gap:10px; border-top:1px solid #EEF2F6; padding:5px 0; font-size:.86rem;}}
+  .gls-card .row span:first-child {{color:#6B7B8F;}}
+  .gls-card .row span:last-child {{color:#26364A; font-weight:600; text-align:right;}}
+  .gls-card .flow {{font-size:.86rem; color:#26364A; line-height:1.45; padding:6px 0 2px 0;}}
+  .gls-seq {{display:flex; gap:4px; margin:4px 0 4px 0;}}
+  .gls-seq div {{color:#FFFFFF; font-weight:600; font-size:.84rem; text-align:center; padding:12px 6px; border-radius:2px;}}
+  .gls-seqdays {{display:flex; gap:4px; font-size:.74rem; color:#6B7B8F;}}
+  .gls-seqdays div {{text-align:center;}}
+</style>"""
+
+
+def card(title: str, big: str, unit: str = "", rows: list[tuple[str, str]] = (), color: str = NAVY, flow: str = "") -> str:
+    r = "".join(f'<div class="row"><span>{k}</span><span>{v}</span></div>' for k, v in rows)
+    return (f'<div class="gls-card" style="border-top-color:{color}"><div class="t">{title}</div>'
+            f'<div class="big">{big}<small>{unit}</small></div>' + (f'<div class="flow">{flow}</div>' if flow else "") + r + "</div>")
+
+
+def cards(items: list[str], n_cols: int | None = None) -> str:
+    n = n_cols or len(items)
+    return CARD_CSS + f'<div class="gls-cards" style="grid-template-columns:repeat({n}, minmax(0, 1fr))">' + "".join(items) + "</div>"
+
+
+def loading_sequence() -> pd.DataFrame:
+    return pd.read_csv(PROJECT_ROOT / "data" / "inputs" / "operations" / "secuencia_carga.csv")
+
+
+def loading_html(cat_share: dict[str, float]) -> str:
+    """Secuencia de recepción y carga en Guayaquil (lámina ALG): pesada al fondo, media, reefer el día antes del zarpe."""
+    seq = loading_sequence()
+    n_days = int(seq["day_to"].max())
+    days = "".join(f'<div style="flex:1">Día {d}</div>' for d in range(1, n_days + 1))
+    bars = ""
+    for r in seq.itertuples():
+        w = r.day_to - r.day_from + 1
+        cats = [c for c in str(r.categories).split(";") if c and c != "nan"]
+        share = sum(cat_share.get(c, 0.0) for c in cats)
+        txt = r.short + (f" · {share:.0%}".replace(".", ",") if cats and share else "")
+        bars += f'<div style="flex:{w};background:{r.color}" title="{r.description}">{txt}</div>'
+    notes = " ".join(f"<b>{r.stage}:</b> {r.description}." for r in seq.itertuples() if r.stage != "Zarpe")
+    return (CARD_CSS + f'<div class="gls-seqdays">{days}</div><div class="gls-seq">{bars}</div>'
+            f'<div class="gls-note" style="margin-top:4px">{notes} Porcentaje: peso de esas categorías en la demanda. '
+            f'Fuente: lámina ALG «Recepción y consolidación de carga».</div>')
+
+
+def chain_cards(plan, reg, demand_t: dict, demand_base: dict) -> tuple[str, str]:
+    """(Guayaquil, islas) de la cadena logística en tarjetas con cifras grandes."""
+    tb = tables()
+    origin, r3 = plan.origin, getattr(plan, "origin_r3", None)
+    g = lambda pid: float(reg.get(pid)) if pid in reg and reg.param(pid).base is not None else float("nan")
+    has_r3 = any(tb.link(l)["mode"] == "maritimo_ruta3" for p_ in plan.routes.values() for l in p_)
+    t_line = {"principal": sum(demand_t.get(i, 0) for i in ("san_cristobal", "santa_cruz")),
+              "ruta3": sum(demand_t.get(i, 0) for i in ("isabela", "floreana"))}
+    g_cards = []
+    for role, o in [("principal", origin)] + ([("ruta3", r3 or origin)] if has_r3 else []):
+        opt = tb.origin_option(plan.config, o)
+        base = f"{role}.{o}.{opt}"
+        porteo = "sin porteo (mismo recinto)" if o == "gye_terminal_nueva" else \
+            (f"{fmt(g('ops.road.puertogal_caraguay.km'), 1)} km en camión" if o == "caraguay" else "en camión (distancia por confirmar)")
+        g_cards.append(card(f"{LINE_NAME[role]} · sale de {NODE_SHORT.get(o, o)}", fmt(t_line[role]), "t/año",
+                            [("Recepción en PuertoGal", f"{fmt(g(f'ops.reception.{base}.days'), 1)} d"),
+                             ("Traslado al muelle", porteo),
+                             ("Carga del buque", f"{fmt(g(f'ops.load.{base}.days'), 1)} d · {fmt(g(f'ops.loadprod.{base}.t_per_day'))} t/día")],
+                            LINE_COLOR[role]))
+    keys = [k for k in plan.routes if not k.startswith("retorno") and ("|" not in k or k.endswith("|multiescala"))]
+    i_cards = []
+    for isl in DESTINATION_ISLANDS:
+        key = next((k for k in keys if k.split("|")[0] == isl), None)
+        if key is None:
+            continue
+        path = plan.routes[key]
+        ship, arrive, transfer, land, dest = "", "", "Directo al muelle", "—", node_name(tb.link(path[-1])["to"])
+        for lid in path:
+            f, t, m = tb.ends(lid, origin, r3)
+            if m.startswith("maritimo"):
+                ship = {"maritimo_principal": "Buque de las rutas 1-2", "maritimo_ruta3": "Buque de la Ruta 3",
+                        "maritimo_feeder": "Feeder desde Baltra"}[m]
+                arrive = NODE_SHORT.get(t, t)
+            elif m == "gabarra":
+                transfer = "Gabarra al muelle"
+            elif m == "cruce_canal":
+                transfer = "Cruce del canal de Itabaca"
+            elif m == "terrestre":
+                km = g(f"ops.road.{ {'santa_cruz': 'itabaca_puerto_ayora', 'san_cristobal': 'sc_muelle_desconsolidacion'}.get(isl, '') }.km")
+                land = f"Camión · {fmt(km, 1)} km" if km == km else "Camión"
+        i_cards.append(card(ISLAND_LABEL[isl], fmt(demand_t.get(isl, float("nan"))), "t/año",
+                            [("Hoy (2025)", f"{fmt(demand_base.get(isl, float('nan')))} t"),
+                             ("Llega a", arrive), ("Transbordo", transfer), ("Al patio", land), ("Destino", dest.replace("Zona de desconsolidación de ", "Desconsolidación "))],
+                            ISLAND_COLOR[isl], flow=ship))
+    return cards(g_cards, 2), cards(i_cards, 4)
