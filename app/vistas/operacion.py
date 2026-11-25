@@ -175,9 +175,11 @@ with exp1:
     umin = num(c[2], "Ocupación media mínima por escala (mínima espera)", "umin", 0.5, 0.0, 1.0, 0.05,
                help="Criterio de diseño por validar con ALG: evita bajar la espera a base de escalas casi vacías. 0 = sin límite.")
     if feeder_lines:
-        st.markdown('<div class="gls-note">Con hub en Baltra el buque principal descarga todas las islas en el hub y un <b>feeder por isla</b> '
-                    "reparte desde allí (Santa Cruz, por el cruce del canal). Cada feeder se dimensiona como una línea: buque, escalas y "
-                    "buques necesarios; su carga es la que deja el buque principal en el hub.</div>", unsafe_allow_html=True)
+        stops_f = " → ".join(lib.NODE_SHORT.get(x.node, x.node) for x in feeder_lines[0].patterns[0].stops)
+        st.markdown('<div class="gls-note">Con hub en Baltra el buque principal descarga todas las islas en el hub y <b>un feeder</b> reparte '
+                    f"por todas en un recorrido triangular: Hub Baltra → {stops_f} → Hub Baltra (orden de menor distancia). Santa Cruz va por "
+                    "el cruce del canal. El feeder se dimensiona como una línea: buque, escalas y buques; su carga es la que deja el buque "
+                    "principal en el hub.</div>", unsafe_allow_html=True)
     roles = list(L)
     cols = []
     for k0 in range(0, len(roles), 2):
@@ -286,18 +288,6 @@ with exp1:
                               (lib.fmt(v, 1) if isinstance(v, float) and k.endswith("(d)") or k.startswith("Días") else
                                (lib.fmt(v) if isinstance(v, (int, float)) else v)) for k, v in zip(tab["Indicador"], tab[LINE_LABEL[r]])]
     lib.grid(tab)
-    fd_ok = [d["design"] for d in L.values() if d["line"].source_hub and d["ok"]]
-    if fd_ok:
-        own = sum(x.fleet for x in fd_ok)
-        shared = math.ceil(sum(x.vessel_days_used for x in fd_ok) / 365 - 1e-9)
-        st.markdown(f'<div class="gls-status">Feeders: <b>{lib.fmt(own)}</b> buques si cada isla tiene el suyo; <b>{lib.fmt(shared)}</b> si la '
-                    f'flota feeder se comparte entre islas (días de buque al año ÷ 365). Con buques de capacidades distintas, la flota '
-                    "compartida necesita el buque de la isla más exigente.</div>", unsafe_allow_html=True)
-    st.markdown('<div class="gls-note">Puerto de salida: Guayaquil para las rutas 1-2 y la Ruta 3; el hub de Baltra para los feeders. '
-                'Rotación = días en el puerto de salida + navegación + días en las islas. Buques = rotación ÷ intervalo, redondeado '
-                'hacia arriba. Espera = buques × intervalo − rotación: lo que el buque espera a su próximo zarpe.</div>',
-                unsafe_allow_html=True)
-
     lib.label(f"Buques necesarios según el año (demanda P{q}; con la flota actual, el hueco indica que deja de bastar)")
     fig = go.Figure()
     for role, d in L.items():
@@ -434,11 +424,13 @@ with exp3:
                                      if tb.link(l)["mode"] not in ("maritimo_principal", "maritimo_ruta3")]
                 for fr, fd in L.items():
                     if fd["line"].source_hub and fd["ok"]:
-                        fde, isl_f = fd["design"], fd["line"].islands[0]
-                        st_f = fd["line"].patterns[0].stops[0]
-                        feeders[isl_f] = {"wait": fde.headway_days / 2, "speed": fd["vessel"].speed_kn,
-                                          "load": fde.cargo_per_call_t / fd["load_prod"] if fd["load_prod"] else 0.0,
-                                          "dis": fde.cargo_per_call_t / st_f.prod_t_per_day if st_f.prod_t_per_day else 0.0}
+                        fde = fd["design"]
+                        for st_f in fd["line"].patterns[0].stops:
+                            for isl_f in st_f.islands:
+                                t_f = dem_y.get(isl_f, 0) / fde.calls_year
+                                feeders[isl_f] = {"wait": fde.headway_days / 2, "speed": fd["vessel"].speed_kn,
+                                                  "load": fde.cargo_per_call_t / fd["load_prod"] if fd["load_prod"] else 0.0,
+                                                  "dis": t_f / st_f.prod_t_per_day if st_f.prod_t_per_day else 0.0}
                 actors, T = lib.journey_timeline(d["line"], cargo_call, d["prods"], de.load_days, d["vessel"].speed_kn, reg0,
                                                  routes=routes, feeders=feeders)
                 view = st.radio("Vista", ["ruta", "guayaquil", "san_cristobal", "santa_cruz", "isabela", "floreana"], horizontal=True,

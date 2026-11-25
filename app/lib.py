@@ -1019,8 +1019,8 @@ def journey_figure(actors: dict, T: float, view: str, step: float = 0.25):
 
 # ------------------------------------------------------------ Resumen: visor del sistema (animación de un año)
 VIEWER_VIEWS = ["ruta", "guayaquil", "archipielago", "san_cristobal", "santa_cruz", "isabela", "floreana"]
-LINE_NAME = {"principal": "Rutas 1-2", "ruta3": "Ruta 3", **{f"feeder_{i}": f"Feeder {ISLAND_LABEL[i]}" for i in ISLAND_LABEL}}
-LINE_COLOR = {"principal": "#1F6FB2", "ruta3": "#D9822B", **{f"feeder_{i}": TEAL for i in ISLAND_LABEL}}
+LINE_NAME = {"principal": "Rutas 1-2", "ruta3": "Ruta 3", "feeder": "Feeder desde Baltra"}
+LINE_COLOR = {"principal": "#1F6FB2", "ruta3": "#D9822B", "feeder": TEAL}
 
 
 @st.cache_data(show_spinner="Simulando el año de operación de esta solución…", max_entries=12)
@@ -1115,7 +1115,7 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
                         segs.append({"t0": x.start, "t1": x.end, "kind": "origen", "at": at, "text": stage[0].lower() + stage[1:],
                                      "tons": tons, "tons_after": tons})
             home = home or (segs[0].get("at") if segs and segs[0].get("at") else list(xy.get(plan.origin, (0, 0))))
-            vessels.append({"name": f"{LINE_NAME.get(line, line)} · buque {vessel + 1}", "short": f"{ {'principal': 'R1-2', 'ruta3': 'R3'}.get(line, 'F ' + ISLAND_LABEL.get(line.replace('feeder_', ''), '')[:3]) }·{vessel + 1}",
+            vessels.append({"name": f"{LINE_NAME.get(line, line)} · buque {vessel + 1}", "short": f"{ {'principal': 'R1-2', 'ruta3': 'R3', 'feeder': 'F'}.get(line, line) }·{vessel + 1}",
                             "color": LINE_COLOR.get(line, NAVY), "home": home, "segs": segs})
     # gabarras (fondeo → muelle) y camiones (muelle → patio) durante cada descarga
     links = tb.links.to_dict("records")

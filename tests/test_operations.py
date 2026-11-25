@@ -218,7 +218,7 @@ def test_loading_time_follows_cargo_per_voyage(setup):
 
 
 def test_hub_feeders_are_simulated(setup):
-    """Con hub en Baltra, el buque principal descarga todo en el hub y un feeder por isla reparte desde allí:
+    """Con hub en Baltra, el buque principal descarga todo en el hub y un feeder único reparte en recorrido triangular:
     la carga del feeder es la que deja el buque principal (no la demanda diaria) y su plazo incluye la espera en el hub."""
     from gls.config.registry import Param, Registry
 
@@ -227,12 +227,10 @@ def test_hub_feeders_are_simulated(setup):
     ov = {"net.vessel.multiproposito.capacity_t": 6000.0, "net.vessel.multiproposito.payload_t": 3500.0,
           "net.vessel.multiproposito.speed_kn": 11.0, "ops.loadprod.principal.gye_terminal_nueva.G2.t_per_day": 1500.0,
           "ops.reception.principal.gye_terminal_nueva.G2.days": 8.0, f"ops.prod.principal.{hub}.t_per_day": 2000.0,
-          "net.vessel.feeder.capacity_t": 1500.0, "net.vessel.feeder.payload_t": 900.0, "net.vessel.feeder.speed_kn": 10.0}
-    for isl, node, opt in (("san_cristobal", "sc_fondeo", "offshore_optimizado"), ("isabela", "isabela_fondeo", "feeder_desde_hub"),
-                           ("floreana", "floreana_fondeo", "feeder_desde_hub")):
-        ov[f"ops.prod.feeder_{isl}.{node}.{opt}.t_per_day"] = 500.0
-        ov[f"ops.loadprod.feeder_{isl}.{hub}.t_per_day"] = 800.0
-        ov[f"ops.sched.feeder_{isl}.{hub}.headway_days"] = 7.0
+          "net.vessel.feeder.capacity_t": 2500.0, "net.vessel.feeder.payload_t": 900.0, "net.vessel.feeder.speed_kn": 10.0,
+          f"ops.loadprod.feeder.{hub}.t_per_day": 800.0, f"ops.sched.feeder.{hub}.headway_days": 7.0}
+    for node, opt in (("sc_fondeo", "offshore_optimizado"), ("isabela_fondeo", "feeder_desde_hub"), ("floreana_fondeo", "feeder_desde_hub")):
+        ov[f"ops.prod.feeder.{node}.{opt}.t_per_day"] = 500.0
     r = Registry(list(reg.params) + [Param(id=k, base=v) for k, v in ov.items()])
     isl = d.fields["t"].coords["island"]
     base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
@@ -240,10 +238,13 @@ def test_hub_feeders_are_simulated(setup):
     plan = network.run(r, "C", 0, base, des.design_demand_t_year)
     ops = operations.run(r, plan, des, d)
     roles = {ln["role"] for ln in ops.lines}
-    assert {"principal", "feeder_san_cristobal", "feeder_isabela", "feeder_floreana"} <= roles
+    assert roles == {"principal", "feeder"}
+    fd = next(ln for ln in ops.lines if ln["role"] == "feeder")
+    assert set(fd["patterns"][0]["stops"]) == {"sc_fondeo", "isabela_fondeo", "floreana_fondeo"}       # un solo recorrido por las tres
+    assert fd["patterns"][0]["stops"] == ["sc_fondeo", "floreana_fondeo", "isabela_fondeo"]            # el de menor distancia
     assert not any("Feeders desde el hub: no simulados" in n for n in ops.notes)
     e2e = dict(zip(isl, np.nanmean(ops.fields["e2e_days"].values, axis=0)))
     assert all(np.isfinite(e2e[i]) for i in ("san_cristobal", "isabela", "santa_cruz"))
     assert e2e["san_cristobal"] > e2e["santa_cruz"]                     # el feeder añade la espera en el hub y su viaje
     c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
-    assert c.loc["feeder_san_cristobal", "departures"] == pytest.approx(365 / 7, abs=2)
+    assert c.loc["feeder", "departures"] == pytest.approx(365 / 7, abs=2)
