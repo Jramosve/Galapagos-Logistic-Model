@@ -33,3 +33,5 @@ gye_terminal_nueva,sc_muelle,Caraguay - F1 (San Cristobal),Derrota de Caraguay d
 gye_terminal_nueva,itabaca_muelle,Caraguay - F2 (Santa Cruz),Derrota de Caraguay desde el punto más cercano a gye_terminal_nueva (proyección),proyeccion
 storeocean,floreana_fondeo,Caraguay - F3 (Floreana):rev,Derrota de Caraguay desde el punto más cercano a storeocean (proyección),proyeccion
 storeocean,isabela_fondeo,Caraguay - F4 (Isabella):rev,Derrota de Caraguay desde el punto más cercano a storeocean (proyección),proyeccion
+sc_muelle,floreana_fondeo,F1 - F3,Feeder desde el hub con atraque directo en San Cristóbal (derrota desde F1),
+sc_muelle,isabela_fondeo,F1 - F4:rev,Feeder desde el hub con atraque directo en San Cristóbal (derrota desde F1),

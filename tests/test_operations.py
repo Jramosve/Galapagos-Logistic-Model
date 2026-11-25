@@ -248,3 +248,25 @@ def test_hub_feeders_are_simulated(setup):
     assert e2e["san_cristobal"] > e2e["santa_cruz"]                     # el feeder añade la espera en el hub y su viaje
     c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
     assert c.loc["feeder", "departures"] == pytest.approx(365 / 7, abs=2)
+
+
+def test_feeder_routes_have_all_distances(setup):
+    """En cualquier configuración con hub (cualquier operación en San Cristóbal), el recorrido del feeder tiene todas
+    sus distancias: antes faltaba muelle de San Cristóbal – Isabela/Floreana y la rotación salía vacía."""
+    from gls.config.network_tables import load_network_tables
+    from gls.network.engine import evaluate
+
+    reg, d, _ = setup
+    tb = load_network_tables()
+    isl = d.fields["t"].coords["island"]
+    base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    for hub in ("baltra_lolo", "baltra_roro", "baltra_multiproposito"):
+        for op_sc in ("offshore_actual", "offshore_optimizado", "directo_muelle"):
+            cfg = {**tb.preset("C"), "hub": hub, "op_sc": op_sc}
+            if not evaluate(tb, cfg).feasible:
+                continue
+            plan = network.run(reg, "x", 0, base, base, config={**cfg, "family": "C"})
+            lines, _ = build_lines(reg, tb, plan, base)
+            fd = next(ln for ln in lines if ln.role == "feeder")
+            assert not any(math.isnan(s.nm_from_prev) for s in fd.patterns[0].stops), (hub, op_sc)
+            assert not math.isnan(fd.patterns[0].nm_return), (hub, op_sc)

@@ -271,8 +271,25 @@ with exp1:
                 st.markdown('<div class="gls-note">Sin capacidad conocida de todos los buques: no se comprueba si la carga cabe.</div>',
                             unsafe_allow_html=True)
             if not d["ok"]:
+                miss = []
+                if math.isnan(vessel.speed_kn):
+                    miss.append("velocidad del buque")
+                if math.isnan(d["load_prod"]):
+                    miss.append("productividad de carga en el puerto de salida (sección 3)")
+                prev_ = line.origin
+                for st_ in line.patterns[0].stops:
+                    if math.isnan(st_.nm_from_prev):
+                        miss.append(f"distancia {lib.NODE_SHORT.get(prev_, prev_)} – {lib.NODE_SHORT.get(st_.node, st_.node)} (registro)")
+                    if st_.islands and math.isnan(st_.prod_t_per_day):
+                        miss.append(f"ritmo de descarga en {lib.NODE_SHORT.get(st_.node, st_.node)} (sección 3)")
+                    prev_ = st_.node
+                if math.isnan(line.patterns[0].nm_return):
+                    miss.append(f"distancia {lib.NODE_SHORT.get(prev_, prev_)} – {lib.NODE_SHORT.get(line.origin, line.origin)} (registro)")
                 why = ("falta la capacidad por escala del buque (dato pendiente: introdúcela arriba)" if math.isnan(design.capacity_t) and mode != "actual" else
-                       "faltan productividades (sección 3)" if math.isnan(design.rotation_days) else design.binding or "faltan datos")
+                       "falta " + "; ".join(miss) if math.isnan(design.rotation_days) and miss else
+                       "no se puede calcular la rotación" if math.isnan(design.rotation_days) else
+                       {"capacidad": "la carga por escala no cabe en el buque", "servicio": "el intervalo entre escalas supera el máximo"}.get(
+                           design.binding, design.binding) or "faltan datos")
                 st.markdown(f'<div class="gls-note" style="color:{lib.RED}">No cumple: {why}.</div>', unsafe_allow_html=True)
 
     lib.label(f"Resultado en paralelo · demanda {year} P{q}")
