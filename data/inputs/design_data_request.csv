@@ -1,0 +1,47 @@
+n,grupo,dato,id,unidad,necesario_para,prioridad,valor_hoy,fuente_sugerida,notas
+1,Buques tipo,Buque RoRo de diseño: capacidad de carga por escala,net.vessel.roro.capacity_t,t/call,B y variantes con buque RoRo,alta,,ALG / brokers (Clarksons),"Peso muerto o carga útil (indica cuál en el comentario). Si lo tienes en TEU o unidades rodadas, ponlo en el comentario"
+2,Buques tipo,Buque RoRo de diseño: velocidad media de servicio,net.vessel.roro.speed_kn,knots,B y variantes con buque RoRo,alta,9.12,ALG / fichas de buques,Velocidad media del viaje (incluye ría y golfo). Hoy Fusión: 9.12 nudos
+3,Buques tipo,Portacontenedores sin grúas (LoLo): capacidad por escala,net.vessel.lolo.capacity_t,t/call,variantes con buque LoLo,media,,ALG / brokers,
+4,Buques tipo,Portacontenedores sin grúas (LoLo): velocidad media,net.vessel.lolo.speed_kn,knots,variantes con buque LoLo,media,9.12,ALG / fichas de buques,
+5,Buques tipo,Buque multipropósito con grúas: capacidad por escala,net.vessel.multiproposito.capacity_t,t/call,"B1, C, D",alta,4924,ALG / brokers,Hoy Fusión: 4.924 t de peso muerto
+6,Buques tipo,Buque multipropósito con grúas: velocidad media,net.vessel.multiproposito.speed_kn,knots,"B1, C, D",alta,9.12,ALG / fichas de buques,
+7,Buques tipo,Feeder interislas: capacidad por escala,net.vessel.feeder.capacity_t,t/call,C (hub en Baltra),alta,,ALG / armadores locales,En B3 se puede dimensionar a medida; este valor es el buque tipo por defecto
+8,Buques tipo,Feeder interislas: velocidad media,net.vessel.feeder.speed_kn,knots,C (hub en Baltra),alta,,ALG / armadores locales,
+9,Buques tipo,Buque de la Ruta 3: capacidad por escala,net.vessel.ruta3.capacity_t,t/call,todas (Ruta 3),alta,,Fichas de Isabella y Paola,Hoy carga media 405 t por escala (2025); falta la capacidad
+10,Flota actual,Isla de la Plata: capacidad (peso muerto),catalogo:isla_de_la_plata.capacity_t,t/call,todas (flota actual rutas 1-2),alta,,Ficha del buque (Transnave),GT 3.477; falta el peso muerto
+11,Flota actual,Isabella: capacidad (peso muerto),catalogo:isabella_actual.capacity_t,t/call,todas (flota actual Ruta 3),alta,,Ficha del buque,
+12,Flota actual,Paola: capacidad (peso muerto),catalogo:paola.capacity_t,t/call,todas (flota actual Ruta 3),alta,,Ficha del buque,GT 422
+13,Guayaquil,Terminal RoRo en PuertoGal: productividad de carga del buque principal,ops.loadprod.principal.gye_terminal_nueva.G1.t_per_day,t/day,B,alta,545,ALG (referencias de terminales RoRo),Hoy en Caraguay: 545 t/día con las grúas del buque
+14,Guayaquil,Terminal multipropósito en PuertoGal: productividad de carga del buque principal,ops.loadprod.principal.gye_terminal_nueva.G2.t_per_day,t/day,"B1, C, D",alta,545,ALG,
+15,Guayaquil,Terminal multipropósito en PuertoGal: productividad de carga de la Ruta 3 (paletizada),ops.loadprod.ruta3.gye_terminal_nueva.G2.t_per_day,t/day,"B1, C, D",alta,42,ALG,Hoy en Caraguay: 42 t/día (itinerario SPTMF); conviene confirmar si el buque carga despacio o espera carga
+16,Guayaquil,Caraguay optimizado: productividad de carga del buque principal,ops.loadprod.principal.caraguay.G3.t_per_day,t/day,A1,alta,545,ALG,
+17,Guayaquil,Caraguay optimizado: productividad de carga de la Ruta 3,ops.loadprod.ruta3.caraguay.G3.t_per_day,t/day,A1,alta,42,ALG,
+18,Guayaquil,StoreOcean: productividad de carga de la Ruta 3,ops.loadprod.ruta3.storeocean.storeocean.t_per_day,t/day,si la Ruta 3 sale de StoreOcean,media,42,StoreOcean / Seporgalsa,
+19,Guayaquil,Terminal RoRo en PuertoGal: ventana de recepción de carga,ops.reception.principal.gye_terminal_nueva.G1.days,days,B,alta,10.25,ALG / Seporgalsa,Días en que se recibe la carga de un zarpe. Hoy 10.25 d (rutas 1-2)
+20,Guayaquil,Terminal multipropósito: ventana de recepción (rutas 1-2),ops.reception.principal.gye_terminal_nueva.G2.days,days,"B1, C, D",alta,10.25,ALG / Seporgalsa,
+21,Guayaquil,Terminal multipropósito: ventana de recepción (Ruta 3),ops.reception.ruta3.gye_terminal_nueva.G2.days,days,"B1, C, D",alta,17,ALG / Seporgalsa,Hoy 17 d (Ruta 3)
+22,Guayaquil,Caraguay optimizado: ventana de recepción (rutas 1-2),ops.reception.principal.caraguay.G3.days,days,A1,alta,10.25,ALG / Seporgalsa,
+23,Guayaquil,Caraguay optimizado: ventana de recepción (Ruta 3),ops.reception.ruta3.caraguay.G3.days,days,A1,alta,17,ALG / Seporgalsa,
+24,Guayaquil,StoreOcean: ventana de recepción (Ruta 3),ops.reception.ruta3.storeocean.storeocean.days,days,si la Ruta 3 sale de StoreOcean,media,17,StoreOcean / Seporgalsa,
+25,Islas,San Cristóbal con atraque directo: ritmo de descarga,ops.prod.principal.sc_muelle.directo_muelle.t_per_day,t/day,D,alta,567,ALG,Hoy con gabarra en fondeo: 567 t/día
+26,Islas,Santa Cruz con atraque directo: ritmo de descarga,ops.prod.principal.itabaca_muelle.directo_muelle.t_per_day,t/day,variantes con atraque directo en Santa Cruz,media,372,ALG,Hoy con barcaza en Itabaca: 372 t/día
+27,Islas,San Cristóbal con rampa RoRo: ritmo de descarga,ops.prod.principal.sc_muelle.roro_rampa.t_per_day,t/day,B,alta,,ALG (referencias de rampas RoRo),Si lo tienes en unidades rodadas por hora indícalo en el comentario
+28,Islas,Santa Cruz con rampa RoRo: ritmo de descarga,ops.prod.principal.itabaca_muelle.roro_rampa.t_per_day,t/day,B,alta,,ALG (referencias de rampas RoRo),
+29,Islas,Gabarra nueva: contenedores por viaje,net.barge.gabarras_nuevas.capacity_containers,containers/trip,"A1, B1, C",alta,2,ALG / astilleros locales,Hoy: 2 contenedores por viaje
+30,Islas,Gabarras nuevas en San Cristóbal: número,net.barge.gabarras_nuevas.sc_fondeo.count,count,"A1, B1, C",alta,1,ALG,Hoy: 1
+31,Islas,Gabarras nuevas en Santa Cruz (Itabaca): número,net.barge.gabarras_nuevas.itabaca_fondeo.count,count,"A1, B1",alta,1,ALG,Hoy: 1
+32,Islas,Gabarra nueva: ciclo de ida y vuelta,ops.barge.gabarras_nuevas.cycle_hours,hours,"A1, B1, C",alta,0.833,ALG,Hoy: 50 minutos
+33,Islas,San Cristóbal con gabarras nuevas: ritmo de descarga,ops.prod.principal.sc_fondeo.offshore_optimizado.t_per_day,t/day,"A1, B1, C",alta,567,ALG,"Si lo dejas vacío y rellenas las filas 29, 30 y 32, el modelo lo calcula con los camiones y las horas de trabajo de hoy"
+34,Islas,Santa Cruz con gabarras nuevas: ritmo de descarga,ops.prod.principal.itabaca_fondeo.offshore_optimizado.t_per_day,t/day,"A1, B1",alta,372,ALG,"Si lo dejas vacío y rellenas las filas 29, 31 y 32, el modelo lo calcula"
+35,Islas,Isabela con el buque principal (Ruta 3 integrada): ritmo de descarga,ops.prod.principal.isabela_fondeo.integrada_principal.t_per_day,t/day,variantes con la Ruta 3 integrada,media,62,ALG,Hoy con la Ruta 3: 62 t/día
+36,Islas,Floreana con el buque principal (Ruta 3 integrada): ritmo de descarga,ops.prod.principal.floreana_fondeo.integrada_principal.t_per_day,t/day,variantes con la Ruta 3 integrada,media,62,ALG,
+37,Hub Baltra,Hub multipropósito: ritmo de descarga del buque principal,ops.prod.principal.baltra_hub.baltra_multiproposito.t_per_day,t/day,C,alta,,ALG,
+38,Hub Baltra,Hub RoRo: ritmo de descarga del buque principal,ops.prod.principal.baltra_hub.baltra_roro.t_per_day,t/day,variantes de C con hub RoRo,media,,ALG,
+39,Hub Baltra,Hub LoLo: ritmo de descarga del buque principal,ops.prod.principal.baltra_hub.baltra_lolo.t_per_day,t/day,variantes de C con hub LoLo,media,,ALG,
+40,Hub Baltra,Hub multipropósito: productividad de carga del feeder,ops.loadprod.feeder.baltra_hub.baltra_multiproposito.t_per_day,t/day,C,alta,,ALG,
+41,Hub Baltra,Hub RoRo: productividad de carga del feeder,ops.loadprod.feeder.baltra_hub.baltra_roro.t_per_day,t/day,variantes de C con hub RoRo,media,,ALG,
+42,Hub Baltra,Hub LoLo: productividad de carga del feeder,ops.loadprod.feeder.baltra_hub.baltra_lolo.t_per_day,t/day,variantes de C con hub LoLo,media,,ALG,
+43,Hub Baltra,Feeder en Isabela: ritmo de descarga,ops.prod.feeder.isabela_fondeo.feeder_desde_hub.t_per_day,t/day,C,alta,62,ALG,En San Cristóbal el feeder usa el mismo ritmo que el buque principal según la operación elegida
+44,Hub Baltra,Feeder en Floreana: ritmo de descarga,ops.prod.feeder.floreana_fondeo.feeder_desde_hub.t_per_day,t/day,C,alta,62,ALG,
+45,Hub Baltra,Cruce del canal de Itabaca: duración,ops.crossing.itabaca.hours,hours,C,alta,,ALG / operadores locales,Se sumará al plazo de Santa Cruz
+46,Hub Baltra,Cruce del canal de Itabaca: capacidad,ops.crossing.itabaca.capacity_t_day,t/day,C,alta,,ALG / operadores locales,

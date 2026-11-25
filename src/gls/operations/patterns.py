@@ -157,7 +157,7 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
         if len(patterns) == 1:
             patterns[0].weight = 1.0
         base = f"{role}.{origin}.{gopt}"
-        payload = look(f"net.vessel.{vt}.payload_t", f"Carga media por escala del buque {vt}")
+        payload = _payload(reg, look, vt)
         hw_id = f"ops.sched.{base}.headway_days"
         if hw_id in reg:
             headway, src = look(hw_id, ""), "itinerario (registro)"
@@ -216,14 +216,17 @@ def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_
     for dest in order:
         dopt = gov.get(dest, "sin_decision")
         stops.append(Stop(node=dest, islands=sorted(dests[dest]), option=dopt, nm_from_prev=look.dist(prev, dest),
-                          prod_t_per_day=look(f"ops.prod.{role}.{dest}.{dopt}.t_per_day", f"Descarga del feeder en {dest} ({dopt})"),
+                          prod_t_per_day=(look(f"ops.prod.principal.{dest}.{dopt}.t_per_day", "")   # mismo fondeo, mismo ritmo
+                                          if f"ops.prod.{role}.{dest}.{dopt}.t_per_day" not in reg
+                                          and f"ops.prod.principal.{dest}.{dopt}.t_per_day" in reg
+                                          else look(f"ops.prod.{role}.{dest}.{dopt}.t_per_day", f"Descarga del feeder en {dest} ({dopt})")),
                           dwell_days=look(f"ops.dwell.{role}.{dest}.{dopt}.days", "", optional=True, default=0.0),
                           min_stay_days=look(f"ops.min_stay.{role}.{dest}.{dopt}.days", "", optional=True, default=0.0),
                           return_call_days=look(f"ops.return_call.{role}.{dest}.{dopt}.days", "", optional=True, default=0.0)))
         prev = dest
     isl_all = [i for d_ in order for i in sorted(dests[d_])]
     pat = Pattern(itinerary="feeder", islands=isl_all, stops=stops, nm_return=look.dist(prev, hub), weight=1.0)
-    payload = look(f"net.vessel.{vt}.payload_t", "Carga media por escala del feeder")
+    payload = _payload(reg, look, vt)
     hw_id = f"ops.sched.{base}.headway_days"
     if hw_id in reg:
         headway, src = look(hw_id, ""), "registro"
@@ -246,6 +249,18 @@ def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_
     if any(tables.link(l)["mode"] == "cruce_canal" for p in plan.routes.values() for l in p):
         notes.append("Cruce del canal de Itabaca desde el hub: sin tiempo propio todavía (ops.crossing.*): Santa Cruz cuenta desde la descarga en el hub")
     return [line]
+
+
+def _payload(reg: Registry, look: "_Look", vt: str) -> float:
+    """Carga media por escala: la del registro si existe; si no, capacidad × ocupación máxima de diseño
+    (`ops.design.max_load_factor`). Solo sirve para un primer calendario: B3 la recalcula con la demanda y las escalas.
+    Si falta la capacidad, queda en NaN y lo pendiente es la capacidad."""
+    pid = f"net.vessel.{vt}.payload_t"
+    if pid in reg and reg.param(pid).base is not None:
+        return look(pid, "")
+    cap = look(f"net.vessel.{vt}.capacity_t", f"Capacidad de carga por escala del buque {vt}")
+    u = float(reg.get("ops.design.max_load_factor")) if "ops.design.max_load_factor" in reg else NAN
+    return cap * u
 
 
 def _pattern_days(p: Pattern, line: Line) -> float:

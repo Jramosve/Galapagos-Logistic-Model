@@ -71,6 +71,15 @@ class Sizing:
     pending: dict[str, str]
 
 
+def _payload(look, reg, vt: str) -> float:
+    """Carga media por escala del registro o, si falta, capacidad × ocupación máxima de diseño (lo pendiente es la capacidad)."""
+    pid = f"net.vessel.{vt}.payload_t"
+    if pid in reg and reg.param(pid).base is not None:
+        return look(pid, "")
+    u = float(reg.get("ops.design.max_load_factor")) if "ops.design.max_load_factor" in reg else float("nan")
+    return look(f"net.vessel.{vt}.capacity_t", f"Capacidad de carga por escala del buque {vt}") * u
+
+
 def _resolved(tables, lid, ev):
     return tables.ends(lid, ev.origin, ev.origin_r3)
 
@@ -164,7 +173,7 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
         if not served:
             continue
         vt = ev.vessel_types[role]
-        payload = look(f"net.vessel.{vt}.payload_t", f"Carga media por escala del buque {vt} (t/escala)")
+        payload = _payload(look, reg, vt)
         speed = look(f"net.vessel.{vt}.speed_kn", f"Velocidad de servicio del buque {vt}")
         avail = look(f"net.vessel.{vt}.availability", f"Disponibilidad anual del buque {vt} (fracción del año operativa)")
         groups = [[i] for i in served] if (p2p and role == "principal") else [sorted(served)]
@@ -193,7 +202,7 @@ def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: d
     feeder = by_role.get("feeder", {})
     if feeder:
         vt = ev.vessel_types["feeder"]
-        payload = look(f"net.vessel.{vt}.payload_t", "Carga media por escala del feeder")
+        payload = _payload(look, reg, vt)
         speed = look(f"net.vessel.{vt}.speed_kn", "Velocidad del feeder")
         avail = look(f"net.vessel.{vt}.availability", "Disponibilidad anual del feeder")
         vdays, calls_tot = 0.0, 0.0
