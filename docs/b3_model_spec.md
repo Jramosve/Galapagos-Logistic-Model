@@ -167,3 +167,6 @@ Orden de lectura y de cálculo:
 - **Consolas de Windows (cp1252):** los comandos `gls.orchestrator` y `gls.checks` ya no se rompen al imprimir «σ».
 - **Diseño de capacidades y bucle de flota:** el diseño figura como stub en `RunResult.stubs` y el bucle B2 ↔ B3 se declara como no optimizador hasta tener B4.
 - **README:** tabla de estado real por bloque.
+
+## 15. Tamaño de buque como resultado (25/11/2026)
+El tamaño del buque no es un input: depende de la solución (concentrador a Baltra, un buque por isla, feeder). B3 calcula la capacidad necesaria de cada línea con la carga proyectada de B1, el intervalo máximo entre escalas (`ops.contour.max_headway_days`; Ruta 3: `ops.contour.ruta3.max_headway_days`) y la ocupación y el margen de diseño (`ops.design.*`), y elige el menor buque candidato de su tipo (`data/inputs/operations/buques_tipo.csv`) que la cubre y cabe en los puertos de su ruta (`net.node.<nodo>.draft_m` y `.max_loa_m`; `fleet_opt.port_fit`). Sin candidato válido usa un buque a medida (teórico). La hoja `docs/datos_diseno_opciones.xlsx` pide criterios, límites de puerto, productividades y buques candidatos, no buques de diseño.

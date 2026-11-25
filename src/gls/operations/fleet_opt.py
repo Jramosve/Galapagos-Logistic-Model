@@ -38,6 +38,21 @@ class VesselSpec:
     capacity_t: float
     speed_kn: float
     capacity_teu: float = NAN
+    draft_m: float = NAN
+    loa_m: float = NAN
+
+
+def port_fit(vessel: VesselSpec, nodes: list[str], limits: dict[str, tuple[float, float]]) -> list[str]:
+    """Puertos de la ruta en los que el buque no cabe (calado o eslora por encima del máximo). Un dato desconocido
+    (del buque o del puerto) no descarta: queda como estudio pendiente."""
+    out = []
+    for n in nodes:
+        dmax, lmax = limits.get(n, (NAN, NAN))
+        if not (_nan(vessel.draft_m) or _nan(dmax)) and vessel.draft_m > dmax:
+            out.append(f"{n}: calado {vessel.draft_m:g} m > {dmax:g} m")
+        if not (_nan(vessel.loa_m) or _nan(lmax)) and vessel.loa_m > lmax:
+            out.append(f"{n}: eslora {vessel.loa_m:g} m > {lmax:g} m")
+    return out
 
 
 @dataclass

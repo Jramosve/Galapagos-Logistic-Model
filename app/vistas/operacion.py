@@ -24,7 +24,7 @@ NAN = float("nan")
 LINE_LABEL = lib.LINE_NAME
 CV_ID = {"principal": "ops.sptmf.r12.payload_cv", "ruta3": "ops.sptmf.r3.payload_cv"}       # feeders: la de las rutas 1-2 (supuesto)
 DEF_VESSEL = {"principal": "fusion_actual", "ruta3": "isabella_actual"}
-DEF_MAXH = {"ruta3": 18.0}      # Ruta 3: intervalo del itinerario SPTMF (22/10/2026)
+DEF_MAXH = {"ruta3": "ops.contour.ruta3.max_headway_days"}      # Ruta 3: su propio intervalo máximo (hoy 18 d, itinerario SPTMF)
 
 
 def line_islands(ln) -> str:
@@ -158,7 +158,19 @@ with exp2:
 cat = lib.catalog()
 t_teu = reg0.get("net.unit.t_per_teu")
 cat["capacity_t"] = cat["capacity_t"].where(cat["capacity_t"].notna(), cat["capacity_teu"] * t_teu)
-specs = [fo.VesselSpec(r_.id, r_.label, r_.type, float(r_.capacity_t), float(r_.speed_kn), float(r_.capacity_teu)) for r_ in cat.itertuples()]
+specs = [fo.VesselSpec(r_.id, r_.label, r_.type, float(r_.capacity_t), float(r_.speed_kn), float(r_.capacity_teu),
+                       float(r_.draft_m) if str(r_.draft_m) not in ("", "nan") else NAN, float(r_.loa_m) if str(r_.loa_m) not in ("", "nan") else NAN)
+         for r_ in cat.itertuples()]
+
+
+def pool_for(line) -> tuple[list, list[str]]:
+    """Buques candidatos de la línea: de su tipo y que caben (calado y eslora) en los puertos de su ruta."""
+    nodes = [line.origin] + [s_.node for p_ in line.patterns for s_ in p_.stops]
+    limits = {n: (g(f"net.node.{n}.draft_m"), g(f"net.node.{n}.max_loa_m")) for n in nodes}
+    same = [v for v in specs if v.type == line.vessel_type]
+    ok_ = [v for v in same if not fo.port_fit(v, nodes, limits)]
+    out_ = [f"{v.label}: " + "; ".join(fo.port_fit(v, nodes, limits)) for v in same if fo.port_fit(v, nodes, limits)]
+    return ok_, out_
 CURRENT = {"principal": ["fusion_actual", "isla_de_la_plata"], "ruta3": ["isabella_actual", "paola"]}   # ALG, 24/11/2026
 MODES = {"actual": "Flota actual (buques y calendario de hoy)", "espera": "Mínima espera: el modelo elige escalas y buques", "buque": "Fijo el buque → escalas mínimas",
          "escalas": "Fijo las escalas → el modelo elige el buque"}
@@ -172,7 +184,7 @@ with exp1:
     c = st.columns(3)
     u = num(c[0], "Ocupación máxima del buque", "u", reg0.get("ops.design.max_load_factor"), 0.5, 1.0, 0.05)
     z = num(c[1], "Margen de punta (z)", "z", reg0.get("ops.design.peak_z"), 0.0, 3.0, 0.1, help="1,28 = escala P90")
-    umin = num(c[2], "Ocupación media mínima por escala (mínima espera)", "umin", 0.5, 0.0, 1.0, 0.05,
+    umin = num(c[2], "Ocupación media mínima por escala (mínima espera)", "umin", g("ops.design.min_load_factor", 0.5), 0.0, 1.0, 0.05,
                help="Criterio de diseño por validar con ALG: evita bajar la espera a base de escalas casi vacías. 0 = sin límite.")
     if feeder_lines:
         stops_f = " → ".join(lib.NODE_SHORT.get(x.node, x.node) for x in feeder_lines[0].patterns[0].stops)
@@ -193,11 +205,16 @@ with exp1:
             modes = list(MODES) if not line.source_hub else ["escalas", "espera", "buque"]
             mode = lib.sticky(st.radio, "Cómo se dimensiona", f"{ns}:{role}:mode", options=modes, format_func=MODES.get)
             cc = st.columns(2)
-            max_h = num(cc[0], "Intervalo máximo entre escalas (d)", f"{role}:maxh", DEF_MAXH.get(role) or reg0.get("ops.contour.max_headway_days"),
+            max_h = num(cc[0], "Intervalo máximo entre escalas (d)", f"{role}:maxh",
+                        g(DEF_MAXH[role], 18.0) if role in DEF_MAXH else reg0.get("ops.contour.max_headway_days"),
                         3.0, 60.0, 0.5, help="Requisito de servicio (lo fija el cliente). Ruta 3: hoy 18 días.")
             cv = num(cc[1], "Variabilidad de la carga por escala", f"{role}:cv", reg0.get(CV_ID.get(role, "ops.sptmf.r12.payload_cv")), 0.0, 1.0, 0.01,
                      help="Feeders: la de las rutas 1-2 (supuesto)" if line.source_hub else None)
             peak = 1 + z * cv
+            pool, excluded = pool_for(line)
+            if excluded:
+                st.markdown('<div class="gls-note">No caben en los puertos de esta ruta: ' + "; ".join(excluded) + "</div>",
+                            unsafe_allow_html=True)
             if mode == "actual":
                 fleet_now = [v for v in specs if v.id in CURRENT[role]] if line.origin_option in ("G0", "G3") else []
                 hw = g(f"ops.sched.{d['base_id']}.headway_days")
@@ -219,12 +236,12 @@ with exp1:
                     design = fo.evaluate_fleet(line, dem_y, vessel, 365 / hw, float(len(fleet_now)), d["load_prod"], u, peak, max_h,
                                                d["unload_prod"])
             elif mode in ("espera", "buque"):
-                opts = [v.id for v in specs] + ["__nuevo__"]
+                opts = [v.id for v in pool] + ["__nuevo__"]
                 dflt = opts.index(DEF_VESSEL[role]) if DEF_VESSEL.get(role) in opts else len(opts) - 1
                 pick = lib.sticky(st.selectbox, "Buque tipo", f"{ns}:{role}:vessel", options=opts, index=dflt,
                                   format_func=lambda i: "Nuevo buque tipo…" if i == "__nuevo__" else
                                   next(f"{v.label} · " + (f"{lib.fmt(v.capacity_t)} t" if not math.isnan(v.capacity_t) else "capacidad pendiente")
-                                       for v in specs if v.id == i))
+                                       for v in pool if v.id == i))
                 if pick == "__nuevo__":
                     cc = st.columns(2)
                     name = cc[0].text_input("Nombre", "RoRo 100 TEU", key=f"{ns}:{role}:nname")
@@ -241,7 +258,7 @@ with exp1:
                                          "speed_kn": spd, "source": f"Usuario del dashboard ({date.today():%d/%m/%Y})", "status": "supuesto", "notes": ""})
                         st.rerun()
                 else:
-                    vessel = next(v for v in specs if v.id == pick)
+                    vessel = next(v for v in pool if v.id == pick)
                     if math.isnan(vessel.capacity_t):
                         cap = num(st, f"Capacidad por escala de {vessel.label.split(' (')[0]} (t) · dato pendiente", f"{role}:cap:{pick}",
                                   NAN, 0.0, 20000.0, 10.0)
@@ -255,13 +272,13 @@ with exp1:
                 n_calls = num(cc[0], "Escalas al año", f"{role}:calls", float(math.ceil(365 / max_h - 1e-9)), 4.0, 400.0, 1.0,
                               help="Por defecto, las mínimas que cumplen el intervalo máximo")
                 spd = num(cc[1], "Velocidad del buque (nudos)", f"{role}:spd", line.speed_kn, 0.0, 25.0, 0.5)
-                pool = [v for v in specs if not line.source_hub or v.type == "feeder"]     # feeder: solo buques tipo feeder
+                # el menor buque candidato de su tipo que cubre la capacidad necesaria y cabe en sus puertos (si no hay, a medida)
                 need, d2 = fo.solve_for_calls(line, dem_y, n_calls, [fo.VesselSpec(v.id, v.label, v.type, v.capacity_t, spd, v.capacity_teu)
                                                                       for v in pool], d["load_prod"], u, peak, max_h, d["unload_prod"])
                 vessel = fo.VesselSpec("requerido", f"Buque de {lib.fmt(need)} t", line.vessel_type, need, spd, need / t_teu)
                 design = d2 if d2 is not None else fo.evaluate(line, dem_y, vessel, n_calls, d["load_prod"], u, peak, max_h, d["unload_prod"])
                 if d2 is not None:
-                    v0 = next(v for v in specs if v.label == d2.vessel)
+                    v0 = next(v for v in pool if v.label == d2.vessel)
                     vessel = fo.VesselSpec(v0.id, v0.label, v0.type, v0.capacity_t, spd, v0.capacity_teu)
                 st.markdown(f'<div class="gls-note">Capacidad necesaria por escala: {lib.fmt(need)} t (≈ {lib.fmt(need / t_teu)} TEU).</div>',
                             unsafe_allow_html=True)

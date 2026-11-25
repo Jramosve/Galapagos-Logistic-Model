@@ -1,7 +1,9 @@
 """Datos de diseño de las opciones de la red (buques tipo, terminales, descarga en las islas, hub y feeder).
 
 Los parámetros se definen una vez por opción, no por escenario: cualquier combinación de B2 los reutiliza y B3 calcula
-escalas, flota y tiempos. La lista vive en `data/inputs/design_data_request.csv`.
+escalas, flota y tiempos. El tamaño de buque no se pide: B3 lo calcula para cada solución con la carga proyectada, el
+intervalo máximo y la ocupación de diseño, y elige entre los buques candidatos de su tipo que caben en sus puertos.
+La lista vive en `data/inputs/design_data_request.csv`; los buques candidatos, en `data/inputs/operations/buques_tipo.csv`.
 
 Uso:
   python -m gls.config.sources.design_data plantilla [salida.xlsx]   → Excel para rellenar (docs/datos_diseno_opciones.xlsx)
@@ -32,6 +34,23 @@ TEMPLATE = PROJECT_ROOT / "docs" / "datos_diseno_opciones.xlsx"
 INPUT_COLS = ["valor", "rango bajo", "rango alto", "fuente del dato", "año del dato", "tipo de dato", "seguimiento", "comentario"]
 
 
+TYPES = {"roro": "RoRo", "multiproposito": "Multipropósito con grúas", "lolo": "Portacontenedores sin grúas (LoLo)",
+         "feeder": "Feeder interislas", "convencional": "Carga general con medios propios (flota actual)", "ruta3": "Ruta 3 (paletizada)"}
+CAND_COLS = ["Tipo", "Nombre", "Capacidad (t)", "Capacidad (TEU o unidades)", "Velocidad (nudos)", "Calado (m)", "Eslora (m)",
+             "Fuente", "Año", "Tipo de dato", "Comentario", "Id"]
+
+
+def _candidates() -> pd.DataFrame:
+    """Catálogo actual (flota de hoy con lo que falta en blanco) y huecos para candidatos por tipo."""
+    cat = pd.read_csv(CATALOG, dtype=str, keep_default_na=False)
+    rows = [{"Tipo": r.type, "Nombre": r.label, "Capacidad (t)": r.capacity_t, "Capacidad (TEU o unidades)": r.capacity_teu,
+             "Velocidad (nudos)": r.speed_kn, "Calado (m)": r.draft_m, "Eslora (m)": r.loa_m, "Fuente": r.source, "Año": "",
+             "Tipo de dato": r.status, "Comentario": r.notes, "Id": r.id} for r in cat.itertuples()]
+    for t in ("roro", "multiproposito", "lolo", "feeder"):
+        rows += [{"Tipo": t, **{c: "" for c in CAND_COLS if c != "Tipo"}} for _ in range(3)]
+    return pd.DataFrame(rows, columns=CAND_COLS)
+
+
 def template(out: Path | str = TEMPLATE) -> Path:
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.worksheet.datavalidation import DataValidation
@@ -60,6 +79,12 @@ def template(out: Path | str = TEMPLATE) -> Path:
             "en blanco y avisa, nunca lo inventa.",
             "«Valor de hoy» es solo una referencia de la operación actual (itinerarios SPTMF y láminas de ALG), no se carga.",
             "Si un dato está en otra unidad (TEU, unidades rodadas por hora…), escríbelo en «comentario» y lo convertimos.",
+            "TAMAÑO DE LOS BUQUES: no se pide. El modelo lo calcula para cada solución con la carga proyectada (B1), el intervalo "
+            "máximo entre escalas y la ocupación de diseño (hoja «Datos de diseño», criterios), y elige el menor buque de la hoja "
+            "«Buques candidatos» de su tipo que la cubre y que cabe en los puertos de su ruta (calado y eslora). Si no hay ninguno, "
+            "usa un buque a medida (teórico).",
+            "Hoja «Buques candidatos»: los buques que existen y podrían operar (2 o 3 tamaños por tipo). Arriba, la flota actual con "
+            "lo que falta en blanco. Tipos: roro, multiproposito, lolo, feeder, convencional (flota actual rutas 1-2), ruta3.",
             "Para cargarlo: python -m gls.config.sources.design_data cargar <este archivo>"]}).to_excel(xw, sheet_name="Instrucciones", index=False)
         d.to_excel(xw, sheet_name="Datos de diseño", index=False)
         ws = xw.sheets["Datos de diseño"]
@@ -79,6 +104,21 @@ def template(out: Path | str = TEMPLATE) -> Path:
             ws.add_data_validation(dv)
             dv.add(f"{col}2:{col}{n}")
         ws.freeze_panes, ws.auto_filter.ref = "D2", ws.dimensions
+        _candidates().to_excel(xw, sheet_name="Buques candidatos", index=False)
+        wc = xw.sheets["Buques candidatos"]
+        for c in wc[1]:
+            c.font, c.fill, c.alignment = Font(bold=True, color="FFFFFF"), fill, Alignment(wrap_text=True, vertical="center")
+        for k, v in dict(zip("ABCDEFGHIJKL", [16, 34, 12, 14, 12, 10, 10, 34, 8, 12, 40, 18])).items():
+            wc.column_dimensions[k].width = v
+        for row in wc.iter_rows(min_row=2):
+            for c in row[1:11]:
+                c.fill = inp
+                c.alignment = Alignment(wrap_text=True, vertical="top")
+        for col, opts in (("A", ",".join(TYPES)), ("J", "verificado,estimado,supuesto")):
+            dv = DataValidation(type="list", formula1=f'"{opts}"', allow_blank=True)
+            wc.add_data_validation(dv)
+            dv.add(f"{col}2:{col}{wc.max_row + 20}")
+        wc.freeze_panes = "C2"
         wi = xw.sheets["Instrucciones"]
         wi.column_dimensions["A"].width = 150
         for c in wi[1]:
@@ -166,6 +206,38 @@ def load(path: Path | str, today: date | None = None) -> list[str]:
                     "editable_by": "ALG", "capex_method": "na", "updated": today.isoformat(), "notes": f"Limita: {rate['bottleneck']}"})
         by_id[pid] = [new[c] for c in head]
         log.append(f"registro · {pid} = {rate['t_per_day']:.0f} (calculado)")
+    # buques candidatos → catálogo (por Id si es un buque del catálogo; si no, por nombre)
+    try:
+        cand = pd.read_excel(path, sheet_name="Buques candidatos", dtype=str).fillna("")
+    except ValueError:
+        cand = pd.DataFrame(columns=CAND_COLS)
+    import re as _re
+    for r in cand.to_dict("records"):
+        name, typ = r.get("Nombre", "").strip(), r.get("Tipo", "").strip()
+        cap_t, teu = _num(r.get("Capacidad (t)")), _num(r.get("Capacidad (TEU o unidades)"))
+        if not name or typ not in TYPES:
+            continue
+        vid = r.get("Id", "").strip() or _re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+        vals = {"capacity_t": cap_t, "capacity_teu": teu, "speed_kn": _num(r.get("Velocidad (nudos)")),
+                "draft_m": _num(r.get("Calado (m)")), "loa_m": _num(r.get("Eslora (m)"))}
+        m = cat["id"] == vid
+        if not m.any():
+            if math.isnan(cap_t) and math.isnan(teu):
+                continue
+            cat.loc[len(cat)] = {c: "" for c in cat.columns}
+            m = cat.index == len(cat) - 1
+            cat.loc[m, "id"] = vid
+        cat.loc[m, "label"], cat.loc[m, "type"] = name, typ
+        for k, v in vals.items():
+            if not math.isnan(v):
+                cat.loc[m, k] = f"{v:g}"
+        if r.get("Fuente"):
+            cat.loc[m, "source"] = r["Fuente"]
+        if r.get("Tipo de dato") in ("verificado", "estimado", "supuesto"):
+            cat.loc[m, "status"] = r["Tipo de dato"]
+        if r.get("Comentario"):
+            cat.loc[m, "notes"] = r["Comentario"]
+        log.append(f"catálogo · {vid}: " + ", ".join(f"{k} = {v:g}" for k, v in vals.items() if not math.isnan(v)))
     order = [r[0] for r in rows[1:] if r] + [k for k in by_id if k not in {r[0] for r in rows[1:] if r}]
     buf = io.StringIO()
     csv.writer(buf, lineterminator="\r\n").writerows([head] + [by_id[k] for k in order])
