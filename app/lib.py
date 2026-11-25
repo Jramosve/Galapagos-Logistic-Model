@@ -412,8 +412,19 @@ def _coords(tb) -> dict:
     return out
 
 
-def satellite_map(plan, view_id: str, height: int = 560):
-    """Mapa satelital con los flujos de la configuración (ancho de línea ∝ t/año de diseño)."""
+def feeder_tour(plan, reg) -> list[str]:
+    """Escalas del feeder en su recorrido triangular (orden de menor distancia), o [] si no hay feeder."""
+    from gls.operations.patterns import build_lines
+    if not any(l["mode"] == "maritimo_feeder" for l in plan.legs):
+        return []
+    lines, _ = build_lines(reg, tables(), plan, {})
+    fd = next((ln for ln in lines if ln.role == "feeder"), None)
+    return [s.node for s in fd.patterns[0].stops] if fd else []
+
+
+def satellite_map(plan, view_id: str, height: int = 560, feeder_stops: list[str] | None = None):
+    """Mapa satelital con los flujos de la configuración (ancho de línea ∝ t/año de diseño). Con `feeder_stops`, el
+    feeder se dibuja con su recorrido triangular (hub → islas → hub) en lugar de hub ↔ cada isla."""
     import plotly.graph_objects as go
 
     tb = tables()
@@ -425,8 +436,24 @@ def satellite_map(plan, view_id: str, height: int = 560):
     fig = go.Figure()
     shown = set()
     missing = set()
+    if feeder_stops:
+        hub = next((l["from"] for l in plan.legs if l["mode"] == "maritimo_feeder"), None)
+        t_f = sum(l["t_year_design"] for l in plan.legs if l["mode"] == "maritimo_feeder"
+                  and isinstance(l["t_year_design"], (int, float)) and not math.isnan(l["t_year_design"]))
+        seq = [hub, *feeder_stops, hub]
+        for a, b in zip(seq, seq[1:]):
+            if a in xy and b in xy:
+                pts, _ = path_between(a, b, xy)
+                fig.add_trace(go.Scattermap(lat=[p[0] for p in pts], lon=[p[1] for p in pts], mode="lines",
+                                            line=dict(width=1.5 + 6 * (t_f / fmax), color=MODE_STYLE["maritimo_feeder"][0]),
+                                            name=MODE_LABEL["maritimo_feeder"], legendgroup="maritimo_feeder", showlegend=False,
+                                            hovertext=f"Feeder · {NODE_SHORT.get(a, a)} → {NODE_SHORT.get(b, b)} · {fmt(t_f)} t/año en el recorrido",
+                                            hoverinfo="text"))
+        shown.add("maritimo_feeder")
     for leg in plan.legs:
         a, b, m = leg["from"], leg["to"], leg["mode"]
+        if feeder_stops and m == "maritimo_feeder":
+            continue
         if a not in xy or b not in xy:
             missing |= {n for n in (a, b) if n not in xy}
             continue
@@ -1059,8 +1086,20 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
     xy = _coords(tb)
     plan, par = run["plan"], run["params"]
     legs = []
+    feeder_route = next(([ln["patterns"][0]["stops"], ln] for ln in run["lines"] if ln["role"] == "feeder"), None)
+    if feeder_route:                     # el feeder reparte en recorrido triangular: se dibuja su recorrido, no hub ↔ cada isla
+        stops_f, ln_f = feeder_route
+        hub = next((l["from"] for l in plan.legs if l["mode"] == "maritimo_feeder"), None)
+        seq = [hub, *stops_f, hub] if hub else []
+        c, dash, w = MODE_STYLE["maritimo_feeder"]
+        for a, b in zip(seq, seq[1:]):
+            if a in xy and b in xy:
+                legs.append({"pts": _r(path_between(a, b, xy)[0]), "color": c, "w": w + 1, "dash": "6 6",
+                             "label": f"Feeder: {NODE_SHORT.get(a, a)} → {NODE_SHORT.get(b, b)}"})
     for leg in plan.legs:
         a, b, m = leg["from"], leg["to"], leg["mode"]
+        if feeder_route and m == "maritimo_feeder":
+            continue
         if a in xy and b in xy:
             c, dash, w = MODE_STYLE[m]
             legs.append({"pts": _r(path_between(a, b, xy)[0]), "color": c, "w": w, "dash": None if dash == "solid" else "6 6",
@@ -1160,6 +1199,7 @@ def viewer_html(panels: list[dict], year: int, autonomy: float, t_per_container:
     legend = [(LINE_COLOR["principal"], "Buque de las rutas 1-2", True), (LINE_COLOR["ruta3"], "Buque de la Ruta 3", True),
               ("#9CC3E6", "Gabarra (fondeo → muelle)", True), ("#E8ECF1", "Camión (muelle → patio)", True),
               (MODE_STYLE["maritimo_principal"][0], "Derrota rutas 1-2", False), (MODE_STYLE["maritimo_ruta3"][0], "Derrota Ruta 3", False),
+              (MODE_STYLE["maritimo_feeder"][0], "Feeder desde Baltra (recorrido triangular)", False),
               (MODE_STYLE["terrestre"][0], "Carretera", False)]
     data = {"panels": panels, "year": year, "autonomy": autonomy, "t_per_container": t_per_container, "views": vv, "legend": legend,
             "map_h1": 560, "map_h2": 470,

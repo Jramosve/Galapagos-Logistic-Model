@@ -166,7 +166,7 @@ with lib.section(6, "Mapa", expanded=True):
         st.markdown('<div class="gls-note">Grosor proporcional a las t/año de diseño. Derrotas, muelles y fondeaderos '
                     'del KML de ALG (aproximados); patios de destino aproximados.</div>', unsafe_allow_html=True)
     with c1:
-        fig, missing = lib.satellite_map(plan, vista, height=600)
+        fig, missing = lib.satellite_map(plan, vista, height=600, feeder_stops=lib.feeder_tour(plan, reg))
         st.plotly_chart(fig, width="stretch", config={"scrollZoom": True})
         if missing:
             st.markdown(f'<div class="gls-note">Sin ubicación todavía (no se dibujan): {", ".join(missing)}.</div>', unsafe_allow_html=True)
