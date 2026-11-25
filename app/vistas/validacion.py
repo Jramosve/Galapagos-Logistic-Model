@@ -14,9 +14,11 @@ lib.header("Validación", "Checks automáticos del modelo, conciliación con el 
 
 sc = st.columns([2, 3])[0].selectbox("Escenario", lib.scenarios(), format_func=lambda s: lib.SCENARIO_LABEL.get(s, s))
 
+import gestion
+
 st.subheader("Descargar todos los resultados (Excel)")
 sol = lib.solution()
-lib.solution_banner(sol)
+gestion.banner()
 flota = st.session_state.get("flota")
 f_ok = bool(flota) and flota.get("key") == tuple(sorted(sol["cfg"].items()))
 c = st.columns([1, 1, 1, 2], vertical_alignment="bottom")
@@ -24,15 +26,34 @@ x_year = int(c[0].number_input("Año", 2025, 2061, int(flota["year"]) if f_ok el
 x_q = c[1].selectbox("Percentil", [50, 75, 90], index=[50, 75, 90].index(flota.get("q", 50)) if f_ok else 0,
                      format_func=lambda v: f"P{v}", key="xl:q")
 if c[2].button("Preparar el Excel", type="primary"):
-    st.session_state["xl:bytes"] = lib.results_workbook(sol, flota, sc, x_year, x_q)
-    st.session_state["xl:name"] = f"galapagos_resultados_{sol.get('preset', 'sol')}_{sc}_{x_year}.xlsx"
+    esc = gestion.active()
+    k_ = gestion.key_results(sol, flota, x_year)
+    lvl = {k: v[0] for k, v in gestion.LEVEL.items()}
+    st.session_state["xl:bytes"] = lib.results_workbook(sol, flota, sc, x_year, x_q,
+                                                        meta={"escenario": esc["nombre"], "version": gestion.model_version()},
+                                                        warnings=[(lvl[t], x) for t, x in gestion.diagnostics(k_)])
+    st.session_state["xl:name"] = f"galapagos_{esc['id']}_{sc}_{x_year}.xlsx"
 if st.session_state.get("xl:bytes"):
     c[3].download_button("Descargar", st.session_state["xl:bytes"], file_name=st.session_state["xl:name"],
                          mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-st.markdown('<div class="gls-note">Una hoja por resultado: portada, solución, demanda por año e isla (B1), cadena, enlaces, buques y estado '
+st.markdown('<div class="gls-note">Una hoja por resultado: portada (con escenario, fecha y versión del modelo), avisos, solución, demanda por año e isla (B1), cadena, enlaces, buques y estado '
             '(B2), flota de cada línea, líneas, islas, indicadores del sistema y traza de una simulación (B3), checks, todos los inputs del '
             "registro (marcando los cambiados en el dashboard) y datos pendientes. Usa la solución definida en B2 y la flota de B3"
             + ("." if f_ok else "; como no has definido la flota en B3, usa los valores del registro.") + "</div>", unsafe_allow_html=True)
+
+st.subheader("Limitaciones conocidas")
+st.markdown("""
+Lo que el modelo **todavía no hace** o hace con datos provisionales (auditoría del 25/11/2026). Ningún resultado de esta
+herramienta debe leerse como definitivo mientras alguna de estas limitaciones afecte a la cifra.
+
+- **Costes, financiero y ambiental (B4–B6) sin calcular**: no hay CapEx, OpEx, coste por tonelada, TIR, DSCR ni emisiones; no se presenta ranking de alternativas.
+- **Cobertura desigual**: solo la situación actual (A) se simula entera; las alternativas con terminal nueva, buque nuevo, hub o feeder esperan sus datos de diseño.
+- **Reparto de la carga por isla provisional** (propuesta técnica) y **base de pesaje** (neto o bruto) sin confirmar: afecta a escalas, flota y capacidades; la Ruta 3 sale un 61 % por encima de las escalas de 2025.
+- **Incertidumbre de la demanda infravalorada**: cuatro capas del Monte Carlo apagadas por falta de parámetros; los percentiles están condicionados a ello.
+- **Variabilidad de la carga por escala sin calibrar**: hacen falta pesos por escala (manifiestos).
+- **Diseño de capacidades** (patio, muelle, atraques) **y optimización de la flota por coste** pendientes de B4.
+- **Calados y obras marinas** como supuesto hasta la batimetría del Bloque 2.
+""")
 
 st.subheader("Checks del modelo")
 df = lib.checks(sc)

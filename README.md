@@ -61,10 +61,17 @@ En Windows, si Python se queda colgado al arrancar (consulta WMI de `platform` e
 python dashboard.py
 ```
 
-Páginas (menú lateral): Variables del modelo (diccionario por bloque), Resumen · visor del sistema (un año de operación
-animado de una o dos soluciones, con velocidad regulable), B1 · Demanda, B2 · Red logística, B3 · Operación (secciones plegables): alternativas predefinidas o combinaciones propias, con supuestos
-de prueba que no se guardan) y Validación (checks, calibración y conciliación con el Excel de demanda del equipo,
-`python -m gls.checks.excel_reconciliation`).
+Dos vistas (selector en el menú lateral):
+- **Estándar** (CAF, MIT, decisores), organizada por decisiones: 1 · Resumen (las cinco preguntas: carga, solución, flota,
+  plazos, coste; mapa y avisos), 2 · Configurar escenario (gestor de escenarios con el «Caso base ALG» protegido; supuestos del
+  cliente; qué cambia frente al caso base y por qué), 3 · Comparar alternativas (mismas cifras para todas, con su cobertura; sin
+  ranking), 4 · Simulador (visor animado), 5 · Datos y fuentes, 6 · Validación, avisos y exportación (Excel con escenario, fecha
+  y versión del modelo; limitaciones conocidas).
+- **Avanzado** (equipo técnico): añade B1 · Demanda, B2 · Red logística y B3 · Operación.
+
+Los escenarios se guardan en `outputs/escenarios/` (no versionado): cada uno recoge la solución de B2, la flota de B3 y el
+valor de todos los controles, y al cargarlo el dashboard vuelve exactamente a ese estado. Los escenarios protegidos (el caso
+base y los que ALG apruebe en modo avanzado) no se pueden sobrescribir ni borrar.
 
 Logos: coloca los archivos oficiales en `app/assets/logos/` (`alg.png`, `caf.png`, `dyo.png`, `galapagos.png`; ver
 `LEEME.md`). Las imágenes de satélite (Esri World Imagery) las descarga el navegador: hace falta conexión a internet.

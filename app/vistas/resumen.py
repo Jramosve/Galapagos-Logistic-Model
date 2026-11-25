@@ -5,7 +5,7 @@ import streamlit as st
 
 from gls.config.scenario import load_scenario
 
-lib.header("Resumen · visor del sistema", "Un año de operación de la solución definida, de PuertoGal a los patios de cada isla")
+lib.header("Simulador", "Un año de operación de la solución definida, de PuertoGal a los patios de cada isla")
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 

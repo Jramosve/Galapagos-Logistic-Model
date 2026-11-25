@@ -319,7 +319,7 @@ def header(title: str, subtitle: str = "") -> None:
     logos = _logo("alg", "ALG") + _logo("caf", "CAF", "tall") + _logo("galapagos", "Galápagos", "wide")
     st.markdown(f'<div class="gls-header"><div class="gls-logos">{logos}</div>'
                 f'<div class="gls-sub"><b>APP · Sistema logístico de abastecimiento de Galápagos</b><br>'
-                f'Modelo de alternativas · documento de trabajo · uso interno</div></div>', unsafe_allow_html=True)
+                f'Modelo de alternativas · versión preliminar · resultados en revisión</div></div>', unsafe_allow_html=True)
     st.title(title)
     if subtitle:
         st.markdown(f'<div class="gls-note">{subtitle}</div>', unsafe_allow_html=True)
@@ -1246,7 +1246,8 @@ DESIGN_COLS = {"modo": "Cómo se dimensiona", "vessel": "Buque tipo", "capacity_
                "feasible_capacity": "Cumple capacidad", "feasible_service": "Cumple servicio", "binding": "Qué limita"}
 
 
-def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q: int, n_sims: int = 200) -> bytes:
+def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q: int, n_sims: int = 200,
+                     meta: dict | None = None, warnings: list | None = None) -> bytes:
     """Libro Excel con todos los resultados de la solución definida: demanda (B1), red (B2), flota y operación (B3),
     checks, inputs del registro y datos pendientes. Lo desconocido va vacío (NaN), nunca como cero."""
     import io
@@ -1268,11 +1269,14 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
     sheets = {}
     sheets["Portada"] = pd.DataFrame([
         ("Proyecto", "APP · Sistema logístico de abastecimiento de Galápagos"), ("Documento", "Resultados del modelo · documento de trabajo, uso interno"),
+        ("Escenario", (meta or {}).get("escenario", "")), ("Versión del modelo", (meta or {}).get("version", "")),
         ("Generado", datetime.now().strftime("%d/%m/%Y %H:%M")), ("Solución", sol["name"]),
         ("Escenario de demanda", SCENARIO_LABEL.get(scenario, scenario)), ("Año de dimensionamiento y simulación", year),
         ("Percentil de diseño", f"P{q}"), ("Simulaciones de demanda (B1 / B3)", f"1.000 / {n_sims}"),
         ("Flota", "definida en B3" if fleet_ok else "valores del registro (no se ha definido en B3 para esta solución)"),
         ("Celdas vacías", "dato pendiente o no aplicable (nunca cero)")], columns=["Campo", "Valor"])
+    if warnings:
+        sheets["Avisos"] = pd.DataFrame([{"Tipo": t, "Aviso": x} for t, x in warnings])
     sheets["Solución"] = pd.DataFrame([{"Decisión": DECISION_LABEL.get(d, d), "Opción": o, "Descripción": tb.option(d, o)["label"]}
                                        for d, o in sol["cfg"].items()])
     rows = []
