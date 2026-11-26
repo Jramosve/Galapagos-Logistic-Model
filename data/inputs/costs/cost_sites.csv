@@ -1,0 +1,11 @@
+site,tramo,node,label,label_en,activa_si,notes
+puertogal,continente,puertogal,Centro de consolidación de PuertoGal,PuertoGal consolidation centre,por_decidir,Instalación existente; el motor de red no tiene decisión de inversión en ella (inspección ABG y consolidación)
+gye_nueva,continente,gye_terminal_nueva,Terminal nueva en PuertoGal,New terminal at PuertoGal,guayaquil=G1|G2,G1 solo RoRo; G2 multipropósito
+caraguay,continente,caraguay,Caraguay optimizado,Upgraded Caraguay,guayaquil=G3,Optimización de las instalaciones actuales
+storeocean,continente,storeocean,Muelle de StoreOcean,StoreOcean pier,nunca,Muelle privado de un tercero: se paga por tarifa (OpEx) y no lleva CapEx de la APP
+sc,islas,sc_muelle,San Cristóbal (Puerto Baquerizo Moreno),San Cristóbal (Puerto Baquerizo Moreno),infra_sc!=ninguna,
+sz,islas,itabaca_muelle,Santa Cruz (Itabaca y Puerto Ayora),Santa Cruz (Itabaca and Puerto Ayora),infra_sz!=ninguna,
+hub,islas,baltra_hub,Hub de Baltra,Baltra hub,hub!=ninguno,
+canal,islas,baltra_canal,Cruce del canal de Itabaca (muelle M6 de Baltra),Itabaca channel crossing (Baltra M6 pier),hub!=ninguno,
+isa,islas,puerto_villamil,Isabela (Puerto Villamil),Isabela (Puerto Villamil),por_decidir,El motor de red no tiene decisión de inversión en Isabela
+flo,islas,puerto_velasco_ibarra,Floreana (Puerto Velasco Ibarra),Floreana (Puerto Velasco Ibarra),por_decidir,El motor de red no tiene decisión de inversión en Floreana
