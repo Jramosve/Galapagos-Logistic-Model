@@ -69,6 +69,11 @@ Dos vistas (selector en el menú lateral):
   y versión del modelo; limitaciones conocidas).
 - **Avanzado** (equipo técnico): añade B1 · Demanda, B2 · Red logística y B3 · Operación.
 
+**Editar datos:** en «Datos y fuentes» todos los valores del registro se pueden cambiar (valor, rango, estado, fuente,
+notas); al aplicar, todo el modelo se recalcula con ellos. Los cambios se guardan con el escenario y se descargan en un Excel
+que pasa al código base con `python -m gls.config.sources.registry_edits cargar <cambios.xlsx>`. En B2 y B3 (modo avanzado)
+la solución propia se puede guardar como escenario para compararla.
+
 Los escenarios se guardan en `outputs/escenarios/` (no versionado): cada uno recoge la solución de B2, la flota de B3 y el
 valor de todos los controles, y al cargarlo el dashboard vuelve exactamente a ese estado. Los escenarios protegidos (el caso
 base y los que ALG apruebe en modo avanzado) no se pueden sobrescribir ni borrar.

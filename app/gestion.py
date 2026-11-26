@@ -88,6 +88,7 @@ def snapshot(name: str, description: str = "", based_on: str = "") -> dict:
             "creado": now, "actualizado": now, "version_modelo": model_version(), "basado_en": based_on,
             "widgets": {k: _jsonable(v) for k, v in ss.items() if str(k).startswith("_keep:")},
             "reset_n": int(ss.get("reset_n", 0)), "sc": (sol or {}).get("sc", "base"),
+            "ediciones": _jsonable(ss.get(lib.EDITS_KEY, {})),
             "solucion": _jsonable(sol) if sol else None,
             "flota": _jsonable({k: v for k, v in flota.items() if k != "designs"} | {"designs": flota.get("designs", {})}) if flota else None}
 
@@ -163,6 +164,7 @@ def apply(sc: dict) -> None:
         f = dict(sc["flota"])
         f["key"] = tuple(tuple(x) for x in f["key"])
         ss["flota"] = f
+    lib.set_edits(sc.get("ediciones") or {})
     ss["escenario_activo"] = sc["id"]
 
 
@@ -181,6 +183,8 @@ def banner() -> None:
     lock = " · protegido" if sc.get("bloqueado") else ""
     st.markdown(f'<div class="gls-status">Escenario: <b>{sc["nombre"]}</b>{lock}'
                 + (' · <span style="color:#F0A04B">con cambios sin guardar</span>' if dirty else "")
+                + (f' · <span style="color:#F0A04B">{len(lib.current_edits())} dato(s) editado(s) en «Datos y fuentes»</span>'
+                   if lib.current_edits() else "")
                 + f'<br><span class="gls-note">Solución: {sol["name"]} · demanda: {lib.SCENARIO_LABEL.get(sol.get("sc", "base"), sol.get("sc"))}'
                 f' · modelo {model_version()}</span></div>', unsafe_allow_html=True)
 
@@ -317,3 +321,21 @@ def explain(cur: dict, base: dict, k_cur: dict, k_base: dict) -> tuple[list[dict
     row("Carga dentro del plazo", 100 * k_base["comp"], 100 * k_cur["comp"], "%", 0, "más")
     row("Intervalos por encima de la autonomía", 100 * k_base["pgap"], 100 * k_cur["pgap"], "%")
     return changes, metrics
+
+
+
+def save_box(where: str) -> None:
+    """Guardar el estado actual como escenario desde B2 o B3 (para compararlo después)."""
+    with st.expander("Guardar esta solución como escenario (para compararla en «Comparar alternativas»)"):
+        c = st.columns([2, 3, 1])
+        nm = c[0].text_input("Nombre del escenario", key=f"save:{where}:name")
+        ds = c[1].text_input("Descripción", key=f"save:{where}:desc")
+        if c[2].button("Guardar", key=f"save:{where}:btn", width="stretch"):
+            if not nm.strip():
+                st.toast("Pon un nombre al escenario.")
+            else:
+                ok, msg = save(snapshot(nm.strip(), ds, based_on=active()["nombre"]), overwrite=st.session_state.get(f"save:{where}:over", False))
+                if ok:
+                    st.session_state["escenario_activo"] = _slug(nm.strip())
+                st.toast(msg)
+        st.checkbox("Sobrescribir si ya existe (no aplica a escenarios protegidos)", key=f"save:{where}:over")

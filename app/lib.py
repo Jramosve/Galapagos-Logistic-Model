@@ -16,7 +16,7 @@ from gls.checks.runner import run_all
 from gls.config.network_tables import load_network_tables
 from gls.config.paths import PROJECT_ROOT
 from gls.config.registry import Param, Registry
-from gls.config.scenario import load_scenario
+from gls.config.scenario import Scenario, load_scenario
 from gls.config.vocab import DESTINATION_ISLANDS
 from gls.network import run as network_run
 from gls.network.engine import evaluate
@@ -295,6 +295,7 @@ CSS = f"""
   .gls-list {{margin: 4px 0 10px 0; padding-left: 18px; font-size:.88rem;}}
   .gls-list li {{margin-bottom: 3px;}}
   .gls-note {{font-size:.8rem; color:#6B7B8F;}}
+  [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p {{color:#FFFFFF !important;}}
   /* Desplegables: el texto completo de cada opción, en varias líneas si hace falta (lista de react-aria) */
   div:has(> [role="listbox"]) {{width:auto !important; min-width:var(--trigger-width) !important; max-width:min(620px, 94vw) !important;}}
   [role="listbox"] [role="option"] {{height:auto !important; min-height:36px; padding-top:6px !important; padding-bottom:6px !important;}}
@@ -1466,3 +1467,79 @@ def option_label(option: str, node: str = "") -> str:
             if not node or node in (row["stop_node"] or "").split(";") or node == row["origin"] or tb.decisions[tb.decisions["decision"] == d]["role"].iloc[0] in ("origin", "ruta3_origin"):
                 return row["label"]
     return option
+
+
+
+# ------------------------------------------------------------ ediciones de datos desde el dashboard
+EDITS_KEY = "ediciones_datos"
+EDIT_FIELDS = ("base", "low", "high", "status", "source", "notes")
+_ORIG_BASE_REGISTRY = getattr(Scenario, "_orig_base_registry", None) or Scenario.base_registry
+Scenario._orig_base_registry = _ORIG_BASE_REGISTRY
+
+
+def current_edits() -> dict:
+    """Ediciones de la sesión {id: {campo: valor}}. Fuera de una sesión de Streamlit, ninguna."""
+    try:
+        from streamlit.runtime.scriptrunner import get_script_run_ctx
+        if get_script_run_ctx() is None:
+            return {}
+        return st.session_state.get(EDITS_KEY, {})
+    except Exception:          # noqa: BLE001 (sin sesión: sin ediciones)
+        return {}
+
+
+def apply_edits(reg: Registry, edits: dict) -> Registry:
+    if not edits:
+        return reg
+    new = [p.model_copy(update=edits[p.id]) if p.id in edits else p for p in reg.params]
+    out = Registry(new, reg.path, reg.columns)
+    out.load_issues, out.sources = list(reg.load_issues), list(reg.sources)
+    return out
+
+
+def _base_registry_with_edits(self) -> Registry:
+    """Registro base con las ediciones del dashboard: todas las páginas y bloques las usan."""
+    return apply_edits(_ORIG_BASE_REGISTRY(self), current_edits())
+
+
+Scenario.base_registry = _base_registry_with_edits
+
+
+def raw_registry(scenario: str = "base") -> Registry:
+    """Registro tal como está en el código base (sin ediciones)."""
+    return _ORIG_BASE_REGISTRY(load_scenario(scenario))
+
+
+def set_edits(edits: dict) -> None:
+    """Guarda las ediciones y borra las cachés para que todo se recalcule con ellas."""
+    st.session_state[EDITS_KEY] = {k: v for k, v in edits.items() if v}
+    st.cache_data.clear()
+
+
+def edits_workbook(edits: dict, scenario: str = "base", meta: dict | None = None) -> bytes:
+    """Excel con los cambios (para pasarlos al código base) y el registro completo editado."""
+    import io
+    from datetime import datetime
+
+    from gls.config.registry import load_registry
+
+    raw = raw_registry(scenario)
+    csv_ids = {q.id for q in load_registry(raw.path).params}
+    rows = []
+    for pid, ch in edits.items():
+        p = raw.param(pid)
+        rows.append({"id": pid, "nombre": p.name, "unidad": p.unit,
+                     **{f"{k} (antes)": getattr(p, k) for k in EDIT_FIELDS if k in ch},
+                     **{f"{k} (nuevo)": v for k, v in ch.items()},
+                     "origen": "input_registry.csv" if pid in csv_ids else "demand_parameters.xlsx"})
+    cols = ["id", "nombre", "unidad", "origen"] + sorted({c for r in rows for c in r if "(" in c}, key=lambda c: (EDIT_FIELDS.index(c.split(" ")[0]), c))
+    full = apply_edits(raw, edits)
+    buf = io.BytesIO()
+    with pd.ExcelWriter(buf, engine="openpyxl") as xw:
+        pd.DataFrame([("Escenario", (meta or {}).get("escenario", "")), ("Versión del modelo", (meta or {}).get("version", "")),
+                      ("Generado", datetime.now().strftime("%d/%m/%Y %H:%M")), ("Cambios", len(rows)),
+                      ("Cómo pasarlo al código", "python -m gls.config.sources.registry_edits cargar <este archivo>")],
+                     columns=["Campo", "Valor"]).to_excel(xw, sheet_name="Portada", index=False)
+        pd.DataFrame(rows, columns=cols).to_excel(xw, sheet_name="Cambios", index=False)
+        pd.DataFrame([p.model_dump() for p in full.params]).to_excel(xw, sheet_name="Registro completo", index=False)
+    return buf.getvalue()

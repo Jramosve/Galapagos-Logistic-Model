@@ -132,6 +132,8 @@ if plan.status != "inviable":        # la solución definida la leen B3 y el vis
                                     "sc": sc, "name": name}
     st.markdown('<div class="gls-note">Esta es ahora la <b>solución definida</b>: B3 (flota y operación) y el visor del sistema '
                 "trabajan con ella.</div>", unsafe_allow_html=True)
+    import gestion
+    gestion.save_box("b2")
 if plan.status == "inviable":
     lib.label("Por qué no funciona y cómo arreglarlo")
     lib.bullet_list(lib.humanize(plan), lib.RED)

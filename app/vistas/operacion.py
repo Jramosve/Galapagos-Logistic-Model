@@ -384,6 +384,10 @@ sim_ov = {k: float(v) for k, v in {**sol["tests"], **sim_ov}.items() if not (isi
 st.session_state["flota"] = {"key": key_cfg, "sc": sc, "year": year, "q": q, "overrides": sim_ov,
                              "lines": [r for r, d in L.items() if d["ok"]],
                              "designs": {LINE_LABEL[r]: {"modo": MODES[d["mode"]], **d["design"].as_dict()} for r, d in L.items()}}
+import gestion  # noqa: E402
+
+with exp1:
+    gestion.save_box("b3")
 
 with exp3:
     if not any(d["ok"] for d in L.values()):
