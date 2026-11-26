@@ -32,7 +32,7 @@ def check_sim_index(run) -> CheckResult:
             elif cube.coords["sim"] != ref:
                 issues.append(f"{where}.{name}: índice sim distinto ({cube.n_sims} frente a {run.n_sims})")
     for a, cf in run.costs.items():
-        if len(cf.df) and not set(cf.df["sim"]).issubset(ref):
+        if len(cf.sims) and list(cf.sims) != list(ref):
             issues.append(f"B4[{a}]: simulaciones fuera del índice común")
     return from_issues("2.indice_simulacion", issues, ok_message=f"Índice común de {run.n_sims} simulaciones")
 

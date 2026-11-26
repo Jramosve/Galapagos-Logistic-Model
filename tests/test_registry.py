@@ -107,7 +107,13 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "dem.vis.noise_sd", "dem.vis.target_growth", "dem.vis.target_until",
                 "ops.offshore.work_hours_per_day", "net.unit.t_per_teu", "net.unit.t_per_container", "net.itinerary.multistop_share",
                 # datos de diseño de las gabarras nuevas: llegan con la hoja docs/datos_diseno_opciones.xlsx (design_data)
-                "net.barge.gabarras_nuevas.capacity_containers", "ops.barge.gabarras_nuevas.cycle_hours"}  # B2: pendiente; se lee con Lookup y da NaN (data_requests)  # alternativas: senda/dem.vis.* o tasa constante
+                "net.barge.gabarras_nuevas.capacity_containers", "ops.barge.gabarras_nuevas.cycle_hours",
+                # B4: parámetros pedidos en docs/b4_costes_unitarios.xlsx (NaN y línea pendiente mientras falten)
+                "ops.fuel.port_t_per_day", "ops.fuel.sea_t_per_day", "ops.yard.density_t_per_m2", "ops.yard.dwell_days",
+                "ops.yard.gross_net", "ops.yard.max_utilization", "ops.yard.peak_factor",
+                # B4: claves de drivers (no son ids del registro)
+                "cost.qty", "dem.t_year", "dem.t_year.islas", "ops.calls", "ops.port_days", "ops.sea_days",
+                "ops.transshipments", "ops.vessels"}  # B2: pendiente; se lee con Lookup y da NaN (data_requests)  # alternativas: senda/dem.vis.* o tasa constante
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}
     used = {u for u in used if not u.endswith(".")}  # prefijos de vocabulario

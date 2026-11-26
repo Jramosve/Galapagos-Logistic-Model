@@ -863,6 +863,24 @@ def ops_sim(scenario: str, config_items: tuple, family: str, year: int, n_sims: 
             "autonomy": reg.get("ops.res.autonomy.perishable") if "ops.res.autonomy.perishable" in reg else float("nan")}
 
 
+@st.cache_data(show_spinner="Calculando CapEx y OpEx (B4)…", max_entries=10)
+def cost_run(scenario: str, config_items: tuple, family: str, year: int, n_sims: int, overrides: tuple = ()):
+    """B1 + B2 + B3 + B4 de la solución definida en B2 (con la flota fijada, si la hay). Devuelve el CostFrame."""
+    from gls import costs, network, operations
+    from gls.orchestrator import annual_inbound_by_island, size_design
+
+    sc = load_scenario(scenario)
+    sc.simulation.n_sims = n_sims
+    reg = registry_with(sc.resolved_registry(), dict(overrides))
+    d = run_demand(sc, reg)
+    base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    des = size_design(reg, d, "custom", sc.percentiles.capacity)
+    plan = network.run(reg, "custom", 0, base, des.design_demand_t_year, config={**dict(config_items), "family": family}, tables=tables())
+    plan = __import__("dataclasses").replace(plan, status="viable" if plan.status != "inviable" else "inviable")
+    o = operations.run(reg, plan, des, d, year=year)
+    return costs.run(reg, plan, des, o, d, tables=tables())
+
+
 def itineraries() -> pd.DataFrame:
     """Tiempos de cada viaje de los itinerarios SPTMF (días), una fila por buque y viaje."""
     d = pd.read_csv(PROJECT_ROOT / "data" / "inputs" / "operations" / "itinerarios_2026.csv", parse_dates=["date"])

@@ -223,30 +223,72 @@ class OpsResults(CubeBundle):
 # --------------------------------------------------------------------------- B4
 COSTFRAME_COLUMNS = ("sim", "year", "item", "actor", "kind", "capex_method", "value_usd")
 ACTORS = ("concesionario", "armador", "Estado", "OPG", "ABG")
+COST_LINE_COLUMNS = ("line", "item", "kind", "tramo", "site", "categoria", "grupo", "partida", "label", "label_en", "actor",
+                     "naturaleza", "capex_method", "replacement", "unit_cost_id", "qty_key", "quantity", "unit", "status",
+                     "pending")
 
 
 @dataclass
 class CostFrame:
-    """B4 → [sim, año, partida, actor, CapEx/OpEx, capex_method]."""
+    """B4 → [sim, año, línea de coste] en USD constantes.
+
+    `lines` describe cada línea (partida × emplazamiento, o reposición) con su tramo, actor, naturaleza (coste real o
+    transferencia) y estado (`ok` o `pendiente`, con el motivo). `values[sim, año, línea]` lleva el importe: NaN si falta
+    un coste unitario o una cantidad, nunca cero. `df` da la vista larga [sim, año, partida, actor, CapEx/OpEx,
+    capex_method] de la especificación, sin las líneas en NaN."""
 
     alternative: str
-    df: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=list(COSTFRAME_COLUMNS)))
+    lines: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=list(COST_LINE_COLUMNS)))
+    values: np.ndarray = field(default_factory=lambda: np.zeros((0, 0, 0)))
+    sims: list = field(default_factory=list)
+    years: list = field(default_factory=list)
     stub: bool = True
+    notes: list[str] = field(default_factory=list)
+    pending: dict[str, str] = field(default_factory=dict)   # id → para qué se necesita
+
+    @property
+    def df(self) -> pd.DataFrame:
+        if self.values.size == 0:
+            return pd.DataFrame(columns=list(COSTFRAME_COLUMNS))
+        s, y, k = np.nonzero(~np.isnan(self.values))
+        L = self.lines.iloc[k]
+        return pd.DataFrame({"sim": np.asarray(self.sims)[s], "year": np.asarray(self.years)[y], "item": L["item"].to_numpy(),
+                             "actor": L["actor"].to_numpy(), "kind": L["kind"].to_numpy(),
+                             "capex_method": L["capex_method"].to_numpy(), "value_usd": self.values[s, y, k]})
+
+    def total(self, kind: str | None = None, lens: str = "sistema", **filters) -> np.ndarray:
+        """[sim, año] sumado. Lente `sistema`: sin transferencias entre actores; `actor`: todo lo que paga cada actor.
+        Una línea pendiente (NaN) deja el total en NaN: lo desconocido nunca cuenta como cero."""
+        m = np.ones(len(self.lines), bool)
+        if kind:
+            m &= (self.lines["kind"] == kind).to_numpy()
+        if lens == "sistema":
+            m &= (self.lines["naturaleza"] != "transferencia").to_numpy()
+        for k, v in filters.items():
+            m &= self.lines[k].isin(v if isinstance(v, (list, tuple, set)) else [v]).to_numpy()
+        return np.sum(self.values[:, :, m], axis=2)
 
     def validate(self) -> list[str]:
         issues = []
-        missing = [c for c in COSTFRAME_COLUMNS if c not in self.df.columns]
+        missing = [c for c in COST_LINE_COLUMNS if c not in self.lines.columns]
         if missing:
             return [f"CostFrame: faltan columnas {missing}"]
-        bad_actor = set(self.df["actor"]) - set(ACTORS)
-        bad_kind = set(self.df["kind"]) - {"capex", "opex"}
-        bad_method = set(self.df["capex_method"]) - {"paramétrico", "fijo", "na"}
+        if self.values.size and self.values.shape != (len(self.sims), len(self.years), len(self.lines)):
+            issues.append(f"CostFrame: forma {self.values.shape} ≠ (sim, año, línea)")
+        bad_actor = set(self.lines["actor"]) - set(ACTORS)
+        bad_kind = set(self.lines["kind"]) - {"capex", "opex"}
+        bad_method = set(self.lines["capex_method"]) - {"paramétrico", "fijo", "na"}
+        bad_nat = set(self.lines["naturaleza"]) - {"coste real", "transferencia"}
         if bad_actor:
             issues.append(f"CostFrame: actores no válidos {sorted(bad_actor)}")
         if bad_kind:
             issues.append(f"CostFrame: tipos no válidos {sorted(bad_kind)}")
         if bad_method:
             issues.append(f"CostFrame: capex_method no válido {sorted(bad_method)}")
+        if bad_nat:
+            issues.append(f"CostFrame: naturaleza no válida {sorted(bad_nat)}")
+        if self.lines["line"].duplicated().any():
+            issues.append("CostFrame: líneas repetidas")
         return issues
 
 

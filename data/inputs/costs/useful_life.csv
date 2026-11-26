@@ -1,0 +1,8 @@
+vida_util,registry_id,replace,notes
+infra,net.life.quay.years,1,Obra civil marítima y terrestre
+equipo,net.life.equipment.years,1,Equipos de patio y sistemas
+equipo_pesado,net.life.heavy_equipment.years,1,Grúas móviles
+equipo_marino,net.life.marine_equipment.years,1,Defensas y boyas
+buque,net.life.vessel.years,1,Gabarras y empujadores
+sin_amortizacion,,0,Terreno: no se amortiza ni se repone
+con_el_activo,,0,Costes indirectos: solo sobre la inversión inicial

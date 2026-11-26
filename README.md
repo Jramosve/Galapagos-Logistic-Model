@@ -12,7 +12,7 @@ Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). Especificación: [`docs/model_spec.
 | Diseño de capacidades | Stub | Solo la demanda de diseño por isla | Patio, muelle y atraques (NaN): llegan con B4 |
 | B3 Operación | Parcial | SimPy de un año: rutas 1-2, Ruta 3 y feeder desde el hub; flota y calendario en `fleet_opt` | A1, B1, B, C y D sin simular hasta tener sus datos de diseño; variabilidad de la carga por escala sin calibrar (aproximación por buque y mes) |
 | Iteración de flota B2 ↔ B3 | No implementada | El orquestador repite B2 → B3 con el mismo diseño | Criterio de parada y coste (B4) |
-| B4 Costes | Estructura | Estructura de costes (CapEx 85 partidas, OpEx 86 líneas) en `data/inputs/costs/` y `docs/b4_estructura_costes.xlsx`, sin cifras | Revisión de ALG; costes unitarios; cálculo |
+| B4 Costes | Arquitectura | Estructura activa por solución, CapEx (directo, indirectos, reposición) y OpEx por tramo con drivers de B1–B3, lentes sistema y actor (`docs/b4_model_spec.md`) | Costes unitarios (`docs/b4_costes_unitarios.xlsx`), calendario de obra y drivers de energía, equipos, ABG y residuos |
 | B5 Financiero, B6 Ambiental | Stub | — | B4, perímetro y precios sombra |
 | B7 Decisión | Parcial | Percentiles y abanicos de demanda | Ranking: no se presenta hasta que todas las alternativas tengan la misma cobertura y existan B4 y B5 |
 

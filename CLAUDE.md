@@ -76,3 +76,4 @@ Repositorio privado. No subir datos brutos del cliente ni documentos de la CAF o
 - `docs/context_prompt.md`: prompt de contexto para otra IA o sesión (actualizar al cerrar hitos).
 - `docs/b2_model_spec.md`: especificación de B2 (motor de configuración de red); `docs/b2_network.md`: mapas Mermaid generados.
 - `docs/b3_model_spec.md`: especificación de B3 (SimPy, calendario, calibración con los itinerarios SPTMF).
+- `docs/b4_model_spec.md`: especificación de B4 (estructura de costes, activación, CapEx, OpEx, `CostFrame`).

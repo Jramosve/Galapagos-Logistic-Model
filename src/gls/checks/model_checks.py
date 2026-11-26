@@ -75,7 +75,8 @@ def check_capex_double_count(df=None) -> CheckResult:
     if df is None or len(df) == 0:
         return _skip(name, "partidas de CapEx (B4)")
     capex = df[df["kind"] == "capex"]
-    both = capex.groupby("item")["capex_method"].apply(lambda s: {"paramétrico", "fijo"} <= set(s))
+    key = ["item", "site"] if "site" in capex.columns else ["item"]
+    both = capex.groupby(key)["capex_method"].apply(lambda s: {"paramétrico", "fijo"} <= set(s))
     dup = list(both[both].index)
     if dup:
         return CheckResult(name, Status.FAIL, "Partidas con CapEx paramétrico y fijo", dup)
@@ -175,9 +176,41 @@ def check_implied_growth(reg: Registry, model_growth: float | None = None) -> Ch
                        [] if status is Status.PASS else [f"Diferencia de {abs(h - g):.1%} puntos: justificar la ruptura de tendencia", caveat])
 
 
+def check_cost_coverage(cf=None) -> CheckResult:
+    """Check B4.cobertura: líneas de coste con coste unitario y cantidad. Las pendientes quedan en NaN (nunca cero)."""
+    name = "B4.cobertura"
+    if cf is None or cf.stub or len(cf.lines) == 0:
+        return _skip(name, "líneas de coste (B4)")
+    pend = cf.lines[cf.lines["status"] == "pendiente"]
+    if len(pend) == 0:
+        return ok(name, f"{len(cf.lines)} líneas con coste")
+    return CheckResult(name, Status.WARN, f"{len(pend)} de {len(cf.lines)} líneas pendientes: los totales quedan en NaN",
+                       sorted({p.split(',')[0] for p in pend["pending"]})[:10])
+
+
+def check_cost_structure(cf=None) -> CheckResult:
+    """Check B4.estructura: margen solo en el tramo marítimo, overheads por sociedad y CapEx sin transferencias."""
+    name = "B4.estructura"
+    if cf is None or cf.stub or len(cf.lines) == 0:
+        return _skip(name, "líneas de coste (B4)")
+    L = cf.lines
+    issues = []
+    if ((L["item"].isin(L.loc[L["qty_key"] == "margin", "item"])) & (L["tramo"] != "maritimo")).any():
+        issues.append("Margen del armador fuera del tramo marítimo")
+    if ((L["partida"] == "Overheads") & (L["tramo"] != "sociedad")).any():
+        issues.append("Overheads asignados a un tramo en vez de a la sociedad")
+    if ((L["kind"] == "capex") & (L["naturaleza"] == "transferencia")).any():
+        issues.append("CapEx marcado como transferencia")
+    if issues:
+        return CheckResult(name, Status.FAIL, "Estructura de costes incoherente", issues)
+    n_tr = int((L["naturaleza"] == "transferencia").sum())
+    return ok(name, f"Margen solo marítimo, overheads por sociedad; {n_tr} transferencias fuera de la lente de sistema")
+
+
 def run(reg: Registry, run_result=None) -> list[CheckResult]:
     if run_result is None:
         return [check_mass_balance(reg), check_calibration(reg), check_capacity(), check_capex_double_count(),
+                check_cost_coverage(), check_cost_structure(),
                 check_sources_uses(reg), check_dscr(reg), check_implied_growth(reg)]
     d = run_result.demand
     t = d.fields["t"]
@@ -190,7 +223,9 @@ def run(reg: Registry, run_result=None) -> list[CheckResult]:
         des, fin = run_result.designs[a], run_result.fin[a]
         out += [
             _tag(check_capacity(des.design_demand_t_year, None), a),
-            _tag(check_capex_double_count(run_result.costs[a].df), a),
+            _tag(check_capex_double_count(run_result.costs[a].lines), a),
+            _tag(check_cost_coverage(run_result.costs[a]), a),
+            _tag(check_cost_structure(run_result.costs[a]), a),
             _tag(check_sources_uses(reg, fin.fields["sources_usd"].values, fin.fields["uses_usd"].values), a),
             _tag(check_dscr(reg, fin.fields["dscr_min"].values), a),
         ]

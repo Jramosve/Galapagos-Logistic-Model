@@ -129,7 +129,7 @@ def run(sc: Scenario) -> RunResult:
             ops = operations.run(reg, plan, design, dem)
             _check(res, f"B3[{alt}]→", ops)
             # Sin criterio de parada ni coste (B4): repite con el mismo diseño. No es una optimización.
-        cf = costs.run(reg, plan, design, ops)
+        cf = costs.run(reg, plan, design, ops, dem, tables=tables)
         _check(res, f"B4[{alt}]→", cf)
         fr = finance.run(reg, cf, dem, ops, sc.perimeter)
         _check(res, f"B5[{alt}]→", fr)

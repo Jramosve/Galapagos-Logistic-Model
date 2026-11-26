@@ -2,7 +2,7 @@
 
 Dos modos:
 - Estándar (CAF, MIT, decisores): organizado por las decisiones del cliente.
-- Avanzado (equipo técnico): añade las páginas de cada bloque del modelo (B1, B2, B3).
+- Avanzado (equipo técnico): añade las páginas de cada bloque del modelo (B1, B2, B3, B4).
 """
 import sys
 from pathlib import Path
@@ -36,5 +36,6 @@ if st.session_state["modo"] == "Avanzado":
         st.Page(str(V / "demanda.py"), title="B1 · Demanda"),
         st.Page(str(V / "red.py"), title="B2 · Red logística"),
         st.Page(str(V / "operacion.py"), title="B3 · Operación"),
+        st.Page(str(V / "costes.py"), title="B4 · Costes"),
     ]
 st.navigation(pages).run()
