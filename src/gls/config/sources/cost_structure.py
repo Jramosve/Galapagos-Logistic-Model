@@ -3,7 +3,8 @@
 Fuente única: `data/inputs/costs/{capex_structure,opex_structure,cost_sites}.csv`. Aquí solo hay estructura, sin cifras:
 los costes unitarios irán al registro (`cost.*`) con fuente y estado cuando ALG los revise.
 
-- CapEx: Infraestructura, Equipamiento, Flota, Terreno y Costes indirectos (recargos sobre la base). Cada partida lleva
+- CapEx: Infraestructura, Equipamiento, Terreno y Costes indirectos (recargos sobre la base). Sin CapEx de flota: el tramo
+  marítimo lleva un margen de operación del armador (`cost.maritime.margin`) que cubre fletamento o amortización. Cada partida lleva
   su cantidad (salida del modelo o cantidad fija de ingeniería), emplazamientos, condición de activación y vida útil.
 - OpEx: tramos continente, marítimo e islas con COGS (Personnel expenses, Repair and maintenance, Utilities & fuel,
   Other operating expenses) y Overheads por sociedad (actor), repartidos entre tramos con una clave. Cada línea es fija,
@@ -24,7 +25,7 @@ from gls.contracts import ACTORS
 
 DIR = DATA_DIR / "inputs" / "costs"
 OUT = PROJECT_ROOT / "docs" / "b4_estructura_costes.xlsx"
-CAPEX_CATS = ("Infraestructura", "Equipamiento", "Flota", "Terreno", "Costes indirectos")
+CAPEX_CATS = ("Infraestructura", "Equipamiento", "Terreno", "Costes indirectos")
 OPEX_PARTIDAS = ("Personnel expenses", "Repair and maintenance", "Utilities & fuel", "Other operating expenses", "Overheads")
 TRAMOS = ("continente", "maritimo", "islas", "sociedad")
 REVIEW = ["¿Aplica? (sí/no)", "Cambio propuesto", "Comentario ALG"]
@@ -53,10 +54,12 @@ def validate(t: dict[str, pd.DataFrame] | None = None) -> list[str]:
     used = {s for v in cx["sitios"] for s in v.split(";") if s}
     if used - sites:
         issues.append(f"capex: emplazamientos sin definir {sorted(used - sites)}")
-    if set(ox["partida"]) - set(OPEX_PARTIDAS):
+    if set(ox["partida"]) - set(OPEX_PARTIDAS) - {"Operating margin"}:
         issues.append("opex: partida fuera de las cinco de ALG")
     if set(ox["tramo"]) - set(TRAMOS):
         issues.append("opex: tramo no válido")
+    if ((ox["bloque"] == "Margen") & (ox["tramo"] != "maritimo")).any():
+        issues.append("opex: el margen de operación solo aplica al tramo marítimo")
     if ((ox["partida"] == "Overheads") != (ox["tramo"] == "sociedad")).any():
         issues.append("opex: los overheads van por sociedad (actor), no por tramo")
     if set(ox["naturaleza"]) - {"coste real", "transferencia"}:
@@ -80,7 +83,7 @@ def template(out: Path = OUT) -> Path:
                      "notas": "Notas"}}
     intro = pd.DataFrame({"Estructura de costes de B4 (para revisión de ALG)": [
         "Solo estructura: todavía no hay cifras. Los costes unitarios se pedirán después partida a partida.",
-        "CapEx: Infraestructura, Equipamiento, Flota, Terreno y Costes indirectos (recargos en %). Cada partida dice de dónde sale su cantidad: "
+        "CapEx: Infraestructura, Equipamiento, Terreno y Costes indirectos (recargos en %). Sin CapEx de flota: el tramo marítimo lleva un margen de operación del armador (30–40 %) sobre su coste, que cubre el fletamento o la amortización del buque. Cada partida dice de dónde sale su cantidad: "
         "un resultado del modelo (B1, B2, B3 o el diseño de B4) o una cantidad fija de ingeniería por alternativa.",
         "OpEx: tramos continente, marítimo e islas con COGS (Personnel expenses, Repair and maintenance, Utilities & fuel, Other operating expenses). "
         "Los Overheads van por sociedad (concesionario, armador) y se reparten entre tramos con una clave, para no triplicarlos.",

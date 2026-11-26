@@ -7,5 +7,5 @@ sc,islas,sc_muelle,San Cristóbal (Puerto Baquerizo Moreno),San Cristóbal (Puer
 sz,islas,itabaca_muelle,Santa Cruz (Itabaca y Puerto Ayora),Santa Cruz (Itabaca and Puerto Ayora),infra_sz!=ninguna,
 hub,islas,baltra_hub,Hub de Baltra,Baltra hub,hub!=ninguno,
 canal,islas,baltra_canal,Cruce del canal de Itabaca (muelle M6 de Baltra),Itabaca channel crossing (Baltra M6 pier),hub!=ninguno,
-isa,islas,puerto_villamil,Isabela (Puerto Villamil),Isabela (Puerto Villamil),por_decidir,El motor de red no tiene decisión de inversión en Isabela
-flo,islas,puerto_velasco_ibarra,Floreana (Puerto Velasco Ibarra),Floreana (Puerto Velasco Ibarra),por_decidir,El motor de red no tiene decisión de inversión en Floreana
+isa,islas,puerto_villamil,Isabela (Puerto Villamil),Isabela (Puerto Villamil),nunca,"Sin inversión (ALG 26/11/2026): carga mínima, calados reducidos y atraque directo muy complicado"
+flo,islas,puerto_velasco_ibarra,Floreana (Puerto Velasco Ibarra),Floreana (Puerto Velasco Ibarra),nunca,"Sin inversión (ALG 26/11/2026): carga mínima, calados reducidos y atraque directo muy complicado"

@@ -30,7 +30,7 @@ OX028,maritimo,COGS,Personnel expenses,Formación y certificación,Training and 
 OX029,maritimo,COGS,Personnel expenses,Cargas sociales y beneficios de la tripulación,Crew social charges,variable,"Cargas sociales (IESS, décimos, fondos de reserva) como % sobre el salario",%,coste real,armador,
 OX030,maritimo,COGS,Repair and maintenance,Mantenimiento rutinario y repuestos,Routine maintenance and spares,fijo,% del valor del buque o USD/buque·año,USD/buque·año,coste real,armador,
 OX031,maritimo,COGS,Repair and maintenance,Varada y reconocimientos de clase (provisión),Dry-docking and class surveys (accrual),fijo,"Coste por varada / intervalo (2,5–5 años)",USD/varada,coste real,armador,La varada se hace en el continente: el buque deja la línea (B3)
-OX032,maritimo,COGS,Repair and maintenance,Limpieza de casco e inspección de bioincrustaciones,Hull cleaning and biofouling inspection,fijo,Inspecciones/año exigidas por la ABG,USD/inspección,coste real,armador,Requisito de bioseguridad de Galápagos
+OX032,maritimo,COGS,Repair and maintenance,Limpieza de casco e inspección de bioincrustaciones,Hull cleaning and biofouling inspection,fijo,Inspecciones/año exigidas por la ABG,USD/inspección,coste real,armador,"Mantenimiento del buque, desagregado (requisito de bioseguridad de Galápagos)"
 OX033,maritimo,COGS,Repair and maintenance,Mantenimiento de gabarras y empujadores,Barge and pusher maintenance,fijo,% del valor o USD/unidad·año,USD/ud·año,coste real,concesionario,
 OX034,maritimo,COGS,Utilities & fuel,Combustible del motor principal en navegación,Main engine fuel at sea,variable,B3: días de mar × consumo (t/día),USD/t,coste real,armador,Partida principal del tramo; alimenta B6
 OX035,maritimo,COGS,Utilities & fuel,Combustible en puerto y fondeo (auxiliares),Fuel in port and at anchor (auxiliaries),variable,B3: días en puerto y en fondeo × consumo,USD/t,coste real,armador,Incluye la espera en Guayaquil (ineficiencia actual)
@@ -38,14 +38,14 @@ OX036,maritimo,COGS,Utilities & fuel,Combustible de gabarras y empujadores,Barge
 OX037,maritimo,COGS,Utilities & fuel,Lubricantes,Lubricants,variable,% del combustible,%,coste real,armador,
 OX038,maritimo,COGS,Utilities & fuel,Agua dulce y provisiones técnicas,Fresh water and stores,fijo,USD/buque·año,USD/buque·año,coste real,armador,
 OX039,maritimo,COGS,Other operating expenses,Seguros del casco y P&I,Hull & machinery and P&I insurance,fijo,% del valor del buque + P&I por GT,%/año,coste real,armador,
-OX040,maritimo,COGS,Other operating expenses,Fletamento por tiempo (si no se compran los buques),Time-charter hire (if vessels are not purchased),fijo,B3: buques × días,USD/día,coste real,armador,Excluyente con el CapEx de flota
-OX041,maritimo,COGS,Other operating expenses,Tasas portuarias y de faro (Guayaquil e islas),Port and light dues,variable,B3: escalas × GT,USD/escala,transferencia,armador,Transferencia si las cobra el concesionario o el OPG; coste real si las cobra un tercero
-OX042,maritimo,COGS,Other operating expenses,Practicaje y remolque,Pilotage and towage,variable,B3: escalas,USD/escala,coste real,armador,
-OX043,maritimo,COGS,Other operating expenses,Agencia y despacho,Agency and clearance,variable,B3: escalas,USD/escala,coste real,armador,
-OX044,maritimo,COGS,Other operating expenses,Permisos de navegación en la Reserva Marina y autorización SPTMF,Marine Reserve navigation permits and SPTMF authorisation,fijo,Buques,USD/buque·año,transferencia,armador,
-OX045,maritimo,COGS,Other operating expenses,Inspección y fumigación del buque por la ABG,ABG vessel inspection and fumigation,variable,B3: viajes,USD/viaje,coste real,armador,
-OX046,maritimo,COGS,Other operating expenses,Gestión de residuos del buque (MARPOL),Ship waste disposal (MARPOL),variable,B3: escalas,USD/escala,coste real,armador,
-OX047,maritimo,COGS,Other operating expenses,Comunicaciones y seguimiento,Communications and tracking,fijo,Buques,USD/buque·año,coste real,armador,
+OX040,maritimo,COGS,Other operating expenses,Tasas portuarias y de faro (Guayaquil e islas),Port and light dues,variable,B3: escalas × GT,USD/escala,transferencia,armador,Transferencia si las cobra el concesionario o el OPG; coste real si las cobra un tercero
+OX041,maritimo,COGS,Other operating expenses,Practicaje y remolque,Pilotage and towage,variable,B3: escalas,USD/escala,coste real,armador,
+OX042,maritimo,COGS,Other operating expenses,Agencia y despacho,Agency and clearance,variable,B3: escalas,USD/escala,coste real,armador,
+OX043,maritimo,COGS,Other operating expenses,Permisos de navegación en la Reserva Marina y autorización SPTMF,Marine Reserve navigation permits and SPTMF authorisation,fijo,Buques,USD/buque·año,transferencia,armador,
+OX044,maritimo,COGS,Other operating expenses,Inspección y fumigación del buque por la ABG,ABG vessel inspection and fumigation,variable,B3: viajes,USD/viaje,coste real,armador,
+OX045,maritimo,COGS,Other operating expenses,Gestión de residuos del buque (MARPOL),Ship waste disposal (MARPOL),variable,B3: escalas,USD/escala,coste real,armador,
+OX046,maritimo,COGS,Other operating expenses,Comunicaciones y seguimiento,Communications and tracking,fijo,Buques,USD/buque·año,coste real,armador,
+OX047,maritimo,Margen,Operating margin,Margen del armador sobre COGS + overheads (incluye fletamento o amortización del buque),Shipowner margin on COGS + overheads (covers charter hire or vessel depreciation),variable,cost.maritime.margin × (COGS marítimo + overheads del armador),%,coste real,armador,Aproximación ALG 26/11/2026 en lugar del CapEx de flota; contraste con la anualidad del buque cuando haya precio
 OX048,islas,COGS,Personnel expenses,Cuadrillas de transbordo y estiba en fondeo,Offshore transshipment and stevedoring gangs,semifijo,B3: horas de transbordo × cuadrilla,USD/FTE·año,coste real,concesionario,
 OX049,islas,COGS,Personnel expenses,Tripulación de gabarras y empujadores,Barge and pusher crews,fijo,B3: unidades × tripulación,USD/FTE·año,coste real,concesionario,
 OX050,islas,COGS,Personnel expenses,Personal de terminal y desconsolidación,Terminal and deconsolidation staff,semifijo,FTE por t/día,USD/FTE·año,coste real,concesionario,
