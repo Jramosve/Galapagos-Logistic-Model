@@ -339,3 +339,95 @@ def save_box(where: str) -> None:
                     st.session_state["escenario_activo"] = _slug(nm.strip())
                 st.toast(msg)
         st.checkbox("Sobrescribir si ya existe (no aplica a escenarios protegidos)", key=f"save:{where}:over")
+
+
+# ------------------------------------------------------------------ flota automática (modo estándar)
+CURRENT_FLEET = {"principal": ["fusion_actual", "isla_de_la_plata"], "ruta3": ["isabella_actual", "paola"]}   # ALG, 24/11/2026
+CURRENT_TYPE = {"principal": "convencional", "ruta3": "ruta3"}
+CV_ID = {"principal": "ops.sptmf.r12.payload_cv", "ruta3": "ops.sptmf.r3.payload_cv"}
+
+
+def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_days: float, every_days_r3: float,
+               speed_new: float) -> tuple[dict, list[dict]]:
+    """Flota de cada línea sin pasar por B3: con los buques de hoy o con buques nuevos que el modelo dimensiona.
+
+    - criterio «escalas»: el buque sale cada `every_days` (Ruta 3: `every_days_r3`) y lleva la carga acumulada en ese tiempo;
+    - criterio «servicio»: las escalas mínimas que cumplen el intervalo máximo del requisito (registro).
+    Buques nuevos: el menor candidato del catálogo de su tipo que cubre la carga de diseño y cabe en sus puertos; si no hay,
+    un buque a medida con la velocidad `speed_new` (dato del usuario). Devuelve (estado de flota como el de B3, filas)."""
+    import math as _m
+
+    from gls.operations import fleet_opt as fo
+
+    sc = sol.get("sc", "base")
+    reg = lib.registry_with(lib.load_scenario(sc).resolved_registry(), sol.get("tests", {}))
+    g = lambda pid, d=float("nan"): float(reg.get(pid)) if pid in reg and reg.param(pid).base is not None else d
+    s = lib.demand_summary(sc, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
+                                                    "dem.vis.noise_sd": 0.079}.items())))
+    iy = s["years"].index(year)
+    dem_base = dict(zip(s["islands"], s["island"][:, 0, :].mean(axis=0)))
+    dem_y = dict(zip(s["islands"], np.percentile(s["island"][:, iy, :], q, axis=0)))
+    plan, lines, _ = lib.plan_and_lines(reg, sol["cfg"], sol["family"], dem_base, dem_y)
+    cat = lib.catalog()
+    t_teu = g("net.unit.t_per_teu")
+    num = lambda v: float(v) if str(v) not in ("", "nan", "None") else float("nan")
+    specs = [fo.VesselSpec(r.id, r.label, r.type, num(r.capacity_t) if str(r.capacity_t) not in ("", "nan") else num(r.capacity_teu) * t_teu,
+                           num(r.speed_kn), num(r.capacity_teu), num(r.draft_m), num(r.loa_m)) for r in cat.itertuples()]
+    u, z = g("ops.design.max_load_factor"), g("ops.design.peak_z")
+    ov, rows, designs, ok_lines = {}, [], {}, []
+    for ln in lines:
+        role = ln.role
+        base_id = f"{role}.{ln.origin}.{ln.origin_option}"
+        lp = ln.load_t_per_day if not _m.isnan(ln.load_t_per_day) else g(f"ops.loadprod.{base_id}.t_per_day")
+        peak = 1 + z * g(CV_ID.get(role, "ops.sptmf.r12.payload_cv"))
+        max_h = g("ops.contour.ruta3.max_headway_days", 18.0) if role == "ruta3" else g("ops.contour.max_headway_days")
+        H = (every_days_r3 if role == "ruta3" else every_days) if criterio == "escalas" else max_h
+        n_calls = 365 / H if criterio == "escalas" else _m.ceil(365 / max_h - 1e-9)
+        nodes = [ln.origin] + [st_.node for p_ in ln.patterns for st_ in p_.stops]
+        limits = {n: (g(f"net.node.{n}.draft_m"), g(f"net.node.{n}.max_loa_m")) for n in nodes}
+        note = ""
+        current = [v for v in specs if v.id in CURRENT_FLEET.get(role, [])]
+        use_current = (buques == "actuales" and current and ln.vessel_type == CURRENT_TYPE.get(role)
+                       and ln.origin_option in ("G0", "G3") or (buques == "actuales" and role == "ruta3" and current and ln.vessel_type == "ruta3"))
+        if buques == "actuales" and not use_current:
+            note = "los buques de hoy no sirven para esta solución (otro tipo de buque o de terminal): se dimensiona uno nuevo"
+        if use_current:
+            caps = [v.capacity_t for v in current if not _m.isnan(v.capacity_t)]
+            unknown = [v.label.split(" (")[0] for v in current if _m.isnan(v.capacity_t)]
+            vessel = fo.VesselSpec(current[0].id, " + ".join(v.label.split(" (")[0] for v in current), current[0].type,
+                                   min(caps) if caps and not unknown else float("nan"), current[0].speed_kn)
+            d = fo.evaluate_fleet(ln, dem_y, vessel, n_calls, float(len(current)), lp, u, peak, max_h)
+            if unknown:
+                note = "capacidad pendiente de " + ", ".join(unknown) + ": no se comprueba si la carga cabe"
+        else:
+            pool = [v for v in specs if v.type == ln.vessel_type and not fo.port_fit(v, nodes, limits)
+                    and not _m.isnan(v.capacity_t) and not _m.isnan(v.speed_kn)]
+            need, d2 = fo.solve_for_calls(ln, dem_y, n_calls, pool, lp, u, peak, max_h)
+            if d2 is not None:
+                d = d2
+                vessel = next(v for v in pool if v.label == d2.vessel)
+            else:
+                vessel = fo.VesselSpec("a_medida", f"Buque a medida de {lib.fmt(need)} t", ln.vessel_type, need, speed_new)
+                d = fo.evaluate(ln, dem_y, vessel, n_calls, lp, u, peak, max_h)
+                note = (note + "; " if note else "") + "sin buque candidato de su tipo en el catálogo: buque a medida (teórico)"
+        ok = d.feasible_capacity and d.feasible_service and not _m.isnan(d.fleet)
+        rows.append({"Línea": lib.LINE_NAME.get(role, role), "Sale cada (d)": d.headway_days, "Carga por escala (t)": d.cargo_per_call_t,
+                     "Capacidad necesaria (t)": d.design_cargo_t / u if u else float("nan"), "Buque": d.vessel,
+                     "Rotación (d)": d.rotation_days, "Buques": d.fleet, "Espera por viaje (d)": d.wait_origin_days,
+                     "Estado": "cumple" if ok else ("no cumple: " + (d.binding or "faltan datos")), "Nota": note})
+        if not ok:
+            continue
+        ok_lines.append(role)
+        designs[lib.LINE_NAME.get(role, role)] = {"modo": f"{buques} · {criterio}", **d.as_dict()}
+        vt = ln.vessel_type
+        for st_ in ln.patterns[0].stops:
+            if st_.islands and not _m.isnan(st_.prod_t_per_day):
+                ov[f"ops.prod.{role}.{st_.node}.{st_.option}.t_per_day"] = st_.prod_t_per_day
+        ov.update({f"ops.sched.{base_id}.headway_days": d.headway_days, f"ops.sched.{base_id}.fleet": d.fleet,
+                   f"ops.load.{base_id}.days": d.load_days, f"ops.loadprod.{base_id}.t_per_day": lp,
+                   f"net.vessel.{vt}.capacity_t": d.capacity_t, f"net.vessel.{vt}.payload_t": d.cargo_per_call_t,
+                   f"net.vessel.{vt}.speed_kn": vessel.speed_kn})
+    ov = {k: float(v) for k, v in {**sol.get("tests", {}), **ov}.items() if not (isinstance(v, float) and _m.isnan(v))}
+    flota = {"key": tuple(sorted(sol["cfg"].items())), "sc": sc, "year": year, "q": q, "overrides": ov, "lines": ok_lines,
+             "designs": designs, "origen": "modo estándar"}
+    return flota, rows

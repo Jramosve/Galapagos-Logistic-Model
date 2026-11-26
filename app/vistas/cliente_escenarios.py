@@ -84,11 +84,41 @@ if st.button("Aplicar supuestos", type="primary"):
                                     "name": f"Alternativa {alt_new} · {alts.loc[alt_new, 'label']}"}
     st.rerun()
 if advanced:
-    st.markdown('<div class="gls-note">Para combinar decisiones a medida o fijar la flota, usa B2 y B3 en el modo técnico: lo que '
+    st.markdown('<div class="gls-note">Para combinar decisiones a medida o fijar la flota con detalle, usa B2 y B3 en el modo técnico: lo que '
                 "fijes allí queda en el escenario activo.</div>", unsafe_allow_html=True)
 
+# ---------------------------------------------------------------- flota y servicio
+lib.step(3, "Flota y servicio", "El modelo calcula el tamaño de buque y cuántos hacen falta con la carga proyectada.")
+sol = lib.solution()
+c = st.columns(2)
+buques = c[0].radio("Buques", ["actuales", "nuevos"], horizontal=True, key="fl:buques",
+                    format_func={"actuales": "Los mismos buques de hoy", "nuevos": "Buques nuevos (el modelo calcula el tamaño)"}.get)
+criterio = c[1].radio("Criterio", ["escalas", "servicio"], horizontal=True, key="fl:criterio",
+                      format_func={"escalas": "Fijo cada cuántos días sale el buque", "servicio": "Servicio mínimo (intervalo máximo)"}.get)
+c = st.columns(4)
+yr = int(c[0].selectbox("Año de diseño", [2025, 2030, 2035, 2045, 2055], index=3, key="fl:year"))
+qq = int(c[1].selectbox("Demanda de diseño", [50, 75, 90], index=0, format_func=lambda v: f"P{v}", key="fl:q"))
+x_days = c[2].number_input("Rutas 1-2 y feeder: sale cada (días)", 2.0, 60.0, 7.0, 1.0, key="fl:x", disabled=criterio != "escalas",
+                           help="El buque lleva la carga acumulada en esos días")
+x_r3 = c[3].number_input("Ruta 3: sale cada (días)", 2.0, 60.0, 14.0, 1.0, key="fl:x3", disabled=criterio != "escalas")
+v_new = st.number_input("Velocidad de los buques nuevos sin candidato en el catálogo (nudos)", 4.0, 25.0, 9.12, 0.25, key="fl:v",
+                        disabled=buques != "nuevos", help="Solo para buques a medida. Por defecto, la del Fusión hoy (9,12 nudos)")
+if st.button("Calcular la flota", type="primary"):
+    flota, rows = gestion.auto_fleet(sol, yr, qq, buques, criterio, x_days, x_r3, v_new)
+    st.session_state["flota"] = flota
+    st.session_state["fl:rows"] = rows
+fl = st.session_state.get("flota")
+if fl and fl.get("key") == tuple(sorted(sol["cfg"].items())) and st.session_state.get("fl:rows"):
+    lib.grid(lib.table(pd.DataFrame(st.session_state["fl:rows"]), {"Sale cada (d)": 1, "Carga por escala (t)": 0, "Capacidad necesaria (t)": 0,
+                                                                   "Rotación (d)": 1, "Buques": 0, "Espera por viaje (d)": 1}))
+    st.markdown('<div class="gls-note">Capacidad necesaria = carga por escala × margen de punta ÷ ocupación máxima. Esta flota es la del '
+                "escenario activo: el Resumen, la comparación y el simulador ya la usan. Guárdala con el escenario (paso 1).</div>",
+                unsafe_allow_html=True)
+elif fl:
+    st.markdown('<div class="gls-note">Hay una flota definida en B3 (modo avanzado) para esta solución.</div>', unsafe_allow_html=True)
+
 # ---------------------------------------------------------------- explicación frente al caso base
-lib.step(3, "Qué cambia frente al caso base de ALG y por qué")
+lib.step(4, "Qué cambia frente al caso base de ALG y por qué")
 year = int(lib.sticky(st.selectbox, "Año", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
 base_sol = {"preset": "A", "cfg": tb.preset("A"), "family": tb.preset_family("A"), "tests": {}, "sc": "base", "name": gestion.BASE_NAME}
 cur = lib.solution()

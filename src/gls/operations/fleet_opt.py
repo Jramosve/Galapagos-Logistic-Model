@@ -116,7 +116,7 @@ def evaluate(line: Line, demand_t: dict[str, float], vessel: VesselSpec, calls_y
     H = 365 / calls_year
     fleet = math.ceil(rot / H - 1e-9) if not (_nan(rot) or _nan(H)) else NAN
     design = cargo_call * peak
-    cap_ok = (not _nan(vessel.capacity_t)) and design <= vessel.capacity_t * max_load_factor
+    cap_ok = (not _nan(vessel.capacity_t)) and design <= vessel.capacity_t * max_load_factor * (1 + 1e-9)
     srv_ok = _nan(max_headway) or H <= max_headway + 1e-9
     binding = "capacidad" if not cap_ok else ("servicio" if not srv_ok else "")
     return Design(vessel=vessel.label, capacity_t=vessel.capacity_t, calls_year=calls_year, headway_days=H,
