@@ -38,7 +38,8 @@ def _sampler(reg: Registry, n: int):
                 cache[pid] = np.full(n, NAN)
             else:
                 p = reg.param(pid)
-                if p.distribution == "triangular" and p.low is not None and p.high is not None:
+                if p.distribution == "triangular" and p.low is not None and p.high is not None and p.low <= p.base <= p.high \
+                        and p.low < p.high:
                     cache[pid] = rng.triangular(p.low, p.base, p.high, n)
                 else:
                     cache[pid] = np.full(n, float(p.base))
@@ -105,9 +106,10 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
         add(meta, v, why)
         lr = life.loc[r["vida_util"]] if r["vida_util"] in life.index else None
         if lr is not None and lr["replace"] == "1":
-            L = rget(reg, lr["registry_id"])
+            lid = f"net.life.{r['id']}.years" if f"net.life.{r['id']}.years" in reg else lr["registry_id"]
+            L = rget(reg, lid)
             if math.isnan(L):
-                cf.pending.setdefault(lr["registry_id"], "Vida útil para la reposición")
+                cf.pending.setdefault(lid, "Vida útil para la reposición")
                 continue
             rep = np.zeros((n, ny))
             k = 1
@@ -169,6 +171,19 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
         uid = meta["unit_cost_id"]
         u = draw(uid)
         miss = [uid] if np.isnan(u).all() else []
+        if uid in reg and reg.param(uid).unit.endswith("/month"):
+            u = u * 12                                    # coste mensual → anual
+        if key == "pct_capex_equipment":
+            m = (L0["kind"] == "capex") & (L0["replacement"] == "") & (L0["categoria"] == "Equipamiento") & (L0["tramo"] == r["tramo"]) \
+                if len(L0) else pd.Series([], dtype=bool)
+            tot = np.zeros(n)
+            for i in np.flatnonzero(m.to_numpy()):
+                if i in capex_init:
+                    it = L0.loc[i, "item"]
+                    rate = draw(f"cost.mr.{it}") if f"cost.mr.{it}" in reg else u
+                    tot = tot + rate * capex_init[i]
+            add(meta, tot[:, None] * op_mask[None, :], ", ".join(miss) if not m.any() and miss else "")
+            continue
         if key.startswith("pct_capex"):
             spec = key.split(":", 1)[1]
             base = capex_base("item:" + spec.split(":", 1)[1] if spec.startswith("item") else spec, r["tramo"])
@@ -186,6 +201,8 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
                 d, why, _ = drv.get(key)
                 if d is None:
                     d = np.full((n, ny), NAN)
+                    miss.append(why)
+                elif why:
                     miss.append(why)
             if r["qty_factor"]:
                 f = draw(r["qty_factor"])

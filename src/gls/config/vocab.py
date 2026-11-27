@@ -26,6 +26,10 @@ UNITS = frozenset({
     "containers/month", "fraction", "ratio", "days", "hours", "year", "years", "count", "events/year",
     "percentile", "months", "nm", "m", "knots", "USD", "USD/t", "USD/year", "1/year",
     "t/call", "calls/year", "t/day", "t/h", "t/trip", "TEU/trip", "t/TEU", "containers/trip", "km", "minutes", "m2", "USD/TEU",
+    # B4 costes unitarios y equipos
+    "USD/m", "USD/m2", "USD/m3", "USD/unit", "USD/lane", "USD/call", "USD/inspection", "USD/l", "USD/m-LOA/day",
+    "USD/FTE/month", "USD/post/month", "USD/crew/month", "USD/trip", "moves/h", "h/year", "t/move", "moves/unit", "l/t",
+    "trips/t", "USD/vessel",
 })
 
 ISLANDS = frozenset({"all", "guayaquil", "santa_cruz", "san_cristobal", "isabela", "floreana"})

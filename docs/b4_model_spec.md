@@ -21,8 +21,8 @@ flowchart LR
 ## 2. Estructura (decisión ALG, 26/11/2026)
 | Archivo | Contenido |
 |---|---|
-| `capex_structure.csv` | 76 partidas: Infraestructura (infraestructura general, atraques, superficies por tipo de carga, edificios), Equipamiento, Terreno y Costes indirectos. Cada una con unidad, cantidad (`qty_key`), método (paramétrico/fijo), emplazamientos, condición de activación (`requiere`), vida útil y actor |
-| `opex_structure.csv` | 87 líneas: tramos continente, marítimo e islas con COGS (Personnel expenses, Repair and maintenance, Utilities & fuel, Other operating expenses), Overheads por sociedad y el margen del armador. Cada una con comportamiento (fijo/semifijo/variable), driver (`driver_key`, `qty_factor`), naturaleza (coste real/transferencia) y actor |
+| `capex_structure.csv` | 39 partidas (revisión ALG del 27/11/2026; antes 76): Infraestructura (infraestructura general, atraques, superficies por tipo de carga, edificios), Equipamiento, Terreno y Costes indirectos. Cada una con unidad, cantidad (`qty_key`), método (paramétrico/fijo), emplazamientos, condición de activación (`requiere`), vida útil y actor |
+| `opex_structure.csv` | 37 líneas (revisión ALG del 27/11/2026; antes 87): tramos continente, marítimo e islas con COGS (Personnel expenses, Repair and maintenance, Utilities & fuel, Other operating expenses), Overheads por sociedad y el margen del armador. Cada una con comportamiento (fijo/semifijo/variable), driver (`driver_key`, `qty_factor`), naturaleza (coste real/transferencia) y actor |
 | `cost_sites.csv` | Emplazamientos y cuándo se invierte en cada uno según las decisiones de B2 |
 | `useful_life.csv` | Clase de vida útil → id del registro y si se repone |
 
@@ -83,7 +83,21 @@ total en NaN. `df` da la vista larga de la especificación general.
   diseño, con las alternativas en que se usa cada id (`python -m gls.config.sources.cost_inputs plantilla`; carga con
   `cargar <archivo>`).
 
-## 10. Pendiente
+## 10. Revisión de ALG (27/11/2026)
+- ALG eliminó las partidas no relevantes o repetidas y dio costes unitarios con rango (bajo y alto se ordenan; triangular).
+  Todo son costes unitarios: las cantidades salen del modelo o, mientras no las calcule, de ingeniería.
+- Salarios en USD/mes (`USD/FTE/month`, `USD/crew/month`): el modelo los pasa a año (× 12). Las filas con unidad anual y
+  valores de 500–750 se interpretan como mensuales (salario básico unificado 2026 = 482 USD/mes), por confirmar.
+- Equipos: productividades (MHC 14 mov/h; grúa del buque 7 mov/h × 2,5 grúas; reach stacker 12 mov/h), mantenimiento
+  por equipo (`cost.mr.<partida>`: MHC 2 %, RS 5 %, carretilla 1,5 %, tractora 5 %, plataforma 1,5 %) y vida útil por
+  equipo (`net.life.<partida>.years`, punto medio del rango). Mantenimiento de equipos = Σ % del equipo × su CapEx.
+- Número de grúas y reach stackers = movimientos anuales × punta (× movimientos por unidad) / (productividad × horas al
+  año × utilización), con un mínimo de 1.
+- Tarifa del terminal de un tercero (OX018) = USD por metro de eslora y día × eslora × días atracado (carga y espera en
+  origen) de las líneas que salen de Caraguay público (G0) o StoreOcean.
+- Mantenimiento y seguro del buque = % del valor del buque (`cost.vessel_value.<tipo>`).
+
+## 11. Pendiente
 Calendario de inversión por fases; cantidades de diseño que faltan (potencia, edificios, equipos) a partir de B3;
 drivers de horas de equipo, energía, agua, ABG y residuos; reparto de overheads entre tramos; reparto por actor según
 el perímetro (B5).

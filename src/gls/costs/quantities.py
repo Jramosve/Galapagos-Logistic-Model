@@ -73,8 +73,38 @@ class Sizing:
                                ("ops.berth.length_per_loa", k)) if math.isnan(x)]
         return (NAN, ", ".join(miss)) if miss else (loa * k * nb, "")
 
+    def _annual_moves(self, node: str) -> tuple[float, str]:
+        from gls.costs.structure import yard_type
+        t_day = self._flow_t_day(node)
+        ytype = yard_type(self.plan.config)
+        tid = "net.unit.t_per_container" if ytype == "contenedores" else f"ops.equip.t_per_move.{ytype}"
+        tpm = rget(self.reg, tid)
+        miss = [x for x, v in ((tid, tpm), (f"flujo de diseño por {node} (B2)", t_day)) if math.isnan(v)]
+        return (NAN, ", ".join(miss)) if miss else (t_day * 365 / tpm, "")
+
+    def _equipment(self, node: str, prod_id: str, per_unit_id: str | None = None) -> tuple[float, str]:
+        """Equipos = movimientos anuales × factor punta × movimientos por unidad / (productividad × horas al año × utilización)."""
+        moves, why = self._annual_moves(node)
+        ids = [prod_id, "ops.equip.hours_per_year", "ops.equip.max_utilization", "ops.yard.peak_factor"] + ([per_unit_id] if per_unit_id else [])
+        vals = [rget(self.reg, i) for i in ids]
+        miss = [i for i, v in zip(ids, vals) if math.isnan(v)] + ([why] if why else [])
+        if miss:
+            return NAN, ", ".join(miss)
+        prod, hours, util, peak = vals[:4]
+        per = vals[4] if per_unit_id else 1.0
+        return float(max(1, math.ceil(moves * peak * per / (prod * hours * util)))), ""
+
     def _n(self, key, site, node):
         what = key.split(".", 1)[1]
+        if what == "mobile_crane":
+            return self._equipment(node, "ops.equip.mhc.moves_per_h")
+        if what == "reach_stacker":
+            return self._equipment(node, "ops.equip.rs.moves_per_h", "ops.equip.rs.moves_per_unit")
+        if what == "fender":
+            q, why = self._quay_m("quay_m", site, node)
+            sp = rget(self.reg, "cost.design.fender_spacing_m")
+            miss = ", ".join(x for x in (why, "cost.design.fender_spacing_m" if math.isnan(sp) else "") if x)
+            return (NAN, miss) if miss else (math.ceil(q / sp) + 1, "")
         if what == "barge":
             opt = self.plan.config.get("flota_transbordo", "")
             ps = self.reg.select(f"net.barge.{opt}.")
@@ -166,4 +196,42 @@ class Drivers:
             opt = self.plan.config.get("flota_transbordo", "")
             vals = [p.base for p in self.reg.select(f"net.barge.{opt}.") if p.id.endswith(".count") and p.base is not None]
             return ((z + sum(vals)) * self.op, "", False) if vals else (None, f"net.barge.{opt}.<fondeo>.count", False)
+        if key == "ops.origin_berth_m_days":
+            c = self.plan.config
+            third = {"principal": c.get("guayaquil") == "G0",
+                     "ruta3": c.get("guayaquil") == "G0" or c.get("origen_ruta3") in ("caraguay", "storeocean")}
+            types = {ln["role"]: ln["type"] for ln in self.ops.lines}
+            miss = []
+            def f(rows):
+                tot = 0.0
+                for r in rows:
+                    if not third.get(r["line"], False):
+                        continue
+                    loa = rget(self.reg, f"net.vessel.{types.get(r['line'])}.loa_m")
+                    if math.isnan(loa):
+                        miss.append(f"net.vessel.{types.get(r['line'])}.loa_m")
+                    tot += r["departures"] * (np.nan_to_num(r["load_days"]) + np.nan_to_num(r["wait_origin"])) * loa
+                return tot
+            v = self._per_sim(f)
+            return v[:, None] * self.scale * self.op, ", ".join(sorted(set(miss))), True
+        if key in ("vessel_value", "barge_value"):
+            if key == "barge_value":
+                opt = self.plan.config.get("flota_transbordo", "")
+                vals = [p.base for p in self.reg.select(f"net.barge.{opt}.") if p.id.endswith(".count") and p.base is not None]
+                vid = "cost.vessel_value.gabarra"
+                val = rget(self.reg, vid)
+                n_ = float(sum(vals)) if vals else NAN
+            else:
+                miss, n_, val = [], 0.0, 0.0
+                for ln in self.ops.lines:
+                    vid = f"cost.vessel_value.{ln['type']}"
+                    x = rget(self.reg, vid)
+                    if math.isnan(x):
+                        miss.append(vid)
+                    n_ += float(ln.get("fleet", NAN))
+                    val += float(ln.get("fleet", NAN)) * x
+                if not self.ops.lines:
+                    return None, "flota de B3", False
+                return (np.zeros_like(self.D) + val) * self.op, ", ".join(miss), False
+            return (np.zeros_like(self.D) + n_ * val) * self.op, vid if math.isnan(val) else "", False
         return None, f"driver de B3/B1 pendiente: {key}", False

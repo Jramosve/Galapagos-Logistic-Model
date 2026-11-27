@@ -35,7 +35,22 @@ DESIGN = [("ops.yard.dwell_days", "Permanencia media de la carga en patio", "dí
           ("ops.yard.gross_net", "Relación superficie bruta / neta", "ratio", "Patio (viales y servicios)"),
           ("ops.fuel.sea_t_per_day", "Consumo del buque en navegación", "t/día", "Combustible del motor principal (OX034)"),
           ("ops.fuel.port_t_per_day", "Consumo del buque en puerto y fondeo", "t/día", "Combustible auxiliar (OX035)"),
-          ("cost.mc.seed", "Semilla del sorteo de costes unitarios", "entero", "Reproducibilidad del Monte Carlo de B4")]
+          ("cost.mc.seed", "Semilla del sorteo de costes unitarios", "entero", "Reproducibilidad del Monte Carlo de B4"),
+          ("ops.equip.hours_per_year", "Horas de operación de los equipos al año", "h/year", "Número de grúas y reach stackers"),
+          ("ops.equip.max_utilization", "Utilización máxima de los equipos", "fracción", "Número de grúas y reach stackers"),
+          ("ops.equip.t_per_move.carga_general", "Toneladas por movimiento en carga general / paletizada", "t/move", "Movimientos de grúa (carga no contenerizada)"),
+          ("ops.equip.t_per_move.roro", "Toneladas por unidad Ro-Ro", "t/move", "Movimientos en terminal Ro-Ro"),
+          ("ops.equip.rs.moves_per_unit", "Movimientos de reach stacker por unidad (entrada, salida, remociones)", "moves/unit", "Número de reach stackers"),
+          ("cost.design.fender_spacing_m", "Separación entre defensas", "m", "Número de defensas (CX020, USD/ud)"),
+          ("ops.equip.island.l_per_t", "Litros de gasóleo de equipos y camiones por t en las islas", "l/t", "Combustible en las islas (OX059, USD/l)"),
+          ("ops.truck.island.trips_per_t", "Viajes de camión por t en las islas", "trips/t", "Transporte terrestre subcontratado (OX063, USD/viaje)"),
+          ("cost.vessel_value.convencional", "Valor del buque convencional (flota actual)", "USD/vessel", "Mantenimiento (OX030) y seguros (OX039) del buque"),
+          ("cost.vessel_value.ruta3", "Valor del buque de la Ruta 3", "USD/vessel", "Mantenimiento y seguros del buque"),
+          ("cost.vessel_value.roro", "Valor de un buque RoRo nuevo", "USD/vessel", "Mantenimiento y seguros; contraste del margen del armador"),
+          ("cost.vessel_value.multiproposito", "Valor de un buque multipropósito nuevo", "USD/vessel", "Mantenimiento y seguros; contraste del margen"),
+          ("cost.vessel_value.lolo", "Valor de un portacontenedores nuevo", "USD/vessel", "Mantenimiento y seguros; contraste del margen"),
+          ("cost.vessel_value.feeder", "Valor del feeder interislas", "USD/vessel", "Mantenimiento y seguros"),
+          ("cost.vessel_value.gabarra", "Valor de una gabarra", "USD/unit", "Mantenimiento de gabarras (OX033)")]
 
 
 def _alternatives() -> dict[tuple[str, str], list[str]]:
@@ -67,7 +82,7 @@ def request() -> pd.DataFrame:
                      "unidad": "fracción" if pct else f"USD/{r['unidad']}", "emplazamiento": "todos (genérico)",
                      "alternativas": ", ".join(alts), "cantidad": r["cantidad"],
                      "nota": "Para un coste distinto por emplazamiento, añade una fila con el id terminado en .<sitio>"})
-        model_qty = r["qty_key"].split(".")[0] in MODEL_KEYS or r["qty_key"] == "n.barge"
+        model_qty = r["qty_key"].split(".")[0] in MODEL_KEYS or r["qty_key"] in ("n.barge", "n.mobile_crane", "n.reach_stacker", "n.fender")
         if r["qty_key"] != "pct" and not model_qty:
             for s in [x for x in r["sitios"].split(";") if x] or ["sistema"]:
                 a = sorted(set(use.get((r["id"], s), [])))
@@ -222,6 +237,73 @@ def load(path, today: date | None = None) -> list[str]:
     csv.writer(b, lineterminator="\r\n").writerows(rows)
     REGISTRY.write_bytes(b.getvalue().encode("utf-8"))
     return log
+
+
+def upsert(entries: dict[str, dict], today: date | None = None) -> list[str]:
+    """Escribe o actualiza parámetros en el registro (CRLF). Cada entrada: base y, opcionales, low, high, unit, name,
+    description, source, year, status, method, notes, module. Con low y high la distribución es triangular."""
+    today = today or date.today()
+    rows = list(csv.reader(io.StringIO(REGISTRY.read_text(encoding="utf-8"))))
+    head = rows[0]
+    ix = {c: i for i, c in enumerate(head)}
+    have = {r[0]: r for r in rows[1:] if r}
+    f = lambda x: "" if x is None or (isinstance(x, float) and math.isnan(x)) else (f"{x:g}" if isinstance(x, (int, float)) else str(x))
+    log = []
+    for pid, e in entries.items():
+        row = have.get(pid)
+        if row is None:
+            row = [""] * len(head)
+            row[ix["id"]] = pid
+            row[ix["module"]] = e.get("module") or ("costs" if pid.startswith("cost.") else
+                                                    "network" if pid.startswith("net.") else "operations")
+            row[ix["island"]], row[ix["category"]] = "all", "all"
+            row[ix["editable_by"]], row[ix["capex_method"]] = "ALG", "na"
+            rows.append(row)
+        for k in ("name", "description", "unit", "source", "status", "method", "notes"):
+            if e.get(k) not in (None, ""):
+                row[ix[k]] = str(e[k])
+        lo, hi = e.get("low"), e.get("high")
+        if lo is not None and hi is not None and not (math.isnan(lo) or math.isnan(hi)):
+            lo, hi = min(lo, hi), max(lo, hi)
+            row[ix["distribution"]] = "triangular" if lo < hi else "fixed"
+        else:
+            lo = hi = None
+            row[ix["distribution"]] = "fixed"
+        row[ix["base"]], row[ix["low"]], row[ix["high"]] = f(e["base"]), f(lo), f(hi)
+        row[ix["year"]] = f(e.get("year"))
+        row[ix["updated"]] = today.isoformat()
+        log.append(f"{pid} = {f(e['base'])}" + (f" ({f(lo)}–{f(hi)})" if lo is not None and lo != hi else ""))
+    b = io.StringIO()
+    csv.writer(b, lineterminator="\r\n").writerows(rows)
+    REGISTRY.write_bytes(b.getvalue().encode("utf-8"))
+    return log
+
+
+def load_structure_values(path, source: str, year: int, status: str = "supuesto",
+                          unit_fix: dict[str, str] | None = None) -> dict[str, dict]:
+    """Valores escritos por ALG en la hoja de revisión de la estructura (columnas de valor, mínimo y máximo, en cualquier
+    orden: bajo y alto se ordenan). Devuelve entradas para `upsert`."""
+    unit_fix = unit_fix or {}
+    x = pd.read_excel(path, sheet_name=None, dtype=object)
+    out = {}
+    t = load_structure()
+    alias = {r["id"]: r["unit_cost_id"] for r in t["opex"].to_dict("records") if r.get("unit_cost_id")}
+    for sheet, prefix, unit_col, label_col in (("CapEx", "cost.capex.", "Unidad", "Partida"),
+                                               ("OpEx", "cost.opex.", "Unidad del coste unitario", "Subpartida")):
+        df = x[sheet]
+        vcol = next(c for c in df.columns if str(c).strip().lower().startswith("valor"))
+        rng = [c for c in df.columns if str(c).strip().lower().startswith(("máximo", "maximo", "mínimo", "minimo"))]
+        for r in df.to_dict("records"):
+            v = _num(r.get(vcol))
+            if math.isnan(v):
+                continue
+            a, b = (_num(r.get(c)) for c in rng[:2])
+            iid = str(r["Id"]).strip()
+            pid = alias.get(iid) or prefix + iid
+            out[pid] = {"base": v, "low": a, "high": b, "unit": unit_fix.get(iid, str(r.get(unit_col) or "")),
+                        "name": str(r.get(label_col) or ""), "description": f"B4 {sheet} {iid}", "source": source,
+                        "year": year, "status": status}
+    return out
 
 
 if __name__ == "__main__":
