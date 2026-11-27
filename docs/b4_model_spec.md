@@ -97,6 +97,11 @@ total en NaN. `df` da la vista larga de la especificación general.
   origen) de las líneas que salen de Caraguay público (G0) o StoreOcean.
 - Mantenimiento y seguro del buque = % del valor del buque (`cost.vessel_value.<tipo>`).
 
+- Aclaraciones del 27/11/2026: limpieza de casco en USD/m² de casco; combustible de gabarras en USD/t; reach stacker
+  300.000–400.000 USD; tomas reefer por rack completo de 4 alturas; ingeniería y supervisión dentro de las contingencias;
+  edificios de oficinas, inspección ABG y servicios a 525 USD/m² (450–600, tramo medio de oficina en Ecuador, benchmark
+  débil); gabarras nuevas y empujadores vuelven a la estructura con el coste pendiente.
+
 ## 11. Pendiente
 Calendario de inversión por fases; cantidades de diseño que faltan (potencia, edificios, equipos) a partir de B3;
 drivers de horas de equipo, energía, agua, ABG y residuos; reparto de overheads entre tramos; reparto por actor según
