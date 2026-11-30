@@ -135,3 +135,11 @@ def test_unit_cost_request_and_load(tmp_path, monkeypatch):
     r = pd.read_csv(reg, dtype=str, keep_default_na=False).set_index("id").loc["cost.opex.OX034"]
     assert (r["base"], r["distribution"], r["status"]) == ("650", "triangular", "estimado")
     assert b"\r\n" in reg.read_bytes()
+
+
+def test_offshore_lines_only_with_offshore_operation(tb):
+    _, ox_b, _ = active_items(tb, tb.preset("B"))            # rampas RoRo: sin gabarras
+    _, ox_a, _ = active_items(tb, tb.preset("A"))
+    assert "OX049" not in set(ox_b["id"]) and "OX049" in set(ox_a["id"])
+    _, ox_c, _ = active_items(tb, tb.preset("C1"))
+    assert "OX064" in set(ox_c["id"]) and "OX064" not in set(ox_a["id"])

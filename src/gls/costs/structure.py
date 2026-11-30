@@ -107,4 +107,6 @@ def active_items(tables: NetworkTables, config: dict[str, str]) -> tuple[pd.Data
             rows.append({**r, "site": s or "sistema", "node": node, "tramo": tramo})
     if not any(r["site"] != "sistema" for r in rows):          # sin inversión en ningún sitio: tampoco costes indirectos
         rows = [r for r in rows if r["categoria"] != "Costes indirectos"]
+    if "aplica_si" in ox.columns:                                # líneas de OpEx que solo existen con cierta operación
+        ox = ox[[not c or eval_when(c, config) for c in ox["aplica_si"]]]
     return pd.DataFrame(rows, columns=list(cx.columns) + ["site", "node", "tramo"]), ox.copy(), list(dict.fromkeys(notes))
