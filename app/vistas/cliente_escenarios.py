@@ -1,6 +1,7 @@
 """2 · Configurar escenario: los inputs del cliente, el gestor de escenarios y qué cambia frente al caso base."""
 import lib
 import gestion
+from gls.config.network_tables import compose, simple_options
 import pandas as pd
 import streamlit as st
 
@@ -63,12 +64,33 @@ c = st.columns(3)
 scens = lib.scenarios()
 sc_new = c[0].selectbox("Crecimiento turístico", scens, index=scens.index(sol.get("sc", "base")) if sol.get("sc", "base") in scens else 0,
                         format_func=lambda x: lib.SCENARIO_LABEL.get(x, x), key="cli:sc")
-alt_new = c[1].selectbox("Alternativa logística", tb.preset_ids, index=tb.preset_ids.index(sol.get("preset", "A")),
-                         format_func=lambda x: f"{x} · {alts.loc[x, 'label']}", key="cli:alt")
+OWN = "propia"
+cur_alt = sol.get("preset", "A") if sol.get("preset") in tb.menu_ids and not sol.get("simple") else OWN
+alt_new = c[1].selectbox("Escenario logístico", tb.menu_ids + [OWN], index=(tb.menu_ids + [OWN]).index(cur_alt),
+                         format_func=lambda x: "Configuración propia (tres decisiones)" if x == OWN else tb.preset_label(x), key="cli:alt")
 reg0 = lib.load_scenario(sc_new).resolved_registry()
 tests = dict(sol.get("tests", {}))
 hw = c[2].number_input("Intervalo máximo entre escalas (días)", 3.0, 30.0, float(tests.get("ops.contour.max_headway_days", reg0.get("ops.contour.max_headway_days"))),
                        0.5, key="cli:hw", help="Requisito de servicio del cliente")
+choice = None
+if alt_new == OWN:
+    opts = simple_options()
+    prev = sol.get("simple") or {"guayaquil": "caraguay_actual", "maritimo": "convencional", "galapagos": "como_hoy"}
+    c3 = st.columns(3)
+    choice = {}
+    for col, (d, lab) in zip(c3, (("guayaquil", "Guayaquil"), ("maritimo", "Transporte marítimo"), ("galapagos", "Galápagos"))):
+        ids = [o for o, _ in opts[d]]
+        labels = dict(opts[d])
+        choice[d] = col.selectbox(lab, ids, index=ids.index(prev[d]) if prev.get(d) in ids else 0, format_func=labels.get, key=f"cli:simple:{d}")
+    from gls.network.engine import evaluate
+    cfg_own = compose(choice)
+    ev = evaluate(tb, cfg_own)
+    same = next((k for k in tb.menu_ids if tb.preset(k) == cfg_own), None)
+    msg = {"viable": "Viable con la infraestructura actual.", "condicionado_inversion": "Viable con inversión.",
+           "requiere_estudio": "Viable, pero requiere estudios: " + "; ".join(ev.studies[:3]),
+           "inviable": "No es viable: " + "; ".join(ev.violations[:3])}[ev.status]
+    st.markdown(f'<div class="gls-note"><b>{lib.STATUS_LABEL[ev.status]}.</b> {msg}'
+                + (f" Coincide con el escenario predeterminado «{tb.preset_label(same)}»." if same else "") + "</div>", unsafe_allow_html=True)
 c = st.columns(3)
 e2e_max = c[0].number_input("Plazo máximo de entrega (días)", 5.0, 60.0, float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))),
                             1.0, key="cli:e2e", help="Desde la entrega en PuertoGal hasta el patio de la isla")
@@ -76,12 +98,19 @@ c[1].selectbox("Perímetro contractual", ["Sistema completo (hipótesis de parti
                help="Se activará con el bloque financiero (B5), pendiente de cerrar con D&O y el MIT")
 c[2].selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disabled=True, key="cli:reg",
                help="Los techos de visitantes se activarán cuando la DPNG fije un valor")
-if st.button("Aplicar supuestos", type="primary"):
-    cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
+if st.button("Aplicar supuestos", type="primary", disabled=choice is not None and ev.status == "inviable"):
     tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max})
-    st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
-                                    "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
-                                    "name": f"Alternativa {alt_new} · {alts.loc[alt_new, 'label']}"}
+    if choice is not None:
+        fam = "C" if cfg_own.get("hub", "ninguno") != "ninguno" else ("A" if cfg_own.get("guayaquil") in ("G0", "G3") and cfg_own.get("buque_principal") == "convencional" else "B")
+        labels = {d: dict(simple_options()[d])[choice[d]] for d in choice}
+        st.session_state["solucion"] = {"preset": same or "propia", "cfg": dict(cfg_own), "family": fam, "tests": tests, "changed": [],
+                                        "sc": sc_new, "simple": dict(choice),
+                                        "name": tb.preset_label(same) if same else "Propia: " + " · ".join(labels.values())}
+    else:
+        cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
+        st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
+                                        "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
+                                        "name": tb.preset_label(alt_new)}
     st.rerun()
 if advanced:
     st.markdown('<div class="gls-note">Para combinar decisiones a medida o fijar la flota con detalle, usa B2 y B3 en el modo técnico: lo que '

@@ -49,7 +49,7 @@ Genera un libro de revisión con composición, reparto por isla, estacionalidad 
 ## Ejecución
 ```bash
 gls-forecast base     # abanicos P10/P50/P90 por año, categoría e isla → outputs/demanda_base.xlsx
-python -m gls.reports --comparar base turistas_bajo turistas_limitado   # forecast año a año de los tres escenarios
+python -m gls.reports --comparar turismo_upside base turismo_downside   # forecast año a año de los tres escenarios
 python -m gls.transfer 261112   # transfer sheet ALG: outputs/Demand Forecast_Results_261112.xlsx (Montecarlo formulado + Results)
 gls-check base        # incluye checks del libro, capas activas, calibración y crecimiento implícito
 ```
@@ -109,20 +109,20 @@ python -m gls.demand.calibration data/raw/historicos_sptmf.xlsx --exclude 2020-2
 | Población estática | Residentes + turistas × 8 / 365 × 1,1 | `dem.visitors.stay_nights`, `dem.int.rel.*` |
 | Consumo por habitante | g = -2,31% + b · PIB + e; b ~ N(1,818; 0,208); e ~ N(0; 3,1%) | `dem,int,gdp,*`, `sendas,gdp_growth` |
 
-**Escenarios de turistas** (no se sortean; Monte Carlo dentro de cada uno, con ruido de nivel del 7,9 %):
+**Escenarios de turismo** (decisión ALG 30/11/2026: upside, base y downside; no se sortean; Monte Carlo dentro de cada uno, con ruido de nivel del 7,9 %):
 | Escenario | 2026–2029 | Desde 2030 | Turistas 2061 (P50) |
 |---|---|---|---|
-| Orgánico (`base`) | 0,5 × 12,9 % = 6,45 %/año | 1,83 × PIB | 683.000 |
-| Bajo (`turistas_bajo`) | 0,80 × PIB | 0,80 × PIB | 407.000 |
-| Limitado (`turistas_limitado`) | 0,5 × PIB | 0,5 × PIB | 358.000 |
+| Upside, orgánico (`turismo_upside`) | 0,5 × 12,9 % = 6,45 %/año | 1,83 × PIB | 683.000 |
+| **Base** (`base`; antes «bajo») | 0,80 × PIB | 0,80 × PIB | 407.000 |
+| Downside (`turismo_downside`; antes «limitado») | 0,5 × PIB | 0,5 × PIB | 358.000 |
 
 **Carga de entrada (t; P10 / P50 / P90), consumo por habitante constante:**
 | Escenario | 2029 | 2035 | 2045 | 2061 |
 |---|---|---|---|---|
-| Orgánico (`base`) | 92.900 / 94.100 / 95.300 | 98.600 / 102.000 / 105.100 | 106.500 / 114.000 / 121.200 | 114.100 / 129.100 / 144.100 |
-| Bajo | 89.400 / 90.600 / 91.700 | 92.200 / 95.400 / 98.200 | 96.000 / 102.600 / 108.900 | 100.300 / 113.200 / 125.900 |
-| Limitado | 88.900 / 90.100 / 91.200 | 91.100 / 94.200 / 97.000 | 94.100 / 100.600 / 106.700 | 97.900 / 110.500 / 122.800 |
-| Sensibilidad PIB (con 2023) | 91.700 / 104.100 / 119.200 | 108.700 / 129.500 / 156.100 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
+| Upside (`turismo_upside`) | 92.900 / 94.100 / 95.300 | 98.600 / 102.000 / 105.100 | 106.500 / 114.000 / 121.200 | 114.100 / 129.100 / 144.100 |
+| **Base** (`base`) | 89.400 / 90.600 / 91.700 | 92.200 / 95.400 / 98.200 | 96.000 / 102.600 / 108.900 | 100.300 / 113.200 / 125.900 |
+| Downside | 88.900 / 90.100 / 91.200 | 91.100 / 94.200 / 97.000 | 94.100 / 100.600 / 106.700 | 97.900 / 110.500 / 122.800 |
+| Sensibilidad PIB (con 2023; calculada con turismo orgánico, antes del 30/11/2026) | 91.700 / 104.100 / 119.200 | 108.700 / 129.500 / 156.100 | 127.900 / 163.300 / 208.400 | 138.200 / 188.500 / 249.700 |
 | Sensibilidad PIB (sin 2023) | 86.200 / 97.700 / 111.900 | 92.800 / 110.700 / 133.700 | 92.800 / 118.900 / 152.300 | 77.100 / 105.800 / 140.800 |
 
 Dispersión del Monte Carlo: nivel del consumo por habitante (σ 8,4 %) y de los turistas (σ 7,9 %), sorteados una vez por simulación (`dem.mc.noise_rho` = 1: trayectorias suaves) y abiertos progresivamente hasta el final del horizonte (`dem.mc.noise_ramp_years` = 36: cono desde el dato de 2025, σ completa en 2061); el bootstrap de escalas solo reparte la carga entre los meses de cada año.

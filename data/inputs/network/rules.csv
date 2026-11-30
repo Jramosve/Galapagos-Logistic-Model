@@ -18,3 +18,4 @@ R11,hub=baltra_lolo|baltra_roro|baltra_multiproposito;itinerario=punto_a_punto|m
 R12,ruta3=integrada_principal;itinerario=punto_a_punto|mixto,inviable,La Ruta 3 integrada exige un itinerario multiescala,ALG 23/11/2026,
 R13,guayaquil=G1;ruta3=actual_paletizada;origen_ruta3=mismo_terminal,inviable,"La terminal RoRo de PuertoGal no atiende la carga paletizada de la Ruta 3: la Ruta 3 sigue saliendo de Caraguay o de StoreOcean (origen_ruta3)",ALG 24/11/2026,
 R14,ruta3=integrada_principal|feeder_desde_hub;origen_ruta3=caraguay|storeocean,inviable,"Sin buque propio de la Ruta 3, su origen no aplica (origen_ruta3 = mismo terminal)",ALG 24/11/2026,
+R15,guayaquil=G1;buque_principal=convencional|multiproposito|lolo,inviable,"La terminal RoRo de PuertoGal solo atiende buques RoRo: con otro buque la carga sale de Caraguay o de una terminal multipropósito (escenario «muelle RoRo con Galápagos como hoy» descartado)",ALG 30/11/2026,

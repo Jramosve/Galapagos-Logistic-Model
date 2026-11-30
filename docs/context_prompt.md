@@ -79,7 +79,7 @@ Comandos: `python -m gls.checks base` (29 PASS, 12 WARN, 0 FAIL, 5 SKIP); `pytho
 ## 6. B1 Demanda (cerrado en su primera versión)
 **Tráfico = población estática × consumo por habitante.**
 1. Residentes: senda INEC.
-2. Turistas, tres escenarios (no se sortean): **orgánico** 0,5 × objetivo nacional (12,9 %/año) hasta 2029 y después
+2. Turistas, tres escenarios (no se sortean; ALG 30/11/2026: **upside** = orgánico, **base** = bajo, **downside** = limitado): **orgánico** 0,5 × objetivo nacional (12,9 %/año) hasta 2029 y después
    1,83 × crecimiento del PIB; **bajo** 0,80 × PIB desde 2026; **limitado** 0,5 × PIB desde 2026.
 3. Consumo por habitante constante en 2,35 t. Las regresiones con el PIB solo como sensibilidades (con 2023:
    y = 1,6163x − 0,0085, R² 0,62; sin 2023 ni 2024: y = 1,6277x − 0,0247, R² 0,77), porque cambian la demanda de 2061
@@ -107,8 +107,11 @@ incierto): los percentiles subestiman la incertidumbre.
   RoRo, cruce desde el hub), `infra_sc`/`infra_sz`, `hub` (ninguno o Baltra LoLo/RoRo/multipropósito), `ruta3`
   (paletizada independiente, integrada, feeder desde el hub), **`origen_ruta3`** (mismo terminal, Caraguay o
   StoreOcean; con G1 solo RoRo la Ruta 3 paletizada sigue saliendo de Caraguay o StoreOcean, regla R13), `flota_transbordo`.
-- **Alternativas con nombre:** A (comparador, situación actual), A1 (comparador optimizado), B1, B (multiescala
-  directa), C (hub and spoke en Baltra), D (mixta). El usuario puede crear y guardar configuraciones propias.
+- **Escenarios predeterminados (ALG 30/11/2026):** 1 situación actual (A); 2 operativa actual optimizada (A1); 3 hub en
+  Baltra con Guayaquil igual y flota convencional actual (C1); 4 muelle RoRo en PuertoGal + hub en Baltra (C2); 5 muelle RoRo
+  en PuertoGal + inversión en Santa Cruz y San Cristóbal (B); 6 muelle multipropósito en PuertoGal, buque multipropósito
+  con grúas y transbordo como hoy (B2). Descartado «RoRo con Galápagos como hoy» (R15). Configuración propia en tres
+  decisiones: Guayaquil × transporte marítimo × Galápagos (`simple_choices.csv`).
 - La terminal nueva está en PuertoGal (sin porteo). Toda la carga que sale de Caraguay o StoreOcean se portea desde
   PuertoGal (flujo terrestre del enlace de acceso). La carga va a la zona de desconsolidación de cada isla (Puerto Ayora
   en Santa Cruz).

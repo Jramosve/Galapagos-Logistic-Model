@@ -11,7 +11,7 @@ B2 convierte una **configuración**, es decir, una combinación de decisiones in
 - las necesidades de infraestructura y la capacidad requerida por nodo;
 - las condiciones que aplican y los parámetros pendientes.
 
-No hay escenarios codificados. Las alternativas A–D son combinaciones con nombre (`alternatives.csv`), y cualquier otra combinación se evalúa igual, sin tocar el código.
+No hay escenarios codificados. Los seis escenarios predeterminados de ALG (30/11/2026) son combinaciones con nombre (`alternatives.csv`, columna `menu`), y cualquier otra combinación se evalúa igual, sin tocar el código. En el modo estándar, la configuración propia se arma con tres decisiones (`simple_choices.csv`: Guayaquil × transporte marítimo × Galápagos) que `network_tables.compose` traduce a las decisiones de B2.
 
 B2 **no modifica la demanda de B1**. Recibe la carga de entrada anual por isla de dos maneras:
 - la media de las simulaciones del año base, para calibrar;
@@ -26,7 +26,8 @@ B2 **no modifica la demanda de B1**. Recibe la carga de entrada anual por isla d
 | `vessel_types.csv` | Tipos de buque: convencional, LoLo, RoRo, multipropósito, feeder y Ruta 3. Para cada uno: unidades que admite, qué exige en el origen y en atraque directo, y si puede transbordar en fondeo. |
 | `rules.csv` | Reglas explícitas: R01–R10 marcan combinaciones inviables y S01–S05 las que requieren estudio. |
 | `routes.csv` | Ruta de cada isla (secuencia de enlaces) y retornos, con la condición que la activa. |
-| `alternatives.csv` | Configuraciones predefinidas: A, A1, B1, B, C y D. |
+| `alternatives.csv` | Escenarios predeterminados: A (1, situación actual), A1 (2, operativa optimizada), C1 (3, hub en Baltra con Guayaquil igual), C2 (4, PuertoGal RoRo + Baltra), B (5, RoRo + Santa Cruz y San Cristóbal), B2 (6, multipropósito + transbordo como hoy); A2 y A3, técnicas de calibración (`menu` = 0). |
+| `simple_choices.csv` | Las tres decisiones del modo estándar y cómo se traducen a B2 (filas con `when` según el buque o la terminal). |
 | `data_requests.csv` | Datos pendientes, generados por el motor (D2). |
 
 Los parámetros numéricos viven en el registro (`input_registry.csv`), con estos patrones de id:
@@ -118,8 +119,8 @@ El reparto provisional por isla (Isabela 8,5 %) no cuadra con la carga observada
 
 ## 8. Uso
 - Escenario (`data/scenarios/*.yaml`):
-  - `alternatives: [A, A1, B1, B, C, D]`;
-  - configuraciones propias en `network_configs`, p. ej. `D2: {base: D, op_sz: directo_muelle, infra_sz: mejora_muelle}`.
+  - `alternatives: [A, A1, C1, C2, B, B2]`;
+  - configuraciones propias en `network_configs`, p. ej. `D2: {base: B2, op_sz: directo_muelle, infra_sz: mejora_muelle}`.
 - `python -m gls.network [--explorar] [--escenario X]` genera:
   - `outputs/b2_red_AAMMDD.xlsx` (D2–D4, resultados y flujos);
   - `docs/b2_network.md` (D1, mapas Mermaid);

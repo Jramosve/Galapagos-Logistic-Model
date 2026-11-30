@@ -36,7 +36,7 @@ class Scenario(BaseModel):
     demand_workbook: str | None = "data/inputs/demand_parameters.xlsx"
     demand_history: str | None = None      # data/raw/... (no versionado); None = sin bootstrap
     intensity_driver: Literal["fixed", "gdp"] = "fixed"  # tendencia de la intensidad: tasa fija o ligada al PIB
-    tourism_scenario: str = "organico"                     # escenario de turistas (dem.vis.<escenario>.*)
+    tourism_scenario: str = "bajo"                         # turismo: organico (upside) | bajo (base) | limitado (downside)
     driver_mode: Literal["total", "por_categoria"] = "por_categoria"  # total: todas las categorías con el consumo
     overrides: dict[str, float] = Field(default_factory=dict)
     network_tables: str = "data/inputs/network"            # tablas de la red de B2

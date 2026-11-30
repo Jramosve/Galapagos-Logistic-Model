@@ -1,7 +1,6 @@
-# Escenario base — registro base sin overrides. Corre las cuatro alternativas.
-name: turistas_limitado
-description: "Turistas limitados por capacidad hotelera y regulatoria: 0,5 × crecimiento del PIB desde 2026."
-
+# Escenario de turismo downside (antes «limitado»).
+name: turismo_downside
+description: "Turismo downside: 0,5 × crecimiento del PIB desde 2026 (capacidad hotelera y regulatoria)."
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 
 simulation:
@@ -9,11 +8,11 @@ simulation:
   seed: 20261104
 
 policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
-tourism_scenario: limitado   # organico | bajo (dem.vis.<escenario>.*)
+tourism_scenario: limitado   # organico (upside) | bajo (base) | limitado (downside) (dem.vis.<escenario>.*)
 intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
-alternatives: [A, B, C, D]
+alternatives: [A, A1, C1, C2, B, B2]   # escenarios predeterminados (data/inputs/network/alternatives.csv) o network_configs
 
 percentiles:             # validados contra gov.pct.* del registro
   base_case: 50
@@ -23,3 +22,8 @@ percentiles:             # validados contra gov.pct.* del registro
 demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
 
 overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*
+
+# Configuraciones de red propias (opcional). Ejemplo:
+# network_configs:
+#   B3: {base: B2, op_sz: offshore_optimizado, op_sc: offshore_optimizado, flota_transbordo: gabarras_nuevas}
+network_configs: {}

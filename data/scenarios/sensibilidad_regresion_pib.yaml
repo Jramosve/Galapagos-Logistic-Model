@@ -8,11 +8,11 @@ simulation:
   seed: 20261104
 
 policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
-tourism_scenario: organico   # organico | bajo (dem.vis.<escenario>.*)
+tourism_scenario: bajo   # organico (upside) | bajo (base) | limitado (downside)
 intensity_driver: gdp        # consumo por habitante = f(PIB) (regresión ALG anclada)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
-alternatives: [A, B, C, D]
+alternatives: [A, A1, C1, C2, B, B2]
 
 percentiles:             # validados contra gov.pct.* del registro
   base_case: 50

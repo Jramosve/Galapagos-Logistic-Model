@@ -158,6 +158,20 @@ class NetworkTables:
     def preset_ids(self) -> list[str]:
         return list(self.alternatives["config_id"])
 
+    @property
+    def menu_ids(self) -> list[str]:
+        """Escenarios predeterminados del menú (columna `menu` = 1), en su orden; el resto son técnicos (calibración)."""
+        a = self.alternatives
+        if "menu" not in a.columns:
+            return self.preset_ids
+        m = a[a["menu"].astype(str) == "1"].copy()
+        m["_o"] = pd.to_numeric(m.get("orden"), errors="coerce")
+        return list(m.sort_values("_o")["config_id"])
+
+    def preset_label(self, config_id: str) -> str:
+        r = self.alternatives.set_index("config_id").loc[config_id]
+        return str(r.get("short") or "") or f"{config_id} · {r['label']}"
+
     # --------------------------------------------------------------- validación
     def validate(self) -> list[str]:
         iss = list(self.issues)
@@ -233,6 +247,36 @@ class NetworkTables:
                 continue
             iss += [f"{tag}: opción '{v}' no existe en '{k}'" for v in vs if v not in self.options(k)]
         return iss
+
+
+SIMPLE_CHOICES = NETWORK_DIR / "simple_choices.csv"
+SIMPLE_DIMENSIONS = ("guayaquil", "maritimo", "galapagos")
+
+
+def simple_options(path: Path | str = SIMPLE_CHOICES) -> dict[str, list[tuple[str, str]]]:
+    """Opciones de las tres decisiones del modo estándar: {dimensión: [(opción, etiqueta)]} en su orden."""
+    t = pd.read_csv(path, dtype=str, keep_default_na=False)
+    t = t[t["label"] != ""].copy()
+    t["_o"] = pd.to_numeric(t["orden"], errors="coerce")
+    return {d: [(r.option, r.label) for r in t[t["dimension"] == d].sort_values("_o").itertuples()] for d in SIMPLE_DIMENSIONS}
+
+
+def compose(choice: dict[str, str], path: Path | str = SIMPLE_CHOICES) -> dict[str, str]:
+    """Configuración de B2 a partir de las tres decisiones (Guayaquil, transporte marítimo, Galápagos).
+    Se aplican en ese orden; una fila con `when` solo se aplica si la configuración ya cumple la condición."""
+    t = pd.read_csv(path, dtype=str, keep_default_na=False)
+    cfg: dict[str, str] = {}
+    for d in SIMPLE_DIMENSIONS:
+        rows = t[(t["dimension"] == d) & (t["option"] == choice[d])]
+        if rows.empty:
+            raise KeyError(f"Opción '{choice[d]}' no está en {d}")
+        for r in rows.sort_values("when").itertuples():         # primero las filas sin condición
+            if r.when and not matches(parse_when(r.when), cfg):
+                continue
+            for part in split(r.patch):
+                k, v = part.split("=", 1)
+                cfg[k] = v
+    return cfg
 
 
 def load_network_tables(path: Path | str = NETWORK_DIR) -> NetworkTables:

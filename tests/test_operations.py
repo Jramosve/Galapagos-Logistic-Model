@@ -190,7 +190,7 @@ def test_ruta3_origin_follows_decision():
     assert ev.feasible and "L_pg_so" in ev.active_links
     assert tb.ends("L_or_flf", ev.origin, ev.origin_r3)[0] == "storeocean"
     assert tb.ends("L_or_scm", ev.origin, ev.origin_r3)[0] == "gye_terminal_nueva"
-    ev2 = evaluate(tb, tb.preset("B1"))                                                  # multipropósito: misma terminal
+    ev2 = evaluate(tb, tb.preset("B2"))                                                  # multipropósito: misma terminal
     assert ev2.origin_r3 is None and tb.ends("L_or_flf", ev2.origin, ev2.origin_r3)[0] == "gye_terminal_nueva"
 
 
@@ -234,6 +234,7 @@ def test_loading_time_follows_cargo_per_voyage(setup):
 def test_hub_feeders_are_simulated(setup):
     """Con hub en Baltra, el buque principal descarga todo en el hub y un feeder único reparte en recorrido triangular:
     la carga del feeder es la que deja el buque principal (no la demanda diaria) y su plazo incluye la espera en el hub."""
+    from gls.config.network_tables import load_network_tables
     from gls.config.registry import Param, Registry
 
     reg, d, _ = setup
@@ -249,7 +250,9 @@ def test_hub_feeders_are_simulated(setup):
     isl = d.fields["t"].coords["island"]
     base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
     des = size_design(r, d, "C", 90)
-    plan = network.run(r, "C", 0, base, des.design_demand_t_year)
+    cfg = {**load_network_tables().preset("C1"), "guayaquil": "G2", "buque_principal": "multiproposito", "op_sc": "offshore_optimizado",
+           "flota_transbordo": "gabarras_nuevas", "family": "C"}                         # hub multipropósito con buque multipropósito
+    plan = network.run(r, "C", 0, base, des.design_demand_t_year, config=cfg)
     ops = operations.run(r, plan, des, d)
     roles = {ln["role"] for ln in ops.lines}
     assert roles == {"principal", "feeder"}
@@ -276,7 +279,7 @@ def test_feeder_routes_have_all_distances(setup):
     base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
     for hub in ("baltra_lolo", "baltra_roro", "baltra_multiproposito"):
         for op_sc in ("offshore_actual", "offshore_optimizado", "directo_muelle"):
-            cfg = {**tb.preset("C"), "hub": hub, "op_sc": op_sc}
+            cfg = {**tb.preset("C1"), "buque_principal": "multiproposito", "guayaquil": "G2", "hub": hub, "op_sc": op_sc}
             if not evaluate(tb, cfg).feasible:
                 continue
             plan = network.run(reg, "x", 0, base, base, config={**cfg, "family": "C"})

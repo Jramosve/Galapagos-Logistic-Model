@@ -20,8 +20,8 @@ st.session_state.setdefault("reset_n", 0)
 lib.divider("Decisiones", "cómo se abastece cada isla: es lo que eliges")
 lib.step(1, "Alternativa de partida y demanda de diseño", "Elige una alternativa predefinida; cualquier cambio en los pasos 2 a 4 crea una combinación propia.")
 c = st.columns([3, 2, 2, 1, 1.3], vertical_alignment="bottom")
-preset = lib.sticky(c[0].selectbox, "Alternativa de partida", "b2:preset", options=tb.preset_ids,
-                    format_func=lambda x: f"{x} · {alts.loc[x, 'label']}")
+preset = lib.sticky(c[0].selectbox, "Alternativa de partida", "b2:preset", options=tb.menu_ids + [x for x in tb.preset_ids if x not in tb.menu_ids],
+                    format_func=lambda x: tb.preset_label(x) if x in tb.menu_ids else f"{x} · {alts.loc[x, 'label']} (técnica)")
 sc = lib.sticky(c[1].selectbox, "Escenario de demanda", "b2:sc", options=lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
 s = lib.demand_summary(sc, 500, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
                                                "dem.vis.noise_sd": 0.079}.items())))
@@ -121,7 +121,7 @@ family = alts.loc[preset, "family"]
 plan = lib.plan_for(reg, cfg, family, dem_base, dem_design)
 
 col = lib.STATUS_COLOR[plan.status]
-name = f"Combinación propia (basada en {preset})" if changed else f"Alternativa {preset} · {alts.loc[preset, 'label']}"
+name = f"Combinación propia (basada en {tb.preset_label(preset)})" if changed else tb.preset_label(preset)
 verdict = {"viable": "Viable", "condicionado_inversion": "Viable con inversión", "requiere_estudio": "Viable a falta de estudios",
            "inviable": "No viable"}[plan.status]
 st.markdown(f'<div class="gls-status">{name} &nbsp;·&nbsp; <span class="tag" style="color:{col}">{verdict}</span>'

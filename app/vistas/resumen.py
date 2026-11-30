@@ -22,9 +22,9 @@ st.markdown('<div class="gls-note">' + (
     + " Para cambiar la solución, vuelve a B2; para la flota, a B3.</div>", unsafe_allow_html=True)
 
 c = st.columns([3, 2, 1])
-cmp_opts = ["—"] + list(tb.preset_ids)
+cmp_opts = ["—"] + list(tb.menu_ids)
 sol_b = lib.sticky(c[0].selectbox, "Comparar con", "vis:cmp", options=cmp_opts,
-                   format_func=lambda x: "Sin comparación" if x == "—" else f"{x} · {alts.loc[x, 'label']}")
+                   format_func=lambda x: "Sin comparación" if x == "—" else tb.preset_label(x))
 scs = lib.scenarios()
 sc = lib.sticky(c[1].selectbox, "Escenario de demanda", "vis:sc", options=scs,
                 index=scs.index(flota["sc"] if fleet_ok else sol["sc"]) if (flota["sc"] if fleet_ok else sol["sc"]) in scs else 0,
@@ -35,7 +35,7 @@ year = int(lib.sticky(c[2].number_input, "Año", "vis:year", min_value=2025, max
 
 runs = [("Solución definida", sol["cfg"], sol["family"], {**sol["tests"], **(flota["overrides"] if fleet_ok else {})}, sol["name"])]
 if sol_b != "—":
-    runs.append((sol_b, tb.preset(sol_b), alts.loc[sol_b, "family"], {}, f"{sol_b} · {alts.loc[sol_b, 'label']}"))
+    runs.append((sol_b, tb.preset(sol_b), alts.loc[sol_b, "family"], {}, tb.preset_label(sol_b)))
 
 panels, problems = [], []
 for tag, cfg, family, extra0, title in runs:

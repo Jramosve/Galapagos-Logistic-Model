@@ -28,7 +28,7 @@ GREY, RED, GREEN, AMBER = "#8A9BB0", "#D9534F", "#2E9E6B", "#F0A04B"
 ASSETS = Path(__file__).resolve().parent / "assets"
 FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif'
 ISLAND_LABEL = {"santa_cruz": "Santa Cruz", "san_cristobal": "San Cristóbal", "isabela": "Isabela", "floreana": "Floreana"}
-SCENARIO_LABEL = {"base": "Turistas orgánico (base)", "turistas_bajo": "Turistas bajo", "turistas_limitado": "Turistas limitado",
+SCENARIO_LABEL = {"base": "Turismo base", "turismo_upside": "Turismo upside (orgánico)", "turismo_downside": "Turismo downside",
                   "sensibilidad_regresion_pib": "Sensibilidad: regresión con el PIB",
                   "sensibilidad_regresion_sin_2023": "Sensibilidad: regresión sin 2023"}
 DECISION_LABEL = {"guayaquil": "Terminal en Guayaquil", "buque_principal": "Buque principal", "itinerario": "Itinerario rutas 1/2",
@@ -157,8 +157,12 @@ KIND_LABEL = {"fondeo": "Fondeadero", "puerto_isla": "Muelle", "puerto_origen": 
               "centro_distribucion": "Patio de destino", "hub": "Hub logístico"}
 
 
+SCENARIO_ORDER = ("base", "turismo_upside", "turismo_downside")       # turismo base primero (decisión ALG 30/11/2026)
+
+
 def scenarios() -> list[str]:
-    return sorted(p.stem for p in (PROJECT_ROOT / "data" / "scenarios").glob("*.yaml"))
+    names = sorted(p.stem for p in (PROJECT_ROOT / "data" / "scenarios").glob("*.yaml"))
+    return [n for n in SCENARIO_ORDER if n in names] + [n for n in names if n not in SCENARIO_ORDER]
 
 
 def fmt(v, d=0) -> str:

@@ -17,8 +17,8 @@ sc_d = c[2].selectbox("Crecimiento turístico (alternativas predefinidas)", lib.
 
 items = []
 if what == "Alternativas predefinidas":
-    for a in tb.preset_ids:
-        items.append((f"{a} · {alts.loc[a, 'label']}", {"preset": a, "cfg": tb.preset(a), "family": tb.preset_family(a), "tests": {},
+    for a in tb.menu_ids:
+        items.append((tb.preset_label(a), {"preset": a, "cfg": tb.preset(a), "family": tb.preset_family(a), "tests": {},
                                                           "sc": sc_d, "name": a}, None))
 else:
     for s in gestion.list_scenarios():

@@ -45,8 +45,8 @@ def test_route_paths_are_contiguous(tables):
 
 
 # ------------------------------------------------------------ predefinidas
-@pytest.mark.parametrize("cid,status", [("A", "viable"), ("A2", "viable"), ("A3", "viable"), ("A1", "condicionado_inversion"), ("B1", "requiere_estudio"),
-                                        ("B", "requiere_estudio"), ("C", "requiere_estudio"), ("D", "requiere_estudio")])
+@pytest.mark.parametrize("cid,status", [("A", "viable"), ("A2", "viable"), ("A3", "viable"), ("A1", "condicionado_inversion"), ("C1", "requiere_estudio"),
+                                        ("C2", "requiere_estudio"), ("B", "requiere_estudio"), ("B2", "requiere_estudio")])
 def test_presets_status(tables, cid, status):
     ev = evaluate(tables, tables.preset(cid))
     assert ev.status == status, ev.violations
@@ -54,10 +54,30 @@ def test_presets_status(tables, cid, status):
     assert {k.split("|")[0] for k in ev.routes} >= {"santa_cruz", "san_cristobal", "isabela", "floreana"}
 
 
-def test_hub_routes_every_island_through_baltra(tables):
-    ev = evaluate(tables, tables.preset("C"))
+@pytest.mark.parametrize("cid", ["C1", "C2"])
+def test_hub_routes_every_island_through_baltra(tables, cid):
+    ev = evaluate(tables, tables.preset(cid))
     for isl in ("santa_cruz", "san_cristobal", "isabela", "floreana"):
         assert ev.routes[isl][0] == "L_or_bh"
+
+
+def test_menu_has_the_six_alg_scenarios(tables):
+    assert tables.menu_ids == ["A", "A1", "C1", "C2", "B", "B2"]
+
+
+def test_simple_choices_reproduce_presets(tables):
+    from gls.config.network_tables import compose
+    sets = {"A": ("caraguay_actual", "convencional", "como_hoy"), "A1": ("caraguay_optimizado", "convencional", "como_hoy_optimizado"),
+            "C1": ("caraguay_actual", "convencional", "hub_baltra"), "C2": ("puertogal_roro", "roro", "hub_baltra"),
+            "B": ("puertogal_roro", "roro", "inversion_sc_sz"), "B2": ("puertogal_multi", "multiproposito", "como_hoy")}
+    for cid, (g, m, p) in sets.items():
+        assert compose({"guayaquil": g, "maritimo": m, "galapagos": p}) == tables.preset(cid), cid
+
+
+def test_roro_terminal_only_serves_roro(tables):
+    from gls.config.network_tables import compose
+    ev = evaluate(tables, compose({"guayaquil": "puertogal_roro", "maritimo": "convencional", "galapagos": "como_hoy"}))
+    assert ev.status == "inviable" and any(v.startswith("R15") for v in ev.violations)
 
 
 # ------------------------------------------------------- incompatibilidades
@@ -82,7 +102,7 @@ def test_roro_needs_ramp_at_origin(tables):
 
 
 def test_roro_vessel_cannot_use_lolo_hub(tables):
-    ev = evaluate(tables, cfg(tables, "C", buque_principal="roro", guayaquil="G1", hub="baltra_lolo"))
+    ev = evaluate(tables, cfg(tables, "C2", hub="baltra_lolo"))
     assert any("rampa_roro@baltra_hub" in v for v in ev.violations)
 
 
@@ -92,8 +112,8 @@ def test_unused_investment_is_flagged(tables):
 
 
 def test_new_combination_without_code(tables):
-    """Combinación no predefinida: D con atraque directo también en Santa Cruz."""
-    ev = evaluate(tables, cfg(tables, "D", op_sz="directo_muelle", infra_sz="mejora_muelle"))
+    """Combinación no predefinida: multipropósito con atraque directo en las dos islas."""
+    ev = evaluate(tables, cfg(tables, "B2", op_sc="directo_muelle", infra_sc="mejora_muelle", op_sz="directo_muelle", infra_sz="mejora_muelle"))
     assert ev.feasible and ev.route_ids["santa_cruz"] == "r_sz_dd"
     assert any(s.startswith("S02") for s in ev.studies)
 
@@ -174,7 +194,7 @@ def test_point_to_point_itinerary(tables, reg):
     sc = next(v for v in main if v["islands"] == ["san_cristobal"])
     assert set(sc["legs"]) == {"L_or_scf", "L_scf_or"}
     assert not math.isnan(sc["sea_days"])            # 600 nm ida y vuelta conocidos
-    assert evaluate(tables, cfg(tables, "C", itinerario="punto_a_punto")).status == "inviable"
+    assert evaluate(tables, cfg(tables, "C1", itinerario="punto_a_punto")).status == "inviable"
 
 
 def test_draft_restriction(tables, reg):
@@ -185,7 +205,7 @@ def test_draft_restriction(tables, reg):
 
 # -------------------------------------------------------- bloque y escenario
 def test_block_returns_plan(tables, reg):
-    p = run(reg, "C", 0, DEM, tables=tables)
+    p = run(reg, "C1", 0, DEM, tables=tables)
     assert not p.stub and p.family == "C" and p.validate() == []
     assert {v["role"] for v in p.vessels} == {"principal", "feeder"}
     assert p.infra_needs and p.pending_inputs
@@ -193,11 +213,11 @@ def test_block_returns_plan(tables, reg):
 
 def test_custom_config_in_scenario(tables, reg):
     sc = load_scenario("base")
-    sc.network_configs = {"D2": {"base": "D", "op_sz": "directo_muelle", "infra_sz": "mejora_muelle"}}
+    sc.network_configs = {"D2": {"base": "B2", "op_sz": "directo_muelle", "infra_sz": "mejora_muelle"}}
     sc.alternatives = ["A", "D2"]
     c = sc.network_config("D2", tables)
     p = run(reg, "D2", 0, DEM, config=c, tables=tables)
-    assert p.family == "D" and p.status == "requiere_estudio" and p.validate() == []
+    assert p.family == "B" and p.status == "requiere_estudio" and p.validate() == []
     from gls.checks.scenario_checks import check_alternatives
 
     assert not check_alternatives(sc).failed
