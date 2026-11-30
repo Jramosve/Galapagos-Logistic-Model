@@ -43,6 +43,7 @@ DESIGN = [("ops.yard.dwell_days", "Permanencia media de la carga en patio", "dí
           ("ops.equip.rs.moves_per_unit", "Movimientos de reach stacker por unidad (entrada, salida, remociones)", "moves/unit", "Número de reach stackers"),
           ("cost.design.fender_spacing_m", "Separación entre defensas", "m", "Número de defensas (CX020, USD/ud)"),
           ("ops.equip.island.l_per_t", "Litros de gasóleo de equipos y camiones por t en las islas", "l/t", "Combustible en las islas (OX059, USD/l)"),
+          ("ops.truck.crossing.t_per_truck", "Toneladas por camión en el cruce del canal de Itabaca", "t/trip", "Cruce del canal (OX064, 50 USD por camión)"),
           ("ops.truck.island.trips_per_t", "Viajes de camión por t en las islas", "trips/t", "Transporte terrestre subcontratado (OX063, USD/viaje)"),
           ("cost.vessel_value.convencional", "Valor del buque convencional (flota actual)", "USD/vessel", "Mantenimiento (OX030) y seguros (OX039) del buque"),
           ("cost.vessel_value.ruta3", "Valor del buque de la Ruta 3", "USD/vessel", "Mantenimiento y seguros del buque"),
@@ -102,6 +103,8 @@ def request() -> pd.DataFrame:
         uid = r["unit_cost_id"] or f"cost.opex.{r['id']}"
         if r["driver_key"] == "margin":
             continue
+        if r.get("nivel_salarial"):
+            uid = f"cost.wage.level.{r['nivel_salarial']}"         # salario por fórmula (medio de Guayaquil × nivel)
         unit = "fracción" if r["driver_key"].startswith("pct") else r["unidad_coste"]
         rows.append({"id": uid, "bloque": "OpEx", "grupo": f"{r['tramo']} · {r['partida']}", "dato": r["subpartida"],
                      "unidad": unit, "emplazamiento": r["tramo"], "alternativas": "todas", "cantidad": r["driver"],

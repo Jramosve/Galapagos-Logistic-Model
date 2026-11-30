@@ -29,7 +29,7 @@ UNITS = frozenset({
     # B4 costes unitarios y equipos
     "USD/m", "USD/m2", "USD/m3", "USD/unit", "USD/lane", "USD/call", "USD/inspection", "USD/l", "USD/m-LOA/day",
     "USD/FTE/month", "USD/post/month", "USD/crew/month", "USD/trip", "moves/h", "h/year", "t/move", "moves/unit", "l/t",
-    "trips/t", "USD/vessel",
+    "trips/t", "USD/vessel", "USD/month",
 })
 
 ISLANDS = frozenset({"all", "guayaquil", "santa_cruz", "san_cristobal", "isabela", "floreana"})

@@ -169,10 +169,19 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
             staged.append((r, meta))
             continue
         uid = meta["unit_cost_id"]
-        u = draw(uid)
-        miss = [uid] if np.isnan(u).all() else []
-        if uid in reg and reg.param(uid).unit.endswith("/month"):
-            u = u * 12                                    # coste mensual → anual
+        if r.get("nivel_salarial"):
+            # salario = medio de Guayaquil × nivel del puesto × (1 + recargo de Galápagos en las islas), mensual → anual
+            ids = ["cost.wage.base_gye", f"cost.wage.level.{r['nivel_salarial']}"] + (["cost.wage.island_premium"] if r["tramo"] == "islas" else [])
+            parts = [draw(i) for i in ids]
+            u = parts[0] * parts[1] * ((1 + parts[2]) if len(parts) > 2 else 1) * 12
+            miss = [i for i, x in zip(ids, parts) if np.isnan(x).all()]
+            uid = " × ".join(ids)
+            meta["unit_cost_id"] = uid
+        else:
+            u = draw(uid)
+            miss = [uid] if np.isnan(u).all() else []
+            if uid in reg and reg.param(uid).unit.endswith("/month"):
+                u = u * 12                                    # coste mensual → anual
         if key == "pct_capex_equipment":
             m = (L0["kind"] == "capex") & (L0["replacement"] == "") & (L0["categoria"] == "Equipamiento") & (L0["tramo"] == r["tramo"]) \
                 if len(L0) else pd.Series([], dtype=bool)
@@ -205,9 +214,12 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
                 elif why:
                     miss.append(why)
             if r["qty_factor"]:
-                f = draw(r["qty_factor"])
+                inv = r["qty_factor"].startswith("1/")
+                fid = r["qty_factor"][2:] if inv else r["qty_factor"]
+                f = draw(fid)
                 if np.isnan(f).all():
-                    miss.append(r["qty_factor"])
+                    miss.append(fid)
+                f = 1 / f if inv else f
                 d = d * f[:, None]
             v = u[:, None] * d
         add(meta, v, ", ".join(miss))
