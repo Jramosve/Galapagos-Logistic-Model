@@ -82,3 +82,38 @@ with lib.section(3, "CapEx y OpEx (media de las simulaciones)"):
             lib.grid(lib.table(cpv.reset_index(), {c: 0 for c in cpv.columns}))
         with st.expander("Todas las líneas"):
             lib.grid(lib.table(df, {"Importe (USD)": 0}), height=420)
+
+with lib.section(4, "Calendario de inversión (parte con dato, media de las simulaciones)"):
+    if cf.stub or not len(L):
+        st.markdown("Sin cálculo.")
+    else:
+        import plotly.graph_objects as go
+        capm = ((L["kind"] == "capex") & (L["status"] == "ok")).to_numpy()
+        init = (L["replacement"] == "").to_numpy()
+        ys = cf.years
+        a = np.nanmean(np.sum(np.nan_to_num(cf.values[:, :, capm & init]), axis=2), axis=0) / 1e6
+        b = np.nanmean(np.sum(np.nan_to_num(cf.values[:, :, capm & ~init]), axis=2), axis=0) / 1e6
+        fig = go.Figure([go.Bar(x=ys, y=a, name="Inversión inicial", marker_color=lib.NAVY),
+                         go.Bar(x=ys, y=b, name="Reposición", marker_color="#F2B134")])
+        fig.update_layout(barmode="stack", height=320, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="M USD",
+                          legend=dict(orientation="h", y=1.1))
+        st.plotly_chart(fig, width="stretch")
+        st.markdown('<div class="gls-note">' + " ".join(n for n in cf.notes if n.startswith(("CapEx inicial repartido", "Obra de"))) +
+                    " Solo se dibujan las líneas con coste unitario y cantidad.</div>", unsafe_allow_html=True)
+
+with lib.section(5, "Resumen de los seis escenarios predeterminados"):
+    import gestion
+    tb_ = lib.tables()
+    y_sum = st.select_slider("Año de OpEx", cf.years[1:] if cf.years else [2030], value=2030 if 2030 in cf.years else None, key="b4:ysum")
+    rows = []
+    for a_ in tb_.menu_ids:
+        c_ = lib.cost_run(sol["sc"], tuple(sorted(tb_.preset(a_).items())), tb_.preset_family(a_), year, 50, ())
+        k_ = gestion.cost_summary(c_, y_sum)
+        rows.append({"Escenario": tb_.preset_label(a_), "Líneas con dato": f'{k_["n_ok"]} de {k_["n"]}',
+                     "CapEx inicial (M USD)": k_["capex"] / 1e6, "CapEx con dato (M USD)": k_["capex_known"] / 1e6,
+                     f"OpEx {y_sum} (M USD)": k_["opex"] / 1e6, f"OpEx {y_sum} con dato (M USD)": k_["opex_known"] / 1e6})
+    lib.grid(lib.table(pd.DataFrame(rows), {"CapEx inicial (M USD)": 1, "CapEx con dato (M USD)": 1,
+                                            f"OpEx {y_sum} (M USD)": 2, f"OpEx {y_sum} con dato (M USD)": 2}))
+    st.markdown('<div class="gls-note">Lente de sistema (sin transferencias entre actores). Las columnas «con dato» suman solo las '
+                "líneas completas: sirven para ver el avance, no para comparar escenarios. El total aparece cuando no falta nada.</div>",
+                unsafe_allow_html=True)

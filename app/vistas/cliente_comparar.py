@@ -42,14 +42,17 @@ with st.spinner("Simulando cada alternativa…"):
                      f"Carga {year} (t)": k["demand_p50"], "Buques": sum(k["fleet"].values()) if complete and k["fleet"] else np.nan,
                      "Días hasta el patio": k["e2e_mean"] if complete else np.nan, "Carga en plazo": pct(k["comp"]),
                      "Intervalos > autonomía": pct(k["pgap"]),
-                     "CapEx": "pendiente (B4)", "Coste por tonelada": "pendiente (B4)", "TIR / DSCR": "pendiente (B5)",
+                     "CapEx inicial (M USD)": k["costs"]["capex"] / 1e6, f"OpEx {year} (M USD)": k["costs"]["opex"] / 1e6,
+                     "Costes con dato": f'{k["costs"]["n_ok"]} de {k["costs"]["n"]} líneas',
+                     "Coste por tonelada": "pendiente (B5)", "TIR / DSCR": "pendiente (B5)",
                      "Emisiones": "pendiente (B6)"})
 df = pd.DataFrame(rows)
-lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1}))
+lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1, "CapEx inicial (M USD)": 1, f"OpEx {year} (M USD)": 2}))
 st.markdown('<div class="gls-note"><b>No es un ranking.</b> Solo se pueden comparar las alternativas con cobertura completa y, para '
             'decidir, hacen falta costes (B4), resultados financieros (B5) y emisiones (B6). Las alternativas con cobertura parcial tienen '
             'islas sin simular por falta de datos de diseño (terminal nueva, buque nuevo, hub, feeder): sus cifras de sistema quedan en blanco '
-            'para no compararlas con las completas. Valores medios del año con la '
+            'para no compararlas con las completas. CapEx y OpEx (lente de sistema, sin transferencias) quedan en blanco mientras falte '
+            'algún coste unitario o cantidad: ver «B4 · Costes». Valores medios del año con la '
             'demanda P50; flota y calendario del registro salvo en los escenarios guardados con flota de B3.</div>', unsafe_allow_html=True)
 
 lib.label("Detalle por isla")

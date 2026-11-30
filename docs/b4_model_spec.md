@@ -1,4 +1,4 @@
-# B4 Costes — especificación (v0.1, 26/11/2026)
+# B4 Costes — especificación (v1.0, cierre del 30/11/2026)
 
 ## 1. Qué hace
 Calcula el CapEx y el OpEx de una configuración de red (B2) con su operación (B3) y su demanda (B1), por **línea de coste,
@@ -102,7 +102,40 @@ total en NaN. `df` da la vista larga de la especificación general.
   edificios de oficinas, inspección ABG y servicios a 525 USD/m² (450–600, tramo medio de oficina en Ecuador, benchmark
   débil); gabarras nuevas y empujadores vuelven a la estructura con el coste pendiente.
 
-## 11. Pendiente
-Calendario de inversión por fases; cantidades de diseño que faltan (potencia, edificios, equipos) a partir de B3;
-drivers de horas de equipo, energía, agua, ABG y residuos; reparto de overheads entre tramos; reparto por actor según
-el perímetro (B5).
+## 11. Cierre del bloque (30/11/2026)
+**Cantidades por ratios (decisión ALG 30/11/2026).** Ninguna cantidad se pide por emplazamiento salvo el dragado de capital
+(estudio del Bloque 2). Cada partida tiene una regla (`qty_key`):
+| Regla | Cantidad |
+|---|---|
+| `yard_m2.*`, `soft_soil_m2` | Patio = t/día × permanencia × punta / (densidad × utilización) × bruto/neto |
+| `quay_m` | Eslora del buque principal (`net.vessel.<tipo>.loa_m`) × 1,25 × atraques (`cost.design.berths.origen|isla|hub`) |
+| `berths`, `ratio_berth:*` | Rampas = atraques; duques = atraques × duques por atraque |
+| `n.fender` | Muelle / separación entre defensas + 1 |
+| `n.mobile_crane`, `n.reach_stacker` | Movimientos anuales × punta / (productividad × horas × utilización), mínimo 1 |
+| `ratio_tday:*`, `ratio_tday_n:*` | t/día de diseño del emplazamiento × ratio (edificios, frío, carretillas, tractoras, MAFI, camiones, racks reefer) |
+| `ratio_site:*` | Por emplazamiento offshore (pantalán, boyas) |
+| `gate_lanes` | t/día ÷ t/día por carril, mínimo 1 (también básculas) |
+| `perimeter_m` | 4 × √(patio × superficie total / patio) |
+| `one` | Un lote por emplazamiento (balizamiento, fumigación, lavado) |
+| `reg` | Cantidad de ingeniería (`cost.qty.<partida>.<sitio>`): solo el dragado de capital |
+
+**Salarios:** salario medio de referencia (`cost.wage.base_gye`) × nivel del puesto (`cost.wage.level.*`) × (1 + recargo de
+Galápagos) × 12.
+
+**Calendario de inversión:** el CapEx inicial se reparte a partes iguales en `cost.capex.construction_years` años que
+terminan el año anterior al inicio de la operación; la reposición cae en el año en que vence la vida útil.
+
+**Líneas condicionadas:** el transbordo en fondeo (cuadrillas, tripulación, mantenimiento y combustible de gabarras) solo
+existe con operación offshore; el cruce del canal, solo con hub (`aplica_si`).
+
+**Resultados:** página «B4 · Costes» (estructura activa, cobertura, CapEx y OpEx por tramo, calendario, resumen de los seis
+escenarios) y columnas de CapEx y OpEx en «Comparar alternativas». Totales en NaN mientras falte un dato; columnas «con dato»
+para seguir el avance. Petición de datos en `docs/b4_costes_unitarios.xlsx` (hoja «Pendientes», imprescindibles primero).
+
+**Validación:** `notebooks/b4_validacion.ipynb` (activación, ratios, calendario, lentes) y tests en `tests/test_costs.py`.
+
+## 12. Pendiente
+Datos de la hoja «Pendientes» (29 imprescindibles: patio, consumos, atraques y esloras, equipos, plantillas del continente,
+ratios de edificios, vidas útiles); valor de los buques y gabarras nuevas; dragado (Bloque 2). Flota de los escenarios sin
+operación simulada (4) con el cálculo automático de flota. Residuos de retorno con los coeficientes de salida de B1. Reparto
+por actor según el perímetro (B5). Faseado por disparadores de demanda (P75–P90) cuando se defina con B7.

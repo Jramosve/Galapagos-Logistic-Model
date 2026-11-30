@@ -25,7 +25,16 @@ from gls.config.paths import DATA_DIR, PROJECT_ROOT
 from gls.config.sources.cost_structure import load as load_structure
 
 REGISTRY = DATA_DIR / "inputs" / "input_registry.csv"
-MODEL_KEYS = {"yard_m2", "soft_soil_m2", "quay_m"}            # claves que B4 ya calcula (costs.quantities.Sizing)
+# Datos imprescindibles para el primer total de B4; el resto puede esperar (afinan partidas menores o llegan con estudios)
+PRIORITY = {"ops.yard.dwell_days", "ops.yard.peak_factor", "ops.yard.density_t_per_m2", "ops.yard.max_utilization", "ops.yard.gross_net",
+            "ops.fuel.sea_t_per_day", "ops.fuel.port_t_per_day", "cost.capex.construction_years", "cost.design.berths.origen",
+            "cost.design.berths.isla", "cost.design.berths.hub", "net.vessel.roro.loa_m", "net.vessel.multiproposito.loa_m",
+            "ops.equip.hours_per_year", "ops.equip.max_utilization", "ops.equip.t_per_move.carga_general", "ops.equip.t_per_move.roro",
+            "ops.equip.rs.moves_per_unit", "cost.qty.OX001", "cost.qty.OX002", "cost.qty.OX003", "cost.qty.OX004", "cost.qty.OX006",
+            "cost.ratio.cfs_m2_per_tday", "cost.ratio.office_m2_per_tday", "cost.ratio.amenities_m2_per_tday",
+            "cost.ratio.abg_m2_per_tday", "net.life.quay.years", "net.life.equipment.years"}
+RATIO_UNITS = {"ratio_tday": "por t/día de diseño", "ratio_tday_n": "unidades por t/día de diseño", "ratio_site": "por emplazamiento",
+               "ratio_berth": "por atraque", "ratio_barge": "por gabarra"}
 OUT = PROJECT_ROOT / "docs" / "b4_costes_unitarios.xlsx"
 INPUT_COLS = ["valor", "rango bajo", "rango alto", "fuente del dato", "año del dato", "tipo de dato", "comentario"]
 DESIGN = [("ops.yard.dwell_days", "Permanencia media de la carga en patio", "días", "Patio = t/día × permanencia × punta / (densidad × utilización) × bruto/neto"),
@@ -36,6 +45,15 @@ DESIGN = [("ops.yard.dwell_days", "Permanencia media de la carga en patio", "dí
           ("ops.fuel.sea_t_per_day", "Consumo del buque en navegación", "t/día", "Combustible del motor principal (OX034)"),
           ("ops.fuel.port_t_per_day", "Consumo del buque en puerto y fondeo", "t/día", "Combustible auxiliar (OX035)"),
           ("cost.mc.seed", "Semilla del sorteo de costes unitarios", "entero", "Reproducibilidad del Monte Carlo de B4"),
+          ("cost.capex.construction_years", "Años de obra antes del inicio de la operación", "years", "Calendario de inversión: el CapEx inicial se reparte a partes iguales"),
+          ("cost.design.berths.origen", "Atraques en la terminal de Guayaquil", "count", "Muelle, rampas, duques y defensas"),
+          ("cost.design.berths.isla", "Atraques en cada isla con atraque directo", "count", "Muelle, rampas, duques y defensas"),
+          ("cost.design.berths.hub", "Atraques en el hub de Baltra", "count", "Muelle, rampas, duques y defensas"),
+          ("net.vessel.roro.loa_m", "Eslora del buque RoRo de diseño", "m", "Longitud de muelle = eslora × 1,25 × atraques"),
+          ("net.vessel.multiproposito.loa_m", "Eslora del buque multipropósito de diseño", "m", "Longitud de muelle"),
+          ("net.vessel.lolo.loa_m", "Eslora del portacontenedores de diseño", "m", "Longitud de muelle"),
+          ("cost.ratio.site_area_per_yard", "Superficie total del recinto / superficie de patio", "ratio", "Vallado: perímetro = 4 × √superficie"),
+          ("cost.ratio.gate_tday_per_lane", "t/día de diseño por carril de acceso", "t/day", "Carriles de la puerta y básculas"),
           ("ops.equip.hours_per_year", "Horas de operación de los equipos al año", "h/year", "Número de grúas y reach stackers"),
           ("ops.equip.max_utilization", "Utilización máxima de los equipos", "fracción", "Número de grúas y reach stackers"),
           ("ops.equip.t_per_move.carga_general", "Toneladas por movimiento en carga general / paletizada", "t/move", "Movimientos de grúa (carga no contenerizada)"),
@@ -83,22 +101,20 @@ def request() -> pd.DataFrame:
                      "unidad": "fracción" if pct else f"USD/{r['unidad']}", "emplazamiento": "todos (genérico)",
                      "alternativas": ", ".join(alts), "cantidad": r["cantidad"],
                      "nota": "Para un coste distinto por emplazamiento, añade una fila con el id terminado en .<sitio>"})
-        model_qty = r["qty_key"].split(".")[0] in MODEL_KEYS or r["qty_key"] in ("n.barge", "n.mobile_crane", "n.reach_stacker", "n.fender")
-        if r["qty_key"] != "pct" and not model_qty:
-            for s in [x for x in r["sitios"].split(";") if x] or ["sistema"]:
-                a = sorted(set(use.get((r["id"], s), [])))
-                if a:
-                    rows.append({"id": f"cost.qty.{r['id']}.{s}", "bloque": "CapEx", "grupo": "Cantidades de ingeniería",
-                                 "dato": f"{r['partida']}: cantidad en {sites.loc[s, 'label'] if s in sites.index else 'el sistema'}",
-                                 "unidad": r["unidad"], "emplazamiento": s, "alternativas": ", ".join(a), "cantidad": "",
-                                 "nota": "Cantidad fija por alternativa (ingeniería ALG)" if r["qty_key"] == "reg" else
-                                 f"El modelo aún no la calcula ({r['qty_key']}): cantidad de ingeniería mientras tanto"})
-        if r["qty_key"] == "quay_m":
-            for s in [x for x in r["sitios"].split(";") if x and use.get((r["id"], x))]:
-                for k, name, unit in (("loa_m", "Eslora del buque de diseño", "m"), ("berths", "Número de atraques", "ud")):
-                    rows.append({"id": f"cost.design.{s}.{k}", "bloque": "Diseño", "grupo": "Muelle", "dato": f"{name} en {sites.loc[s, 'label']}",
-                                 "unidad": unit, "emplazamiento": s, "alternativas": ", ".join(sorted(set(use[(r["id"], s)]))),
-                                 "cantidad": "", "nota": "Muelle = eslora × 1,25 × atraques"})
+        key = r["qty_key"]
+        if key == "reg":                                   # cantidad de ingeniería por emplazamiento (p. ej. dragado)
+            for s_ in [x for x in r["sitios"].split(";") if x] or ["sistema"]:
+                a_ = sorted(set(use.get((r["id"], s_), [])))
+                if a_:
+                    rows.append({"id": f"cost.qty.{r['id']}.{s_}", "bloque": "Diseño", "grupo": "Cantidades de ingeniería",
+                                 "dato": f"{r['partida']}: cantidad en {sites.loc[s_, 'label'] if s_ in sites.index else 'el sistema'}",
+                                 "unidad": r["unidad"], "emplazamiento": s_, "alternativas": ", ".join(a_), "cantidad": "",
+                                 "nota": "Cantidad de ingeniería (estudio específico)"})
+        elif key.startswith("ratio_"):
+            name = key.split(":", 1)[1]
+            rows.append({"id": f"cost.ratio.{name}", "bloque": "Diseño", "grupo": "Ratios de dimensionamiento",
+                         "dato": f"{r['partida']}: {r['cantidad']}", "unidad": RATIO_UNITS.get(key.split(":")[0], "ratio"),
+                         "emplazamiento": "todos", "alternativas": ", ".join(alts), "cantidad": "", "nota": "Un ratio para todos los emplazamientos"})
     for r in t["opex"].to_dict("records"):
         uid = r["unit_cost_id"] or f"cost.opex.{r['id']}"
         if r["driver_key"] == "margin":
@@ -128,6 +144,7 @@ def request() -> pd.DataFrame:
     df = pd.DataFrame(rows).drop_duplicates("id")
     reg = pd.read_csv(REGISTRY, dtype=str, keep_default_na=False).set_index("id")
     df["valor de hoy en el registro"] = [reg.loc[i, "base"] if i in reg.index else "" for i in df["id"]]
+    df["prioridad"] = ["imprescindible" if i in PRIORITY else "puede esperar" for i in df["id"]]
     return df
 
 
@@ -147,16 +164,21 @@ def template(out: Path = OUT) -> Path:
         "OpEx: un coste unitario por línea con la unidad indicada; la cantidad la pone el modelo (B1, B2, B3) salvo en las filas "
         "«Plantilla y cantidades» (FTE, puestos, m³ de dragado).",
         "Recargos y porcentajes en fracción (0,10 = 10 %).",
+        "Empieza por la hoja «Pendientes»: solo lo que falta, con los imprescindibles primero. Las cantidades salen de ratios por t/día de "
+        "diseño: un ratio sirve para todos los emplazamientos.",
         "Carga: python -m gls.config.sources.cost_inputs cargar <este archivo>."]})
     with pd.ExcelWriter(out, engine="openpyxl") as xw:
         intro.to_excel(xw, sheet_name="Instrucciones", index=False)
+        pend = df[df["valor de hoy en el registro"] == ""].sort_values(["prioridad", "bloque"], key=lambda c: c.map(
+            {"imprescindible": 0, "puede esperar": 1}).fillna(c) if c.name == "prioridad" else c)
+        pend.to_excel(xw, sheet_name="Pendientes", index=False)
         for blk in ("CapEx", "OpEx", "Diseño"):
             df[df["bloque"] == blk].drop(columns="bloque").to_excel(xw, sheet_name=blk, index=False)
         wb = xw.book
         wb["Instrucciones"].column_dimensions["A"].width = 150
         for row in wb["Instrucciones"].iter_rows(min_row=2):
             row[0].alignment = Alignment(wrap_text=True, vertical="top")
-        for name in ("CapEx", "OpEx", "Diseño"):
+        for name in ("Pendientes", "CapEx", "OpEx", "Diseño"):
             ws = wb[name]
             ws.freeze_panes = "C2"
             ws.auto_filter.ref = ws.dimensions
@@ -188,8 +210,11 @@ def load(path, today: date | None = None) -> list[str]:
     today = today or date.today()
     req = request().set_index("id")
     new = {}
-    for sh in ("CapEx", "OpEx", "Diseño"):
-        x = pd.read_excel(path, sheet_name=sh, dtype=object)
+    for sh in ("Pendientes", "CapEx", "OpEx", "Diseño"):
+        try:
+            x = pd.read_excel(path, sheet_name=sh, dtype=object)
+        except ValueError:
+            continue
         for r in x.to_dict("records"):
             v = _num(r.get("valor"))
             if math.isnan(v) or not str(r.get("id") or "").strip():

@@ -1,4 +1,4 @@
-# Contexto: modelo logístico de la APP del sistema de abastecimiento de Galápagos (actualizado 26/11/2026)
+# Contexto: modelo logístico de la APP del sistema de abastecimiento de Galápagos (actualizado 30/11/2026)
 
 > Pega este texto al inicio de una conversación con otra IA. Resume todo lo construido hasta el 26/11/2026: encargo,
 > reglas, datos, decisiones de modelización, estado de cada bloque, herramientas y puntos abiertos. Si hay conflicto,
@@ -69,7 +69,7 @@ simulación común (1.000 simulaciones). Percentiles solo en B7, salvo el dimens
 | B1 Demanda | Implementado y calibrado |
 | B2 Red | v0.1: motor de configuración por decisiones |
 | B3 Operación | v0.1: SimPy; simulado el comparador; resto pendiente de datos de diseño |
-| B4 Costes | Arquitectura implementada; sin costes unitarios todavía |
+| B4 Costes | Cerrado (v1.0): cantidades por ratios, calendario de inversión, salarios por nivel; faltan 29 datos imprescindibles |
 | B5 Financiero, B6 Ambiental | Stub |
 | B7 Decisión | Percentiles y abanicos de demanda; ranking bloqueado hasta tener B4–B5 con la misma cobertura en todas las alternativas |
 
@@ -166,6 +166,13 @@ incierto): los percentiles subestiman la incertidumbre.
 5. `CostFrame`: `lines` + `values[sim, año, línea]` en USD; `total(kind, lens='sistema'|'actor', **filtros)`.
 Hoy solo tiene coste el porteo (A: ~199.000 USD en 2027). Pendientes de driver: horas de equipo, kWh, agua, tratamientos
 ABG, residuos, km de camión. Cantidades que aún se piden a ingeniería: potencia, edificios, número de equipos.
+
+**Cierre de B4 (27–30/11/2026):** ALG redujo la estructura a 39 partidas de CapEx y 37 de OpEx con costes unitarios y
+rangos; salarios = 781,4 USD/mes (media del sector privado, INEC I-trim. 2025) × nivel (operativo 1,0; técnico 1,3;
+tripulación 1,5; supervisión 1,7) × 1,5 en Galápagos; cruce del canal 50 USD por camión de 15 t; 6 tripulantes por buque;
+relevos 15 % de los salarios; ingeniería y supervisión dentro de las contingencias (20 %); recargo insular 30 %.
+Cantidades por ratios por t/día de diseño; el CapEx inicial se reparte en los años de obra. Pendiente: hoja «Pendientes»
+de `docs/b4_costes_unitarios.xlsx`.
 
 ## 10. Dashboard (Streamlit, `app/`)
 - **Modo estándar:** 1 · Resumen, 2 · Configurar escenario (alternativa o configuración propia; flota y servicio),

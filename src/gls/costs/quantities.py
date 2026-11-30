@@ -36,6 +36,8 @@ class Sizing:
                 return v, ""
         if key == "reg":
             return NAN, f"cost.qty.{item}.{site}"
+        if key.startswith("ratio_"):
+            return self._ratio(key, site, node)
         fn = getattr(self, "_" + key.split(".")[0], None)
         if fn is None:
             return NAN, f"B4 diseño: {key}"
@@ -63,15 +65,63 @@ class Sizing:
         from gls.costs.structure import yard_type
         return self._yard_m2(f"yard_m2.{yard_type(self.plan.config)}", site, node)
 
+    SITE_KIND = {"gye_nueva": "origen", "caraguay": "origen", "hub": "hub", "sc": "isla", "sz": "isla", "canal": "isla"}
+
+    def _berths(self, key, site, node):
+        for pid in (f"cost.design.{site}.berths", f"cost.design.berths.{self.SITE_KIND.get(site, 'isla')}"):
+            v = rget(self.reg, pid)
+            if not math.isnan(v):
+                return v, ""
+        if not math.isnan(self.design.n_berths.get(node, NAN)):
+            return self.design.n_berths[node], ""
+        return NAN, f"cost.design.berths.{self.SITE_KIND.get(site, 'isla')}"
+
     def _quay_m(self, key, site, node):
         v = self.design.berth_length_m.get(node, NAN)
         if not math.isnan(v):
             return v, ""
-        loa, nb = rget(self.reg, f"cost.design.{site}.loa_m"), rget(self.reg, f"cost.design.{site}.berths")
+        vt = self.plan.config.get("buque_principal", "")
+        loa_ids = [f"cost.design.{site}.loa_m", f"net.vessel.{vt}.loa_m"]
+        loa = next((rget(self.reg, i) for i in loa_ids if not math.isnan(rget(self.reg, i))), NAN)
+        nb, why = self._berths("berths", site, node)
         k = rget(self.reg, "ops.berth.length_per_loa")
-        miss = [i for i, x in ((f"cost.design.{site}.loa_m", loa), (f"cost.design.{site}.berths", nb),
-                               ("ops.berth.length_per_loa", k)) if math.isnan(x)]
+        miss = [m for m in (loa_ids[1] if math.isnan(loa) else "", why, "ops.berth.length_per_loa" if math.isnan(k) else "") if m]
         return (NAN, ", ".join(miss)) if miss else (loa * k * nb, "")
+
+    def _one(self, key, site, node):
+        return 1.0, ""
+
+    def _gate_lanes(self, key, site, node):
+        r, t = rget(self.reg, "cost.ratio.gate_tday_per_lane"), self._flow_t_day(node)
+        miss = [m for m, v in (("cost.ratio.gate_tday_per_lane", r), (f"flujo de diseño por {node} (B2)", t)) if math.isnan(v)]
+        return (NAN, ", ".join(miss)) if miss else (float(max(1, math.ceil(t / r))), "")
+
+    def _perimeter_m(self, key, site, node):
+        from gls.costs.structure import yard_type
+        y, why = self._yard_m2(f"yard_m2.{yard_type(self.plan.config)}", site, node)
+        k = rget(self.reg, "cost.ratio.site_area_per_yard")
+        miss = [m for m in (why, "cost.ratio.site_area_per_yard" if math.isnan(k) else "") if m]
+        return (NAN, ", ".join(miss)) if miss else (4 * math.sqrt(y * k), "")
+
+    def _ratio(self, key, site, node):
+        """Cantidades por ratio: `ratio_tday` (por t/día de diseño del emplazamiento), `ratio_tday_n` (lo mismo, en unidades
+        enteras con mínimo 1), `ratio_site` (por emplazamiento), `ratio_berth` (por atraque), `ratio_barge` (por gabarra)."""
+        kind, name = key.split(":", 1)
+        rid = f"cost.ratio.{name}"
+        r = rget(self.reg, rid)
+        if kind in ("ratio_tday", "ratio_tday_n"):
+            base, why = self._flow_t_day(node), "" if not math.isnan(self._flow_t_day(node)) else f"flujo de diseño por {node} (B2)"
+        elif kind == "ratio_site":
+            base, why = 1.0, ""
+        elif kind == "ratio_berth":
+            base, why = self._berths("berths", site, node)
+        else:
+            base, why = self._n("n.barge", site, node)
+        miss = [m for m in (why, rid if math.isnan(r) else "") if m]
+        if miss:
+            return NAN, ", ".join(miss)
+        q = base * r
+        return (float(max(1, math.ceil(q - 1e-9))) if kind in ("ratio_tday_n", "ratio_barge") else q), ""
 
     def _annual_moves(self, node: str) -> tuple[float, str]:
         from gls.costs.structure import yard_type

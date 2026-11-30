@@ -143,3 +143,36 @@ def test_offshore_lines_only_with_offshore_operation(tb):
     assert "OX049" not in set(ox_b["id"]) and "OX049" in set(ox_a["id"])
     _, ox_c, _ = active_items(tb, tb.preset("C1"))
     assert "OX064" in set(ox_c["id"]) and "OX064" not in set(ox_a["id"])
+
+
+def _registry_with(values: dict):
+    from gls.config.registry import Param, Registry
+    from gls.config.scenario import load_scenario
+    reg = load_scenario("base").resolved_registry()
+    have = {p.id for p in reg.params}
+    params = [p if p.id not in values else p.model_copy(update={"base": values[p.id], "low": None, "high": None, "distribution": "fixed"})
+              for p in reg.params]
+    return Registry(params + [Param(id=k, base=v, distribution="fixed") for k, v in values.items() if k not in have])
+
+
+def test_ratio_quantities_and_investment_calendar(monkeypatch):
+    """Con valores de prueba, las cantidades salen de los ratios y el CapEx inicial se reparte en los años de obra."""
+    from gls import orchestrator
+    from gls.config import scenario as S
+    from gls.config.sources.cost_inputs import request
+    vals = {i: 1.0 for i in request()["id"]}
+    vals.update({"net.life.quay.years": 50, "net.life.equipment.years": 15, "cost.capex.construction_years": 2, "cost.mc.seed": 1,
+                 "cost.ratio.office_m2_per_tday": 0.5})
+    reg = _registry_with(vals)
+    monkeypatch.setattr(S.Scenario, "resolved_registry", lambda self: reg)
+    sc = S.load_scenario("base")
+    sc.simulation.n_sims = 5
+    sc.alternatives = ["B"]
+    cf = orchestrator.run(sc).costs["B"]
+    L = cf.lines
+    office = L[(L["item"] == "CX045") & (L["site"] == "gye_nueva")].iloc[0]
+    assert office["status"] == "ok" and office["quantity"] > 0          # m² = t/día de diseño × 0,5
+    i = office.name
+    capex_years = [cf.years[j] for j in range(len(cf.years)) if cf.values[0, j, i] != 0]
+    assert capex_years == [2025, 2026]                                 # dos años de obra antes de 2027
+    np.testing.assert_allclose(cf.values[0, cf.years.index(2025), i], cf.values[0, cf.years.index(2026), i])

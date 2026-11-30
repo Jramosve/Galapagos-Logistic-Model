@@ -190,6 +190,25 @@ def banner() -> None:
 
 
 # ------------------------------------------------------------------ cifras clave de un escenario
+def cost_summary(cf, year: int) -> dict:
+    """CapEx inicial y OpEx del año (media de las simulaciones, lente de sistema) y cobertura de las líneas de coste.
+    Con alguna línea pendiente el total es NaN: se informa también la parte ya calculada."""
+    if cf is None or cf.stub or not len(cf.lines):
+        return {"capex": np.nan, "opex": np.nan, "capex_known": np.nan, "opex_known": np.nan, "n": 0, "n_ok": 0}
+    L = cf.lines
+    init = ((L["kind"] == "capex") & (L["replacement"] == "")).to_numpy()
+    real = (L["naturaleza"] != "transferencia").to_numpy()
+    ok = (L["status"] == "ok").to_numpy()
+    yi = cf.years.index(year) if year in cf.years else None
+    cap = np.sum(cf.values[:, :, init & real], axis=(1, 2))
+    capk = np.sum(np.nan_to_num(cf.values[:, :, init & real & ok]), axis=(1, 2))
+    op = np.sum(cf.values[:, yi, (L["kind"] == "opex").to_numpy() & real], axis=1) if yi is not None else np.full(len(cf.sims), np.nan)
+    opk = np.sum(np.nan_to_num(cf.values[:, yi, (L["kind"] == "opex").to_numpy() & real & ok]), axis=1) if yi is not None else op
+    m = lambda a: float(np.mean(a)) if np.isfinite(a).all() else np.nan
+    return {"capex": m(cap), "opex": m(op), "capex_known": float(np.mean(capk)), "opex_known": float(np.mean(opk)),
+            "n": int(len(L)), "n_ok": int(ok.sum())}
+
+
 def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> dict:
     """Demanda, flota, días hasta el patio y avisos de una solución (con su flota de B3 si la tiene)."""
     key_cfg = tuple(sorted(sol["cfg"].items()))
@@ -210,7 +229,9 @@ def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> 
     ok_ = np.isfinite(e2e)
     fleets = {l["role"]: l["fleet"] for l in r["lines"]}
     simulated = set(r["calibration"]["line"]) if not r["calibration"].empty else set()
-    return {"sc": sc, "year": year, "fleet_ok": fleet_ok, "plan": plan, "ops": r, "reg": reg,
+    cf = lib.cost_run(sc, key_cfg, sol["family"], year, 50, tuple(sorted({k: float(v) for k, v in ov.items()}.items())))
+    costs = cost_summary(cf, year)
+    return {"sc": sc, "year": year, "costs": costs, "fleet_ok": fleet_ok, "plan": plan, "ops": r, "reg": reg,
             "demand_2025": float(np.percentile(s["total"][:, 0], 50)),
             "demand_p50": float(np.percentile(s["total"][:, iy], 50)), "demand_p90": float(np.percentile(s["total"][:, iy], 90)),
             "e2e_by_island": dict(zip(isl, e2e)), "e2e_mean": float(np.average(e2e[ok_], weights=w[ok_])) if ok_.any() else np.nan,

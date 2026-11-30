@@ -62,7 +62,10 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
     tables = tables or load_network_tables()
     start, H = rget(reg, "fin.horizon.start_year"), rget(reg, "fin.horizon.years")
     t = demand.fields["t"]
-    years = [y for y in t.coords["year"] if start - 1 <= y <= start + H - 1]
+    nc = rget(reg, "cost.capex.construction_years")
+    n_build = int(nc) if not math.isnan(nc) and nc >= 1 else 1
+    first = max(int(start) - n_build, t.coords["year"][0])
+    years = [y for y in t.coords["year"] if first <= y <= start + H - 1]
     sims = list(t.coords["sim"])
     n, ny = len(sims), len(years)
     y0 = years.index(int(start) - 1) if int(start) - 1 in years else 0
@@ -70,9 +73,10 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
     draw = _sampler(reg, n)
     cx, ox, notes = active_items(tables, plan.config)
     cf.notes += notes
-    cf.notes.append("CapEx inicial en el año anterior al inicio de la operación hasta tener el calendario de obra "
-                    "(cost.capex.phasing.*)")
-    cf.pending["cost.capex.phasing.*"] = "Calendario de inversión por fases y disparadores"
+    if math.isnan(nc):
+        cf.pending["cost.capex.construction_years"] = "Años de obra antes del inicio de la operación (calendario de inversión)"
+    elif int(start) - n_build < t.coords["year"][0]:
+        cf.notes.append(f"Obra de {n_build} años recortada al primer año del cubo de demanda ({t.coords['year'][0]})")
     size = Sizing(reg, plan, design)
     drv = Drivers(reg, plan, ops, demand, years, op_mask)
     life = pd.read_csv(LIFE, dtype=str, keep_default_na=False).set_index("vida_util")
@@ -239,6 +243,14 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
         v = u[:, None] * np.sum(V[:, :, m.to_numpy()], axis=2)
         add({**meta, "unit_cost_id": uid}, v, uid if np.isnan(u).all() else "")
 
+    # calendario de inversión: el CapEx inicial (no la reposición) se reparte a partes iguales en los años de obra
+    build = list(range(max(0, y0 - n_build + 1), y0 + 1))
+    for i, ln in enumerate(lines):
+        if ln["kind"] == "capex" and not ln["replacement"] and len(build) > 1:
+            tot = vals[i][:, y0].copy()
+            vals[i][:, build] = (tot / len(build))[:, None]
+    cf.notes.append(f"CapEx inicial repartido en {len(build)} año(s) de obra: {years[build[0]]}–{years[build[-1]]}; "
+                    "reposiciones en el año en que vence la vida útil")
     cf.lines = pd.DataFrame(lines, columns=list(COST_LINE_COLUMNS))
     cf.values = np.stack(vals, axis=2) if vals else np.zeros((n, ny, 0))
     cf.sims, cf.years, cf.stub = sims, years, False
