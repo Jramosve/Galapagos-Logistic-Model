@@ -28,9 +28,8 @@ GREY, RED, GREEN, AMBER = "#8A9BB0", "#D9534F", "#2E9E6B", "#F0A04B"
 ASSETS = Path(__file__).resolve().parent / "assets"
 FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif'
 ISLAND_LABEL = {"santa_cruz": "Santa Cruz", "san_cristobal": "San Cristóbal", "isabela": "Isabela", "floreana": "Floreana"}
-SCENARIO_LABEL = {"base": "Turismo base", "turismo_upside": "Turismo upside (orgánico)", "turismo_downside": "Turismo downside",
-                  "sensibilidad_regresion_pib": "Sensibilidad: regresión con el PIB",
-                  "sensibilidad_regresion_sin_2023": "Sensibilidad: regresión sin 2023"}
+SCENARIO_LABEL = {"high_case": "High case (crecimiento orgánico)", "base": "Base (crecimiento limitado)",
+                  "restringido": "Restringido (crecimiento restringido)"}
 DECISION_LABEL = {"guayaquil": "Terminal en Guayaquil", "buque_principal": "Buque principal", "itinerario": "Itinerario rutas 1/2",
                   "op_sc": "Operación en San Cristóbal", "op_sz": "Operación en Santa Cruz", "infra_sc": "Obras en San Cristóbal",
                   "infra_sz": "Obras en Santa Cruz", "hub": "Hub", "ruta3": "Ruta 3 (Isabela y Floreana)",
@@ -156,7 +155,7 @@ KIND_LABEL = {"fondeo": "Fondeadero", "puerto_isla": "Muelle", "puerto_origen": 
               "centro_distribucion": "Patio de destino", "hub": "Hub logístico"}
 
 
-SCENARIO_ORDER = ("base", "turismo_upside", "turismo_downside")       # turismo base primero (decisión ALG 30/11/2026)
+SCENARIO_ORDER = ("base", "high_case", "restringido")       # base primero (tres escenarios de demanda, Javi 11/12/2026)
 
 
 def scenarios() -> list[str]:

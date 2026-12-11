@@ -1,6 +1,6 @@
-# Escenario de turismo downside (antes «limitado»).
-name: turismo_downside
-description: "Turismo downside: 0,5 × crecimiento del PIB desde 2026 (capacidad hotelera y regulatoria)."
+# Escenario High case: crecimiento orgánico (Javi 11/12/2026; antes «turismo_upside»).
+name: high_case
+description: "High case, crecimiento orgánico: turistas 0,5 × objetivo nacional (12,9 %/año) hasta 2029 y después 1,83 × crecimiento del PIB."
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 
 simulation:
@@ -8,7 +8,7 @@ simulation:
   seed: 20261104
 
 policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
-tourism_scenario: limitado   # organico (upside) | bajo (base) | limitado (downside) (dem.vis.<escenario>.*)
+tourism_scenario: organico   # organico (High case) | limitado (Base) | restringido (Restringido) (dem.vis.<escenario>.*)
 intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)

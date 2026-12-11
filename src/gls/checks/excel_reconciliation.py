@@ -19,7 +19,7 @@ from gls.config.paths import PROJECT_ROOT
 
 DEFAULT = PROJECT_ROOT / "data" / "raw" / "Demand_Forecast_Results_261116.xlsx"
 FIRST_COL = 9                       # columna I = 2012
-SCENARIOS = {"organico": 11, "bajo": 14, "limitado": 17}   # filas P10 de Results
+SCENARIOS = {"organico": 11, "limitado": 14, "restringido": 17}   # filas P10 de Results (en el Excel: orgánico, bajo, limitado)
 
 
 @dataclass(frozen=True)
@@ -29,8 +29,8 @@ class Method:
     calib_with_rel: bool = False        # consumo por habitante 2025 calculado con el 1,1 de los turistas
     target_inclusive: bool = False      # objetivo nacional también en el año objetivo (≤ 2029)
     organic_gdp_elast: float = 1.0      # elasticidad al PIB del orgánico después del objetivo
-    bajo_elast: float | None = None     # None = la del Excel (cociente de TCAC de turistas)
-    limitado_elast: float | None = None
+    limitado_elast: float | None = None     # None = la del Excel (cociente de TCAC de turistas)
+    restringido_elast: float | None = None
     sigma_t: float | None = None        # None = la del Excel
     ramp_years: float = 34.0            # años de la rampa de incertidumbre
     leap_days: bool = True              # días reales del año (366 en bisiestos)
@@ -50,8 +50,8 @@ class ExcelInputs:
     target_elast: float
     sigma_t: float
     sigma_c: float
-    bajo_elast: float
     limitado_elast: float
+    restringido_elast: float
     results: dict[str, pd.DataFrame]   # P10/P50/P90 del Excel (valores calculados al guardar)
 
 
@@ -72,7 +72,7 @@ def read_excel(path: Path | str = DEFAULT) -> ExcelInputs:
     return ExcelInputs(years=years, gdp=row(23), residents=row(28), tourists_hist=hist(32), traffic_hist=hist(34),
                        stay=float(ws["H31"].value), rel=float(ws["G96"].value), target=float(ws["G93"].value),
                        target_year=int(ws["G94"].value), target_elast=float(ws["G95"].value), sigma_t=float(ws["G62"].value),
-                       sigma_c=float(ws["G86"].value), bajo_elast=float(ws["G106"].value), limitado_elast=float(ws["G108"].value),
+                       sigma_c=float(ws["G86"].value), limitado_elast=float(ws["G106"].value), restringido_elast=float(ws["G108"].value),
                        results=results)
 
 
@@ -91,10 +91,10 @@ def tourists_path(x: ExcelInputs, scenario: str, m: Method) -> np.ndarray:
         if scenario == "organico":
             early = y <= x.target_year if m.target_inclusive else y < x.target_year
             gr = x.target * x.target_elast if early else m.organic_gdp_elast * g[i]
-        elif scenario == "bajo":
-            gr = (m.bajo_elast if m.bajo_elast is not None else x.bajo_elast) * g[i]
-        else:
+        elif scenario == "limitado":
             gr = (m.limitado_elast if m.limitado_elast is not None else x.limitado_elast) * g[i]
+        else:
+            gr = (m.restringido_elast if m.restringido_elast is not None else x.restringido_elast) * g[i]
         t[i] = t[i - 1] * (1 + gr)
     return t
 
@@ -121,11 +121,11 @@ def simulate(x: ExcelInputs, scenario: str, m: Method, n: int = 1000, seed: int 
 
 
 def steps(model_sigma_t: float = 0.0791, model_ramp: float = 36.0, model_elast: dict | None = None) -> list[tuple[str, Method]]:
-    e = model_elast or {"organico": 1.83, "bajo": 0.80, "limitado": 0.50}
+    e = model_elast or {"organico": 1.83, "limitado": 0.80, "restringido": 0.50}
     m0 = Method()
     m1 = replace(m0, calib_with_rel=True)
     m2 = replace(m1, target_inclusive=True)
-    m3 = replace(m2, organic_gdp_elast=e["organico"], bajo_elast=e["bajo"], limitado_elast=e["limitado"])
+    m3 = replace(m2, organic_gdp_elast=e["organico"], limitado_elast=e["limitado"], restringido_elast=e["restringido"])
     m4 = replace(m3, sigma_t=model_sigma_t)
     m5 = replace(m4, ramp_years=model_ramp, leap_days=False)
     return [

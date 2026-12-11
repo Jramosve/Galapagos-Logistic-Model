@@ -79,8 +79,8 @@ Comandos: `python -m gls.checks base` (29 PASS, 12 WARN, 0 FAIL, 5 SKIP); `pytho
 ## 6. B1 Demanda (cerrado en su primera versión)
 **Tráfico = población estática × consumo por habitante.**
 1. Residentes: senda INEC.
-2. Turistas, tres escenarios (no se sortean; ALG 30/11/2026: **upside** = orgánico, **base** = bajo, **downside** = limitado): **orgánico** 0,5 × objetivo nacional (12,9 %/año) hasta 2029 y después
-   1,83 × crecimiento del PIB; **bajo** 0,80 × PIB desde 2026; **limitado** 0,5 × PIB desde 2026.
+2. Turistas, tres escenarios de demanda (no se sortean; Javi 11/12/2026: **High case** = orgánico, **Base** = limitado, **Restringido** = restringido; YAML `high_case`, `base`, `restringido`): **orgánico** 0,5 × objetivo nacional (12,9 %/año) hasta 2029 y después
+   1,83 × crecimiento del PIB; **limitado** 0,80 × PIB desde 2026; **restringido** 0,5 × PIB desde 2026.
 3. Consumo por habitante constante en 2,35 t. Las regresiones con el PIB solo como sensibilidades (con 2023:
    y = 1,6163x − 0,0085, R² 0,62; sin 2023 ni 2024: y = 1,6277x − 0,0247, R² 0,77), porque cambian la demanda de 2061
    hasta un 78 % según un solo año.
