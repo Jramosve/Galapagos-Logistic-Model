@@ -1,7 +1,7 @@
 # Modelo logístico — APP Galápagos (ALG–D&O)
 
 Modelo del sistema logístico de abastecimiento de Galápagos (Bloque 1, Prefactibilidad y CNI).
-Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). **Alternativas (ALG 11/12/2026):** 4 alternativas de inversión × 3 tipos de buque (multipropósito, RoRo, LoLo), 8 casos viables (`data/inputs/network/alternatives.csv`); inputs agrupados en Demanda, Operación, CapEx, OpEx y Calibración y ajustes (`data/inputs/variable_groups.csv`, columna `categoria`). Especificación: [`docs/model_spec.md`](docs/model_spec.md) v0.2 (arquitectura v5).
+Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). **Alternativas (ALG 11/12/2026):** 5 alternativas de inversión × 3 tipos de buque (multipropósito, RoRo, LoLo), 9 casos viables (`data/inputs/network/alternatives.csv`); inputs agrupados en Demanda, Operación, CapEx, OpEx y Calibración y ajustes (`data/inputs/variable_groups.csv`, columna `categoria`). Especificación: [`docs/model_spec.md`](docs/model_spec.md) v0.2 (arquitectura v5).
 
 ## Estado (30/11/2026)
 
@@ -10,7 +10,7 @@ Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). **Alternativas (ALG 11/12/2026):** 
 | B1 Demanda | Implementado | Monte Carlo por isla, categoría y mes; calibrado a 2025 (87.563 t) | 4 capas aleatorias apagadas por falta de parámetros (Dirichlet de composición e isla, eventos, crecimiento incierto): los percentiles están condicionados a eso. Remuestreo del histórico solo si existe `data/raw/historicos_sptmf.xlsx` |
 | B2 Red | Implementado | Motor de configuraciones, rutas, flujos y dimensionamiento preliminar | Reparto oficial por isla (la Ruta 3 sale +61 % en escalas frente a 2025) |
 | Diseño de capacidades | Stub | Solo la demanda de diseño por isla | Patio, muelle y atraques (NaN): llegan con B4 |
-| B3 Operación | Parcial | SimPy de un año: rutas 1-2, Ruta 3 y feeder desde el hub; flota y calendario en `fleet_opt` | 2-RORO y 2-LOLO sin simular hasta tener los datos de buque y hub RoRo/LoLo; variabilidad de la carga por escala sin calibrar (aproximación por buque y mes) |
+| B3 Operación | Parcial | SimPy de un año: rutas 1-2, Ruta 3 y feeder desde el hub; flota y calendario en `fleet_opt` | 5-RORO y 5-LOLO sin simular hasta tener los datos de buque y hub RoRo/LoLo; variabilidad de la carga por escala sin calibrar (aproximación por buque y mes) |
 | Iteración de flota B2 ↔ B3 | No implementada | El orquestador repite B2 → B3 con el mismo diseño | Criterio de parada y coste (B4) |
 | B4 Costes | Cerrado (v1.0, 30/11/2026) | Estructura activa por escenario; cantidades por ratios; CapEx con calendario de obra y reposición; OpEx por tramo con salarios por nivel; lentes sistema y actor; resumen por escenario en el dashboard (`docs/b4_model_spec.md`, `notebooks/b4_validacion.ipynb`) | Datos de la hoja «Pendientes» de `docs/b4_costes_unitarios.xlsx` (29 imprescindibles); valor de buques, gabarras y dragado más adelante |
 | B5 Financiero, B6 Ambiental | Stub | — | B4, perímetro y precios sombra |

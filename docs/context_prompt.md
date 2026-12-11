@@ -101,9 +101,9 @@ incierto): los percentiles subestiman la incertidumbre.
 - Tablas en `data/inputs/network/` (nodos, enlaces, decisiones, rutas, reglas de inviabilidad, tipos de buque,
   alternativas). Coordenadas y distancias del KML de ALG (`PPP_CAF.kml`); un muelle usa la derrota de su fondeo en la
   misma bahía (alias de bahía). Lo desconocido da NaN y va a `data_requests.csv`.
-- **Alternativas (ALG 11/12/2026):** 4 alternativas de inversión × 3 buques = 12 casos en `alternatives.csv`
-  (`1-MP` … `4-LOLO`), 8 viables: 1 operativa actual y 3 mejora en PuertoGal solo con multipropósito (RoRo y LoLo no
-  transbordan en fondeo); 2 hub en Baltra y 4 PuertoGal + muelles de San Cristóbal y Santa Cruz con los tres buques.
+- **Alternativas (ALG 11/12/2026):** 5 alternativas de inversión × 3 buques = 15 casos en `alternatives.csv`
+  (`1-MP` … `5-LOLO`), 9 viables: 1 operativa actual, 2 hub en Baltra con Guayaquil como hoy y 3 mejora en PuertoGal
+  solo con multipropósito; 4 PuertoGal + muelles de San Cristóbal y Santa Cruz y 5 Baltra + PuertoGal con los tres buques.
   Multipropósito = tipo de la flota actual (el «convencional» se fusiona con él).
 - **Decisiones que quedan en B2:** `guayaquil` (G0 actual, G1 RoRo y G2 multipropósito/LoLo en PuertoGal),
   `buque_principal` (multipropósito, LoLo, RoRo), `itinerario` (multiescala), `op_sc`/`op_sz` (offshore actual, atraque

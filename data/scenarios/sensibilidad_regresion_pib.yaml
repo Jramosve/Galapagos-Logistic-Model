@@ -1,4 +1,4 @@
-# Escenario base — registro base sin overrides. Corre las cuatro alternativas.
+# Escenario base — registro base sin overrides. Corre los casos viables.
 name: sensibilidad_regresion_pib
 description: "Sensibilidad — consumo por habitante ligado al PIB (regresión 2016–2025 sin 2024; 1,6163x − 0,0085; R² 0,62)."
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
@@ -12,7 +12,7 @@ tourism_scenario: bajo   # organico (upside) | bajo (base) | limitado (downside)
 intensity_driver: gdp        # consumo por habitante = f(PIB) (regresión ALG anclada)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
-alternatives: [1-MP, 2-MP, 2-RORO, 2-LOLO, 3-MP, 4-MP, 4-RORO, 4-LOLO]   # casos viables de alternatives.csv (alternativa × buque); 1-RORO, 1-LOLO, 3-RORO y 3-LOLO son inviables
+alternatives: [1-MP, 2-MP, 3-MP, 4-MP, 4-RORO, 4-LOLO, 5-MP, 5-RORO, 5-LOLO]   # casos viables de alternatives.csv (alternativa × buque); 1-RORO, 1-LOLO, 2-RORO, 2-LOLO, 3-RORO y 3-LOLO son inviables
 
 percentiles:             # validados contra gov.pct.* del registro
   base_case: 50

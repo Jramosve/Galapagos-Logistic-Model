@@ -11,7 +11,7 @@ B2 convierte una **configuración**, es decir, una combinación de decisiones in
 - las necesidades de infraestructura y la capacidad requerida por nodo;
 - las condiciones que aplican y los parámetros pendientes.
 
-No hay escenarios codificados. **Desde el 11/12/2026 (ALG) hay cuatro alternativas de inversión, cada una con tres tipos de buque** (12 casos en `alternatives.csv`, columnas `alternativa` y `buque`): 1 operativa actual, 2 puerto concentrador en Baltra, 3 mejora en PuertoGal, 4 mejora en PuertoGal + adecuación de muelles en San Cristóbal y Santa Cruz; buque multipropósito (el tipo de la flota actual), RoRo o LoLo. Son viables 8: en las alternativas 1 y 3 la descarga sigue siendo en fondeo y ni el RoRo ni el LoLo pueden transbordar allí (1-RORO, 1-LOLO, 3-RORO y 3-LOLO quedan fuera del menú, `menu` = 0). Los ids de los casos son `<alternativa>-<MP|RORO|LOLO>` y la familia es el número de la alternativa. El modo técnico de B2 sigue permitiendo cambiar decisiones a mano sobre un caso de partida.
+No hay escenarios codificados. **Desde el 11/12/2026 (ALG) hay cinco alternativas de inversión, cada una con tres tipos de buque** (15 casos en `alternatives.csv`, columnas `alternativa` y `buque`): 1 operativa actual, 2 puerto concentrador en Baltra con Guayaquil como hoy, 3 mejora en PuertoGal, 4 mejora en PuertoGal + adecuación de muelles en San Cristóbal y Santa Cruz, 5 Baltra + mejora en PuertoGal; buque multipropósito (el tipo de la flota actual), RoRo o LoLo. Son viables 9: en las alternativas 1 y 3 la descarga sigue siendo en fondeo y ni el RoRo ni el LoLo pueden transbordar allí, y en la 2 Caraguay no tiene rampa ni grúa (1-RORO, 1-LOLO, 2-RORO, 2-LOLO, 3-RORO y 3-LOLO quedan fuera del menú, `menu` = 0). Los ids de los casos son `<alternativa>-<MP|RORO|LOLO>` y la familia es el número de la alternativa. El modo técnico de B2 sigue permitiendo cambiar decisiones a mano sobre un caso de partida.
 
 B2 **no modifica la demanda de B1**. Recibe la carga de entrada anual por isla de dos maneras:
 - la media de las simulaciones del año base, para calibrar;
@@ -26,7 +26,7 @@ B2 **no modifica la demanda de B1**. Recibe la carga de entrada anual por isla d
 | `vessel_types.csv` | Tipos de buque: multipropósito (flota actual), LoLo, RoRo, feeder y Ruta 3. Para cada uno: unidades que admite, qué exige en el origen y en atraque directo, y si puede transbordar en fondeo. |
 | `rules.csv` | Reglas explícitas: R01–R10 marcan combinaciones inviables y S01–S05 las que requieren estudio. |
 | `routes.csv` | Ruta de cada isla (secuencia de enlaces) y retornos, con la condición que la activa. |
-| `alternatives.csv` | Los 12 casos alternativa × buque (ALG 11/12/2026); `menu` = 1 en los 8 viables. |
+| `alternatives.csv` | Los 15 casos alternativa × buque (ALG 11/12/2026); `menu` = 1 en los 9 viables. |
 | `data_requests.csv` | Datos pendientes, generados por el motor (D2). |
 
 Los parámetros numéricos viven en el registro (`input_registry.csv`), con estos patrones de id:
@@ -54,7 +54,7 @@ Los parámetros numéricos viven en el registro (`input_registry.csv`), con esto
 | `origen_ruta3` | mismo terminal que el buque principal · Caraguay (StoreOcean eliminado el 11/12/2026). Con una terminal **solo RoRo** en PuertoGal (G1), la carga paletizada de la Ruta 3 no se atiende allí y sigue saliendo de Caraguay (regla R13); con G2 (multipropósito) puede salir de la terminal nueva. Los enlaces `maritimo_ruta3` resuelven `ORIGEN` con este muelle (`NetworkTables.ends`); sus parámetros de operación son los de la operación actual de ese muelle (`origin_option`: G0 en Caraguay) |
 | `flota_transbordo` | gabarras actuales (gabarras nuevas eliminadas el 11/12/2026) |
 
-Con las opciones del 11/12/2026 hay 27.648 combinaciones técnicas; solo 12 son casos del modelo (8 viables).
+Con las opciones del 11/12/2026 hay 27.648 combinaciones técnicas; solo 15 son casos del modelo (9 viables).
 
 ## 4. Compatibilidad
 Estados, de más a menos grave: **inviable > requiere_estudio > condicionado_inversion > viable**. El plan lleva el más grave en `status` y todos los que aplican en `conditions`.
@@ -118,7 +118,7 @@ El reparto provisional por isla (Isabela 8,5 %) no cuadra con la carga observada
 
 ## 8. Uso
 - Escenario (`data/scenarios/*.yaml`):
-  - `alternatives: [1-MP, 2-MP, 2-RORO, 2-LOLO, 3-MP, 4-MP, 4-RORO, 4-LOLO]` (solo casos de `alternatives.csv`; `network_configs` eliminado el 11/12/2026).
+  - `alternatives: [1-MP, 2-MP, 3-MP, 4-MP, 4-RORO, 4-LOLO, 5-MP, 5-RORO, 5-LOLO]` (solo casos de `alternatives.csv`; `network_configs` eliminado el 11/12/2026).
 - `python -m gls.network [--explorar] [--escenario X]` genera:
   - `outputs/b2_red_AAMMDD.xlsx` (D2–D4, resultados y flujos);
   - `docs/b2_network.md` (D1, mapas Mermaid);

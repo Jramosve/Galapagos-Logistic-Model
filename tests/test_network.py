@@ -44,16 +44,19 @@ def test_route_paths_are_contiguous(tables):
         assert all(links.loc[a, "to"] == links.loc[b, "from"] for a, b in zip(p, p[1:])), path
 
 
-# ------------------------------------------------- 4 alternativas × 3 buques
-VIABLE = {"1-MP": "viable", "2-MP": "requiere_estudio", "2-RORO": "requiere_estudio", "2-LOLO": "requiere_estudio",
-          "3-MP": "requiere_estudio", "4-MP": "requiere_estudio", "4-RORO": "requiere_estudio", "4-LOLO": "requiere_estudio"}
+# ------------------------------------------------- 5 alternativas × 3 buques
+VIABLE = {"1-MP": "viable", "2-MP": "requiere_estudio", "3-MP": "requiere_estudio",
+          "4-MP": "requiere_estudio", "4-RORO": "requiere_estudio", "4-LOLO": "requiere_estudio",
+          "5-MP": "requiere_estudio", "5-RORO": "requiere_estudio", "5-LOLO": "requiere_estudio"}
+INVIABLE = ("1-RORO", "1-LOLO", "2-RORO", "2-LOLO", "3-RORO", "3-LOLO")
 
 
-def test_twelve_cases_four_alternatives_three_vessels(tables):
+def test_fifteen_cases_five_alternatives_three_vessels(tables):
     a = tables.alternatives
-    assert len(a) == 12 and sorted(set(a["alternativa"])) == ["1", "2", "3", "4"]
+    assert len(a) == 15 and sorted(set(a["alternativa"])) == ["1", "2", "3", "4", "5"]
     assert sorted(set(a["buque"])) == ["lolo", "multiproposito", "roro"]
-    assert tables.menu_ids == [c for c in a["config_id"] if c not in ("1-RORO", "1-LOLO", "3-RORO", "3-LOLO")]   # menú: los 8 viables
+    assert set(VIABLE) | set(INVIABLE) == set(a["config_id"])
+    assert tables.menu_ids == [c for c in a["config_id"] if c not in INVIABLE]   # menú: los 9 viables
     assert set(tables.options("buque_principal")) == {"multiproposito", "roro", "lolo"}
 
 
@@ -72,7 +75,15 @@ def test_roro_and_lolo_cannot_transship_at_anchor(tables, cid):
     assert ev.status == "inviable" and any("no puede transbordar" in v for v in ev.violations), ev.violations
 
 
-@pytest.mark.parametrize("cid", ["2-MP", "2-RORO", "2-LOLO"])
+@pytest.mark.parametrize("cid", ["2-RORO", "2-LOLO"])
+def test_baltra_alone_keeps_guayaquil_as_today(tables, cid):
+    """Alternativa 2: Guayaquil como hoy (Caraguay); RoRo y LoLo necesitan la terminal nueva de la alternativa 5."""
+    ev = evaluate(tables, tables.preset(cid))
+    assert tables.preset(cid)["guayaquil"] == "G0"
+    assert ev.status == "inviable" and any("@caraguay" in v for v in ev.violations), ev.violations
+
+
+@pytest.mark.parametrize("cid", ["2-MP", "5-MP", "5-RORO", "5-LOLO"])
 def test_hub_routes_every_island_through_baltra(tables, cid):
     ev = evaluate(tables, tables.preset(cid))
     for isl in ("santa_cruz", "san_cristobal", "isabela", "floreana"):
@@ -114,7 +125,7 @@ def test_roro_needs_ramp_at_origin(tables):
 
 
 def test_roro_vessel_cannot_use_lolo_hub(tables):
-    ev = evaluate(tables, cfg(tables, "2-RORO", hub="baltra_lolo"))
+    ev = evaluate(tables, cfg(tables, "5-RORO", hub="baltra_lolo"))
     assert any("rampa_roro@baltra_hub" in v for v in ev.violations)
 
 
