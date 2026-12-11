@@ -74,11 +74,13 @@ def island_split(reg: Registry, cats: list[str], notes: list[str]) -> np.ndarray
 
 
 def seasonality(reg: Registry, cats: list[str], notes: list[str]) -> np.ndarray:
-    """[categoría, 12], media 1."""
+    """[categoría, 12], media 1: perfil propio (dem.season.<cat>.mXX) o, si no lo hay, el común (dem.season.all.mXX)."""
     out = np.ones((len(cats), 12))
     flat = []
     for k, c in enumerate(cats):
         ids = [f"dem.season.{c}.m{m:02d}" for m in MONTHS]
+        if not all(x in reg for x in ids):                      # perfil común a todas las categorías (fila «all»)
+            ids = [f"dem.season.all.m{m:02d}" for m in MONTHS]
         if all(x in reg for x in ids):
             v = np.array([reg.get(x) for x in ids], dtype=float)
             out[k] = v / v.mean()

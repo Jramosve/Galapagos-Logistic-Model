@@ -8,8 +8,6 @@ n,grupo,dato,id,unidad,necesario_para,prioridad,valor_hoy,fuente_sugerida,notas
 7,Criterios de diseño,Ocupación media mínima por escala,ops.design.min_load_factor,fraction,todas,media,0.5,ALG,Evita bajar la espera con escalas casi vacías (modo mínima espera)
 8,Limitaciones de puerto,Puerto de Caraguay: calado máximo admisible,net.node.caraguay.draft_m,m,las alternativas que escalan aquí,alta,,ALG / batimetría Bloque 2 / INOCAR,"Descarta los buques candidatos que no caben. Hasta la batimetría, como supuesto"
 9,Limitaciones de puerto,Puerto de Caraguay: eslora máxima admisible,net.node.caraguay.max_loa_m,m,las alternativas que atracan aquí,media,,ALG / autoridad portuaria,
-10,Limitaciones de puerto,Muelle de StoreOcean: calado máximo admisible,net.node.storeocean.draft_m,m,las alternativas que escalan aquí,media,,ALG / batimetría Bloque 2 / INOCAR,"Descarta los buques candidatos que no caben. Hasta la batimetría, como supuesto"
-11,Limitaciones de puerto,Muelle de StoreOcean: eslora máxima admisible,net.node.storeocean.max_loa_m,m,las alternativas que atracan aquí,media,,ALG / autoridad portuaria,
 12,Limitaciones de puerto,Terminal nueva en PuertoGal: calado máximo admisible,net.node.gye_terminal_nueva.draft_m,m,las alternativas que escalan aquí,alta,,ALG / batimetría Bloque 2 / INOCAR,"Descarta los buques candidatos que no caben. Hasta la batimetría, como supuesto"
 13,Limitaciones de puerto,Terminal nueva en PuertoGal: eslora máxima admisible,net.node.gye_terminal_nueva.max_loa_m,m,las alternativas que atracan aquí,media,,ALG / autoridad portuaria,
 14,Limitaciones de puerto,Fondeo de San Cristóbal: calado máximo admisible,net.node.sc_fondeo.draft_m,m,las alternativas que escalan aquí,media,,ALG / batimetría Bloque 2 / INOCAR,"Descarta los buques candidatos que no caben. Hasta la batimetría, como supuesto"
@@ -25,27 +23,13 @@ n,grupo,dato,id,unidad,necesario_para,prioridad,valor_hoy,fuente_sugerida,notas
 24,Guayaquil,Terminal RoRo en PuertoGal: productividad de carga del buque principal,ops.loadprod.principal.gye_terminal_nueva.G1.t_per_day,t/day,B,alta,545,ALG (referencias de terminales RoRo),Hoy en Caraguay: 545 t/día con las grúas del buque
 25,Guayaquil,Terminal multipropósito en PuertoGal: productividad de carga del buque principal,ops.loadprod.principal.gye_terminal_nueva.G2.t_per_day,t/day,"B1, C, D",alta,545,ALG,
 26,Guayaquil,Terminal multipropósito en PuertoGal: productividad de carga de la Ruta 3 (paletizada),ops.loadprod.ruta3.gye_terminal_nueva.G2.t_per_day,t/day,"B1, C, D",alta,42,ALG,Hoy en Caraguay: 42 t/día (itinerario SPTMF); conviene confirmar si el buque carga despacio o espera carga
-27,Guayaquil,Caraguay optimizado: productividad de carga del buque principal,ops.loadprod.principal.caraguay.G3.t_per_day,t/day,A1,alta,545,ALG,
-28,Guayaquil,Caraguay optimizado: productividad de carga de la Ruta 3,ops.loadprod.ruta3.caraguay.G3.t_per_day,t/day,A1,alta,42,ALG,
-29,Guayaquil,StoreOcean: productividad de carga de la Ruta 3,ops.loadprod.ruta3.storeocean.storeocean.t_per_day,t/day,si la Ruta 3 sale de StoreOcean,media,42,StoreOcean / Seporgalsa,
 30,Guayaquil,Terminal RoRo en PuertoGal: ventana de recepción de carga,ops.reception.principal.gye_terminal_nueva.G1.days,days,B,alta,10.25,ALG / Seporgalsa,Días en que se recibe la carga de un zarpe. Hoy 10.25 d (rutas 1-2)
 31,Guayaquil,Terminal multipropósito: ventana de recepción (rutas 1-2),ops.reception.principal.gye_terminal_nueva.G2.days,days,"B1, C, D",alta,10.25,ALG / Seporgalsa,
 32,Guayaquil,Terminal multipropósito: ventana de recepción (Ruta 3),ops.reception.ruta3.gye_terminal_nueva.G2.days,days,"B1, C, D",alta,17,ALG / Seporgalsa,Hoy 17 d (Ruta 3)
-33,Guayaquil,Caraguay optimizado: ventana de recepción (rutas 1-2),ops.reception.principal.caraguay.G3.days,days,A1,alta,10.25,ALG / Seporgalsa,
-34,Guayaquil,Caraguay optimizado: ventana de recepción (Ruta 3),ops.reception.ruta3.caraguay.G3.days,days,A1,alta,17,ALG / Seporgalsa,
-35,Guayaquil,StoreOcean: ventana de recepción (Ruta 3),ops.reception.ruta3.storeocean.storeocean.days,days,si la Ruta 3 sale de StoreOcean,media,17,StoreOcean / Seporgalsa,
 36,Islas,San Cristóbal con atraque directo: ritmo de descarga,ops.prod.principal.sc_muelle.directo_muelle.t_per_day,t/day,D,alta,567,ALG,Hoy con gabarra en fondeo: 567 t/día
 37,Islas,Santa Cruz con atraque directo: ritmo de descarga,ops.prod.principal.itabaca_muelle.directo_muelle.t_per_day,t/day,variantes con atraque directo en Santa Cruz,media,372,ALG,Hoy con barcaza en Itabaca: 372 t/día
 38,Islas,San Cristóbal con rampa RoRo: ritmo de descarga,ops.prod.principal.sc_muelle.roro_rampa.t_per_day,t/day,B,alta,,ALG (referencias de rampas RoRo),Si lo tienes en unidades rodadas por hora indícalo en el comentario
 39,Islas,Santa Cruz con rampa RoRo: ritmo de descarga,ops.prod.principal.itabaca_muelle.roro_rampa.t_per_day,t/day,B,alta,,ALG (referencias de rampas RoRo),
-40,Islas,Gabarra nueva: contenedores por viaje,net.barge.gabarras_nuevas.capacity_containers,containers/trip,"A1, B1, C",alta,2,ALG / astilleros locales,Hoy: 2 contenedores por viaje
-41,Islas,Gabarras nuevas en San Cristóbal: número,net.barge.gabarras_nuevas.sc_fondeo.count,count,"A1, B1, C",alta,1,ALG,Hoy: 1
-42,Islas,Gabarras nuevas en Santa Cruz (Itabaca): número,net.barge.gabarras_nuevas.itabaca_fondeo.count,count,"A1, B1",alta,1,ALG,Hoy: 1
-43,Islas,Gabarra nueva: ciclo de ida y vuelta,ops.barge.gabarras_nuevas.cycle_hours,hours,"A1, B1, C",alta,0.833,ALG,Hoy: 50 minutos
-44,Islas,San Cristóbal con gabarras nuevas: ritmo de descarga,ops.prod.principal.sc_fondeo.offshore_optimizado.t_per_day,t/day,"A1, B1, C",alta,567,ALG,"Si lo dejas vacío y rellenas las filas 29, 30 y 32, el modelo lo calcula con los camiones y las horas de trabajo de hoy"
-45,Islas,Santa Cruz con gabarras nuevas: ritmo de descarga,ops.prod.principal.itabaca_fondeo.offshore_optimizado.t_per_day,t/day,"A1, B1",alta,372,ALG,"Si lo dejas vacío y rellenas las filas 29, 31 y 32, el modelo lo calcula"
-46,Islas,Isabela con el buque principal (Ruta 3 integrada): ritmo de descarga,ops.prod.principal.isabela_fondeo.integrada_principal.t_per_day,t/day,variantes con la Ruta 3 integrada,media,62,ALG,Hoy con la Ruta 3: 62 t/día
-47,Islas,Floreana con el buque principal (Ruta 3 integrada): ritmo de descarga,ops.prod.principal.floreana_fondeo.integrada_principal.t_per_day,t/day,variantes con la Ruta 3 integrada,media,62,ALG,
 48,Hub Baltra,Hub multipropósito: ritmo de descarga del buque principal,ops.prod.principal.baltra_hub.baltra_multiproposito.t_per_day,t/day,C,alta,,ALG,
 49,Hub Baltra,Hub RoRo: ritmo de descarga del buque principal,ops.prod.principal.baltra_hub.baltra_roro.t_per_day,t/day,variantes de C con hub RoRo,media,,ALG,
 50,Hub Baltra,Hub LoLo: ritmo de descarga del buque principal,ops.prod.principal.baltra_hub.baltra_lolo.t_per_day,t/day,variantes de C con hub LoLo,media,,ALG,

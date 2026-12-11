@@ -36,4 +36,3 @@ L_bc_itm,baltra_canal,itabaca_muelle,cruce_canal,0,Cruce del canal de Itabaca (M
 L_or_flf,ORIGEN,floreana_fondeo,maritimo_ruta3,1,Guayaquil → Floreana (Ruta 3),Itinerario SPTMF ruta 3 (22/10/2026): Guayaquil → Floreana → Isabela,verificado,
 L_flf_isf,floreana_fondeo,isabela_fondeo,maritimo_ruta3,1,Floreana → Isabela (Ruta 3),Itinerario SPTMF ruta 3 (22/10/2026): Guayaquil → Floreana → Isabela,verificado,
 L_isf_or,isabela_fondeo,ORIGEN,maritimo_ruta3,1,Isabela → Guayaquil (retorno Ruta 3),Itinerario SPTMF ruta 3 (22/10/2026): Guayaquil → Floreana → Isabela,verificado,
-L_pg_so,puertogal,storeocean,terrestre,1,Porteo de PuertoGal al muelle de StoreOcean (Ruta 3),Lámina ALG 1.1.A; ALG 24/11/2026,supuesto,Muelles contiguos según el KML de ALG

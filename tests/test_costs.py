@@ -21,13 +21,14 @@ def test_requirement_tokens():
     caps = {"sc_muelle": {"rampa_roro"}}
     assert requirement("rampa_roro", "sc", "sc_muelle", caps, {})[0]
     assert not requirement("grua_lolo", "sc", "sc_muelle", caps, {})[0]
-    assert requirement("mejora_muelle|guayaquil=G3", "caraguay", "caraguay", {}, {"guayaquil": "G3"})[0]
+    assert requirement("mejora_muelle", "sc", "sc_muelle", {}, {"infra_sc": "mejora_muelle"})[0]
+    assert not requirement("mejora_muelle", "sc", "sc_muelle", {}, {"infra_sc": "muelle_grua"})[0]
     ok, why = requirement("por decidir", "sc", "sc_muelle", caps, {})
     assert not ok and why == "por decidir"
 
 
 def test_comparator_has_no_capex(tb):
-    cx, _, _ = active_items(tb, tb.preset("A"))
+    cx, _, _ = active_items(tb, tb.preset("1-MP"))
     assert len(cx) == 0                                  # sin inversión: tampoco costes indirectos
 
 
@@ -38,7 +39,7 @@ def test_no_investment_in_isabela_floreana(tb):
 
 
 def test_roro_ramp_only_with_ramp(tb):
-    cfg = tb.preset("B")
+    cfg = tb.preset("4-RORO")
     cx, _, _ = active_items(tb, cfg)
     has_ramp = "CX021" in set(cx["id"])
     assert has_ramp == any("rampa_roro" in str(tb.option(d, o).get("provides", "")) for d, o in cfg.items()
@@ -51,7 +52,7 @@ def run_b():
     from gls.config.scenario import load_scenario
     sc = load_scenario("base")
     sc.simulation.n_sims = 20
-    sc.alternatives = ["A", "B"]
+    sc.alternatives = ["1-MP", "4-RORO"]
     return orchestrator.run(sc)
 
 
@@ -64,7 +65,7 @@ def test_costframe_contract(run_b):
 
 
 def test_drayage_cost_in_comparator(run_b):
-    cf = run_b.costs["A"]
+    cf = run_b.costs["1-MP"]
     i = cf.lines.index[cf.lines["item"] == "OX017"][0]
     y = cf.years.index(2027)
     v = cf.values[:, y, i]
@@ -78,7 +79,7 @@ def test_totals_with_test_unit_costs():
     from gls.config.sources.cost_inputs import request
     sc = load_scenario("base")
     sc.simulation.n_sims = 10
-    sc.alternatives = ["B"]
+    sc.alternatives = ["4-RORO"]
     reg = sc.resolved_registry()
     ov = {i: 1.0 for i in request()["id"] if i.startswith(("cost.", "net.life", "ops.yard", "ops.fuel"))}
     ov.update({"net.life.quay.years": 50, "net.life.equipment.years": 15, "cost.mc.seed": 1, "ops.yard.max_utilization": 0.7})
@@ -91,7 +92,7 @@ def test_totals_with_test_unit_costs():
         r = orchestrator.run(sc)
     finally:
         S.Scenario.resolved_registry = orig
-    cf = r.costs["B"]
+    cf = r.costs["4-RORO"]
     real = cf.total(lens="sistema", status="ok")
     allv = cf.total(lens="actor", status="ok")
     y = cf.years.index(2030)
@@ -138,10 +139,10 @@ def test_unit_cost_request_and_load(tmp_path, monkeypatch):
 
 
 def test_offshore_lines_only_with_offshore_operation(tb):
-    _, ox_b, _ = active_items(tb, tb.preset("B"))            # rampas RoRo: sin gabarras
-    _, ox_a, _ = active_items(tb, tb.preset("A"))
+    _, ox_b, _ = active_items(tb, tb.preset("4-RORO"))            # rampas RoRo: sin gabarras
+    _, ox_a, _ = active_items(tb, tb.preset("1-MP"))
     assert "OX049" not in set(ox_b["id"]) and "OX049" in set(ox_a["id"])
-    _, ox_c, _ = active_items(tb, tb.preset("C1"))
+    _, ox_c, _ = active_items(tb, tb.preset("2-MP"))
     assert "OX064" in set(ox_c["id"]) and "OX064" not in set(ox_a["id"])
 
 
@@ -167,8 +168,8 @@ def test_ratio_quantities_and_investment_calendar(monkeypatch):
     monkeypatch.setattr(S.Scenario, "resolved_registry", lambda self: reg)
     sc = S.load_scenario("base")
     sc.simulation.n_sims = 5
-    sc.alternatives = ["B"]
-    cf = orchestrator.run(sc).costs["B"]
+    sc.alternatives = ["4-RORO"]
+    cf = orchestrator.run(sc).costs["4-RORO"]
     L = cf.lines
     office = L[(L["item"] == "CX045") & (L["site"] == "gye_nueva")].iloc[0]
     assert office["status"] == "ok" and office["quantity"] > 0          # m² = t/día de diseño × 0,5

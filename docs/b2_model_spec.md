@@ -11,7 +11,7 @@ B2 convierte una **configuración**, es decir, una combinación de decisiones in
 - las necesidades de infraestructura y la capacidad requerida por nodo;
 - las condiciones que aplican y los parámetros pendientes.
 
-No hay escenarios codificados. Los seis escenarios predeterminados de ALG (30/11/2026) son combinaciones con nombre (`alternatives.csv`, columna `menu`), y cualquier otra combinación se evalúa igual, sin tocar el código. En el modo estándar, la configuración propia se arma con tres decisiones (`simple_choices.csv`: Guayaquil × transporte marítimo × Galápagos) que `network_tables.compose` traduce a las decisiones de B2.
+No hay escenarios codificados. **Desde el 11/12/2026 (ALG) hay cuatro alternativas de inversión, cada una con tres tipos de buque** (12 casos en `alternatives.csv`, columnas `alternativa` y `buque`): 1 operativa actual, 2 puerto concentrador en Baltra, 3 mejora en PuertoGal, 4 mejora en PuertoGal + adecuación de muelles en San Cristóbal y Santa Cruz; buque multipropósito (el tipo de la flota actual), RoRo o LoLo. Son viables 8: en las alternativas 1 y 3 la descarga sigue siendo en fondeo y ni el RoRo ni el LoLo pueden transbordar allí (1-RORO, 1-LOLO, 3-RORO y 3-LOLO quedan fuera del menú, `menu` = 0). Los ids de los casos son `<alternativa>-<MP|RORO|LOLO>` y la familia es el número de la alternativa. El modo técnico de B2 sigue permitiendo cambiar decisiones a mano sobre un caso de partida.
 
 B2 **no modifica la demanda de B1**. Recibe la carga de entrada anual por isla de dos maneras:
 - la media de las simulaciones del año base, para calibrar;
@@ -23,11 +23,10 @@ B2 **no modifica la demanda de B1**. Recibe la carga de entrada anual por isla d
 | `nodes.csv` | 14 nodos: PuertoGal, Caraguay, terminal nueva en Guayaquil, fondeos, muelles y zonas de desconsolidación de cada isla, Puerto Ayora y el hub de Baltra. `existing` = 0 si es infraestructura nueva. |
 | `links.csv` | 29 enlaces dirigidos. Modos: `maritimo_principal`, `maritimo_feeder`, `maritimo_ruta3`, `gabarra`, `terrestre` y `cruce_canal`. `ORIGEN` es el puerto de Guayaquil que fija la decisión `guayaquil`. |
 | `decisions.csv` | 9 decisiones y 34 opciones. Cada opción tiene un rol, el nodo donde para, el tipo de transferencia, los nodos y enlaces que activa, lo que **ofrece** (`provides`, en forma `capacidad@nodo`), lo que **exige** (`requires`) y si supone inversión. |
-| `vessel_types.csv` | Tipos de buque: convencional, LoLo, RoRo, multipropósito, feeder y Ruta 3. Para cada uno: unidades que admite, qué exige en el origen y en atraque directo, y si puede transbordar en fondeo. |
+| `vessel_types.csv` | Tipos de buque: multipropósito (flota actual), LoLo, RoRo, feeder y Ruta 3. Para cada uno: unidades que admite, qué exige en el origen y en atraque directo, y si puede transbordar en fondeo. |
 | `rules.csv` | Reglas explícitas: R01–R10 marcan combinaciones inviables y S01–S05 las que requieren estudio. |
 | `routes.csv` | Ruta de cada isla (secuencia de enlaces) y retornos, con la condición que la activa. |
-| `alternatives.csv` | Escenarios predeterminados: A (1, situación actual), A1 (2, operativa optimizada), C1 (3, hub en Baltra con Guayaquil igual), C2 (4, PuertoGal RoRo + Baltra), B (5, RoRo + Santa Cruz y San Cristóbal), B2 (6, multipropósito + transbordo como hoy); A2 y A3, técnicas de calibración (`menu` = 0). |
-| `simple_choices.csv` | Las tres decisiones del modo estándar y cómo se traducen a B2 (filas con `when` según el buque o la terminal). |
+| `alternatives.csv` | Los 12 casos alternativa × buque (ALG 11/12/2026); `menu` = 1 en los 8 viables. |
 | `data_requests.csv` | Datos pendientes, generados por el motor (D2). |
 
 Los parámetros numéricos viven en el registro (`input_registry.csv`), con estos patrones de id:
@@ -45,17 +44,17 @@ Los parámetros numéricos viven en el registro (`input_registry.csv`), con esto
 ## 3. Decisiones independientes
 | Decisión | Opciones |
 |---|---|
-| `itinerario` | multiescala (un viaje descarga en San Cristóbal y Santa Cruz) · punto a punto (cada viaje a una sola isla) · **mixto** (situación actual: una fracción f, `net.itinerary.multistop_share`, en viajes a las dos islas; el resto a una sola) |
-| `guayaquil` | G0 actual (PuertoGal + Caraguay) · G1 terminal RoRo · G2 multipropósito · G3 optimización de lo actual. La terminal nueva (G1, G2) está **en PuertoGal** (ALG, 24/11/2026): la carga sale del mismo recinto, sin porteo a otra terminal; el buque sale al río y entra en la derrota de Caraguay (posición del muelle supuesta en el frente fluvial del polígono de PuertoGal del KML) |
-| `buque_principal` | convencional · LoLo (sin grúas) · RoRo · multipropósito |
-| `op_sc`, `op_sz` | offshore actual · offshore optimizado · atraque directo · rampa RoRo; en Santa Cruz, además, cruce desde el hub |
-| `infra_sc`, `infra_sz` | ninguna · mejora del muelle · rampa RoRo · instalación multipropósito |
+| `itinerario` | multiescala (un viaje descarga en San Cristóbal y Santa Cruz). Punto a punto y mixto eliminados el 11/12/2026 |
+| `guayaquil` | G0 actual (PuertoGal + Caraguay) · G1 terminal RoRo · G2 multipropósito (también para LoLo). La terminal nueva (G1, G2) está **en PuertoGal** (ALG, 24/11/2026): la carga sale del mismo recinto, sin porteo a otra terminal; el buque sale al río y entra en la derrota de Caraguay (posición del muelle supuesta en el frente fluvial del polígono de PuertoGal del KML) |
+| `buque_principal` | multipropósito (flota actual) · LoLo (sin grúas) · RoRo |
+| `op_sc`, `op_sz` | offshore actual · atraque directo · rampa RoRo; en Santa Cruz, además, cruce desde el hub |
+| `infra_sc`, `infra_sz` | ninguna · mejora del muelle (multipropósito) · rampa RoRo (RoRo) · muelle con grúa (LoLo) |
 | `hub` | ninguno · Baltra LoLo · Baltra RoRo · Baltra multipropósito |
-| `ruta3` | actual paletizada · integrada en la ruta principal · feeder desde el hub |
-| `origen_ruta3` | mismo terminal que el buque principal · Caraguay · StoreOcean (ALG, 24/11/2026). Con una terminal **solo RoRo** en PuertoGal (G1), la carga paletizada de la Ruta 3 no se atiende allí y sigue saliendo de Caraguay o de StoreOcean (regla R13); con G2 (multipropósito) puede salir de la terminal nueva. Los enlaces `maritimo_ruta3` resuelven `ORIGEN` con este muelle (`NetworkTables.ends`); sus parámetros de operación son los de la operación actual de ese muelle (`origin_option`: G0 en Caraguay) y, en StoreOcean, quedan pendientes |
-| `flota_transbordo` | gabarras actuales · gabarras nuevas |
+| `ruta3` | actual paletizada · feeder desde el hub |
+| `origen_ruta3` | mismo terminal que el buque principal · Caraguay (StoreOcean eliminado el 11/12/2026). Con una terminal **solo RoRo** en PuertoGal (G1), la carga paletizada de la Ruta 3 no se atiende allí y sigue saliendo de Caraguay (regla R13); con G2 (multipropósito) puede salir de la terminal nueva. Los enlaces `maritimo_ruta3` resuelven `ORIGEN` con este muelle (`NetworkTables.ends`); sus parámetros de operación son los de la operación actual de ese muelle (`origin_option`: G0 en Caraguay) |
+| `flota_transbordo` | gabarras actuales (gabarras nuevas eliminadas el 11/12/2026) |
 
-Antes de añadir `origen_ruta3` salían 122.880 combinaciones, de las que **974 eran compatibles y no dominadas** (2 viables, 18 condicionadas a inversión y 954 que requieren estudio). Con `origen_ruta3` son 368.640 y la exploración completa (`python -m gls.network --explorar`) pasa de 15 minutos: recuento pendiente de actualizar.
+Con las opciones del 11/12/2026 hay 27.648 combinaciones técnicas; solo 12 son casos del modelo (8 viables).
 
 ## 4. Compatibilidad
 Estados, de más a menos grave: **inviable > requiere_estudio > condicionado_inversion > viable**. El plan lleva el más grave en `status` y todos los que aplican en `conditions`.
@@ -119,8 +118,7 @@ El reparto provisional por isla (Isabela 8,5 %) no cuadra con la carga observada
 
 ## 8. Uso
 - Escenario (`data/scenarios/*.yaml`):
-  - `alternatives: [A, A1, C1, C2, B, B2]`;
-  - configuraciones propias en `network_configs`, p. ej. `D2: {base: B2, op_sz: directo_muelle, infra_sz: mejora_muelle}`.
+  - `alternatives: [1-MP, 2-MP, 2-RORO, 2-LOLO, 3-MP, 4-MP, 4-RORO, 4-LOLO]` (solo casos de `alternatives.csv`; `network_configs` eliminado el 11/12/2026).
 - `python -m gls.network [--explorar] [--escenario X]` genera:
   - `outputs/b2_red_AAMMDD.xlsx` (D2–D4, resultados y flujos);
   - `docs/b2_network.md` (D1, mapas Mermaid);

@@ -364,7 +364,7 @@ def save_box(where: str) -> None:
 
 # ------------------------------------------------------------------ flota automática (modo estándar)
 CURRENT_FLEET = {"principal": ["fusion_actual", "isla_de_la_plata"], "ruta3": ["isabella_actual", "paola"]}   # ALG, 24/11/2026
-CURRENT_TYPE = {"principal": "convencional", "ruta3": "ruta3"}
+CURRENT_TYPE = {"principal": "multiproposito", "ruta3": "ruta3"}
 CV_ID = {"principal": "ops.sptmf.r12.payload_cv", "ruta3": "ops.sptmf.r3.payload_cv"}
 
 
@@ -409,7 +409,7 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
         note = ""
         current = [v for v in specs if v.id in CURRENT_FLEET.get(role, [])]
         use_current = (buques == "actuales" and current and ln.vessel_type == CURRENT_TYPE.get(role)
-                       and ln.origin_option in ("G0", "G3") or (buques == "actuales" and role == "ruta3" and current and ln.vessel_type == "ruta3"))
+                       and ln.origin_option == "G0" or (buques == "actuales" and role == "ruta3" and current and ln.vessel_type == "ruta3"))
         if buques == "actuales" and not use_current:
             note = "los buques de hoy no sirven para esta solución (otro tipo de buque o de terminal): se dimensiona uno nuevo"
         if use_current:

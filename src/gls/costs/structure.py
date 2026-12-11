@@ -17,8 +17,8 @@ from gls.config.network_tables import NetworkTables, matches, parse_when, split
 from gls.config.sources.cost_structure import load as load_structure
 
 CAPABILITIES = {"atraque", "atraque_directo", "rampa_roro", "grua_lolo", "almacen", "paletizado"}
-ISLAND_OF_SITE = {"sc": "sc", "sz": "sz", "sc_off": "sc", "sz_off": "sz"}            # emplazamiento → sufijo de las decisiones op_/infra_
-YARD_TYPE = {"roro": "roro", "lolo": "contenedores", "convencional": "carga_general", "multiproposito": "carga_general"}
+ISLAND_OF_SITE = {"sc": "sc", "sz": "sz"}            # emplazamiento → sufijo de las decisiones op_/infra_
+YARD_TYPE = {"roro": "roro", "lolo": "contenedores", "multiproposito": "carga_general"}
 
 
 def eval_when(expr: str, config: dict[str, str]) -> bool:

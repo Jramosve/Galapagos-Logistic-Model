@@ -60,5 +60,5 @@ def test_percentile_governance(tmp_path, base_scenario_path, pct):
 
 
 def test_invalid_alternative_fails(tmp_path, base_scenario_path):
-    sc = write_sc(tmp_path, base_scenario_path, alternatives=["A", "E"])
+    sc = write_sc(tmp_path, base_scenario_path, alternatives=["1-MP", "E"])
     assert result(run_all(sc), "escenario.alternativas").failed

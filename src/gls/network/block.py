@@ -1,7 +1,7 @@
 """B2 Alternativas y red: de una configuración (decisiones independientes) a un plan de servicio.
 
-Entradas: registro, id de la configuración (predefinida en `alternatives.csv` o definida en
-el escenario), demanda anual de entrada por isla del año base (calibración) y de diseño
+Entradas: registro, id del caso (`alternatives.csv`: alternativa de inversión × tipo de buque; el dashboard
+puede pasar la configuración ya resuelta), demanda anual de entrada por isla del año base (calibración) y de diseño
 (fase de dimensionamiento del orquestador). No modifica la demanda de B1.
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ from .sizing import size
 
 
 def resolve_config(tables: NetworkTables, alternative: str, config: dict[str, str] | None = None) -> tuple[dict, str]:
-    """Configuración y familia: la del escenario si la define, si no la predefinida."""
+    """Configuración y alternativa de inversión (1–4): la que se pasa o la del caso de alternatives.csv."""
     if config:
         cfg = dict(config)
         family = cfg.pop("family", None) or (tables.preset_family(cfg.pop("base")) if "base" in cfg else alternative[:1])

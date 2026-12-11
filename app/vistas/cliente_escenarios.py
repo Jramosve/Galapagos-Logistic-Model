@@ -1,7 +1,6 @@
 """2 · Configurar escenario: los inputs del cliente, el gestor de escenarios y qué cambia frente al caso base."""
 import lib
 import gestion
-from gls.config.network_tables import compose, simple_options
 import pandas as pd
 import streamlit as st
 
@@ -64,53 +63,39 @@ c = st.columns(3)
 scens = lib.scenarios()
 sc_new = c[0].selectbox("Crecimiento turístico", scens, index=scens.index(sol.get("sc", "base")) if sol.get("sc", "base") in scens else 0,
                         format_func=lambda x: lib.SCENARIO_LABEL.get(x, x), key="cli:sc")
-OWN = "propia"
-cur_alt = sol.get("preset", "A") if sol.get("preset") in tb.menu_ids and not sol.get("simple") else OWN
-alt_new = c[1].selectbox("Escenario logístico", tb.menu_ids + [OWN], index=(tb.menu_ids + [OWN]).index(cur_alt),
-                         format_func=lambda x: "Configuración propia (tres decisiones)" if x == OWN else tb.preset_label(x), key="cli:alt")
+alts_t = tb.alternatives.set_index("config_id")
+ALT_LABEL = {str(r.alternativa): f"{r.alternativa} · {r.label.split(' · ')[0]}" for r in alts_t.itertuples()}   # alternatives.csv
+VESSEL_LABEL = {v: tb.vessel(v)["label"] for v in dict.fromkeys(alts_t["buque"])}
+cur_id = sol.get("preset") if sol.get("preset") in alts_t.index else "1-MP"
+alt_ids, ves_ids = list(ALT_LABEL), list(VESSEL_LABEL)
+alt_sel = c[1].selectbox("Alternativa de inversión", alt_ids, index=alt_ids.index(str(alts_t.loc[cur_id, "alternativa"])),
+                         format_func=ALT_LABEL.get, key="cli:alt")
 reg0 = lib.load_scenario(sc_new).resolved_registry()
 tests = dict(sol.get("tests", {}))
 hw = c[2].number_input("Intervalo máximo entre escalas (días)", 3.0, 30.0, float(tests.get("ops.contour.max_headway_days", reg0.get("ops.contour.max_headway_days"))),
                        0.5, key="cli:hw", help="Requisito de servicio del cliente")
-choice = None
-if alt_new == OWN:
-    opts = simple_options()
-    prev = sol.get("simple") or {"guayaquil": "caraguay_actual", "maritimo": "convencional", "galapagos": "como_hoy"}
-    c3 = st.columns(3)
-    choice = {}
-    for col, (d, lab) in zip(c3, (("guayaquil", "Guayaquil"), ("maritimo", "Transporte marítimo"), ("galapagos", "Galápagos"))):
-        ids = [o for o, _ in opts[d]]
-        labels = dict(opts[d])
-        choice[d] = col.selectbox(lab, ids, index=ids.index(prev[d]) if prev.get(d) in ids else 0, format_func=labels.get, key=f"cli:simple:{d}")
-    from gls.network.engine import evaluate
-    cfg_own = compose(choice)
-    ev = evaluate(tb, cfg_own)
-    same = next((k for k in tb.menu_ids if tb.preset(k) == cfg_own), None)
-    msg = {"viable": "Viable con la infraestructura actual.", "condicionado_inversion": "Viable con inversión.",
-           "requiere_estudio": "Viable, pero requiere estudios: " + "; ".join(ev.studies[:3]),
-           "inviable": "No es viable: " + "; ".join(ev.violations[:3])}[ev.status]
-    st.markdown(f'<div class="gls-note"><b>{lib.STATUS_LABEL[ev.status]}.</b> {msg}'
-                + (f" Coincide con el escenario predeterminado «{tb.preset_label(same)}»." if same else "") + "</div>", unsafe_allow_html=True)
 c = st.columns(3)
-e2e_max = c[0].number_input("Plazo máximo de entrega (días)", 5.0, 60.0, float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))),
+ves_sel = c[0].selectbox("Tipo de buque", ves_ids, index=ves_ids.index(str(alts_t.loc[cur_id, "buque"])),
+                         format_func=VESSEL_LABEL.get, key="cli:buque")
+alt_new = alts_t.index[(alts_t["alternativa"].astype(str) == alt_sel) & (alts_t["buque"] == ves_sel)][0]
+viable = alt_new in tb.menu_ids
+if not viable:
+    from gls.network.engine import evaluate
+    ev = evaluate(tb, tb.preset(alt_new))
+    c[1].markdown(f'<div class="gls-note"><b>No es viable.</b> {"; ".join(ev.violations[:2])}</div>', unsafe_allow_html=True)
+c2 = st.columns(3)
+e2e_max = c[2].number_input("Plazo máximo de entrega (días)", 5.0, 60.0, float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))),
                             1.0, key="cli:e2e", help="Desde la entrega en PuertoGal hasta el patio de la isla")
-c[1].selectbox("Perímetro contractual", ["Sistema completo (hipótesis de partida)"], disabled=True, key="cli:per",
+c2[0].selectbox("Perímetro contractual", ["Sistema completo (hipótesis de partida)"], disabled=True, key="cli:per",
                help="Se activará con el bloque financiero (B5), pendiente de cerrar con D&O y el MIT")
-c[2].selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disabled=True, key="cli:reg",
+c2[1].selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disabled=True, key="cli:reg",
                help="Los techos de visitantes se activarán cuando la DPNG fije un valor")
-if st.button("Aplicar supuestos", type="primary", disabled=choice is not None and ev.status == "inviable"):
+if st.button("Aplicar supuestos", type="primary", disabled=not viable):
     tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max})
-    if choice is not None:
-        fam = "C" if cfg_own.get("hub", "ninguno") != "ninguno" else ("A" if cfg_own.get("guayaquil") in ("G0", "G3") and cfg_own.get("buque_principal") == "convencional" else "B")
-        labels = {d: dict(simple_options()[d])[choice[d]] for d in choice}
-        st.session_state["solucion"] = {"preset": same or "propia", "cfg": dict(cfg_own), "family": fam, "tests": tests, "changed": [],
-                                        "sc": sc_new, "simple": dict(choice),
-                                        "name": tb.preset_label(same) if same else "Propia: " + " · ".join(labels.values())}
-    else:
-        cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
-        st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
-                                        "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
-                                        "name": tb.preset_label(alt_new)}
+    cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
+    st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
+                                    "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
+                                    "name": tb.preset_label(alt_new)}
     st.rerun()
 if advanced:
     st.markdown('<div class="gls-note">Para combinar decisiones a medida o fijar la flota con detalle, usa B2 y B3 en el modo técnico: lo que '
@@ -149,7 +134,7 @@ elif fl:
 # ---------------------------------------------------------------- explicación frente al caso base
 lib.step(4, "Qué cambia frente al caso base de ALG y por qué")
 year = int(lib.sticky(st.selectbox, "Año", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
-base_sol = {"preset": "A", "cfg": tb.preset("A"), "family": tb.preset_family("A"), "tests": {}, "sc": "base", "name": gestion.BASE_NAME}
+base_sol = {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": tb.preset_family("1-MP"), "tests": {}, "sc": "base", "name": gestion.BASE_NAME}
 cur = lib.solution()
 k_cur = gestion.key_results(cur, st.session_state.get("flota"), year)
 k_base = gestion.key_results(base_sol, None, year)

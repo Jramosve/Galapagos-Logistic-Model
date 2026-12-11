@@ -1,7 +1,6 @@
 type,role,label,cargo_units,needs_at_origin,needs_at_direct_berth,offshore_transfer_ok,source,status,notes
-convencional,principal,Carga general con medios propios,contenedor;paletizada;suelta,atraque,atraque_directo,1,ALG 23/11/2026,supuesto,Tipo de la flota actual (por confirmar)
 lolo,principal,Portacontenedores sin grúas propias,contenedor,atraque;grua_lolo,atraque_directo;grua_lolo,0,ALG 23/11/2026,supuesto,Sin grúas no puede transbordar en fondeo
 roro,principal,Buque RoRo,rodada,atraque;rampa_roro,atraque_directo;rampa_roro,0,ALG 23/11/2026,supuesto,Las unidades rodadas no se transbordan a gabarras en fondeo
-multiproposito,principal,Multipropósito con grúas propias,contenedor;paletizada;suelta,atraque,atraque_directo,1,ALG 23/11/2026,supuesto,
+multiproposito,principal,Multipropósito con grúas propias (tipo de la flota actual),contenedor;paletizada;suelta,atraque,atraque_directo,1,ALG 23/11/2026,supuesto,"Incluye la flota actual de las rutas 1-2 (Fusión 3, Isla de la Plata), antes «convencional»"
 feeder,feeder,Feeder interislas con medios propios,contenedor;paletizada;suelta,atraque_directo,atraque_directo,1,ALG 23/11/2026,supuesto,Tipo único hasta definir la flota feeder
 ruta3,ruta3,Buque de la Ruta 3 (carga paletizada),paletizada;suelta,atraque,atraque_directo,1,ALG 23/11/2026,supuesto,Hoy Isabella (405 t por escala en 2025)

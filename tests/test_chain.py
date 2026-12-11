@@ -22,7 +22,7 @@ def rr(tmp_path_factory, base_scenario_path_module, neutral_wb):
 
 
 def test_chain_runs_all_alternatives(rr):
-    assert set(rr.plans) == set(rr.ops) == set(rr.fin) == set(rr.env) == {"A", "A1", "C1", "C2", "B", "B2"}
+    assert set(rr.plans) == set(rr.ops) == set(rr.fin) == set(rr.env) == {"1-MP", "2-MP", "2-RORO", "2-LOLO", "3-MP", "4-MP", "4-RORO", "4-LOLO"}
     assert rr.decision is not None
     assert not rr.interface_issues
 
@@ -37,12 +37,12 @@ def test_demand_reproduces_base_and_horizon(rr):
 def test_unknowns_are_nan_not_zero(rr):
     t = rr.demand.fields["t"]
     assert np.isnan(t.sel(direction="out")).all()
-    assert np.isnan(rr.ops["A"].fields["fuel_t"].values).all()            # B3 sin consumos: NaN, nunca cero
-    assert np.isfinite(rr.ops["A"].fields["e2e_days"].values[:, :2]).all()  # B3 simula el comparador
+    assert np.isnan(rr.ops["1-MP"].fields["fuel_t"].values).all()            # B3 sin consumos: NaN, nunca cero
+    assert np.isfinite(rr.ops["1-MP"].fields["e2e_days"].values[:, :2]).all()  # B3 simula el comparador
 
 
 def test_design_uses_capacity_percentile(rr):
-    d = rr.designs["B"]
+    d = rr.designs["4-RORO"]
     assert d.design_percentile == 90
     assert sum(d.design_demand_t_year.values()) == pytest.approx(87563, rel=1e-5)
 
@@ -61,12 +61,12 @@ def test_contract_violation_detected():
 
 
 def test_sim_index_mismatch_detected(rr):
-    bad = rr.ops["A"].fields["fuel_t"]
-    rr.ops["A"].fields["fuel_t"] = new_cube(("sim",), {"sim": list(range(3))}, "t/year")
+    bad = rr.ops["1-MP"].fields["fuel_t"]
+    rr.ops["1-MP"].fields["fuel_t"] = new_cube(("sim",), {"sim": list(range(3))}, "t/year")
     try:
         assert chain_checks.check_sim_index(rr).failed
     finally:
-        rr.ops["A"].fields["fuel_t"] = bad
+        rr.ops["1-MP"].fields["fuel_t"] = bad
 
 
 def test_block_import_detected(tmp_path):

@@ -105,9 +105,7 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "dem.cargo.in.2019.total_sptmf", 
                 "dem.growth.residents", "dem.growth.visitors", "dem.int.gdp.slope", "dem.int.gdp.intercept", "dem.int.gdp.sigma", "dem.int.gdp.sigma_level", "dem.int.sigma_level", "dem.mc.noise_rho", "dem.mc.noise_ramp_years",
                 "dem.vis.noise_sd", "dem.vis.target_growth", "dem.vis.target_until",
-                "ops.offshore.work_hours_per_day", "net.unit.t_per_teu", "net.unit.t_per_container", "net.itinerary.multistop_share",
-                # datos de diseño de las gabarras nuevas: llegan con la hoja docs/datos_diseno_opciones.xlsx (design_data)
-                "net.barge.gabarras_nuevas.capacity_containers", "ops.barge.gabarras_nuevas.cycle_hours",
+                "ops.offshore.work_hours_per_day", "net.unit.t_per_teu", "net.unit.t_per_container",
                 # B4: parámetros pedidos en docs/b4_costes_unitarios.xlsx (NaN y línea pendiente mientras falten)
                 "ops.fuel.port_t_per_day", "ops.fuel.sea_t_per_day", "ops.yard.density_t_per_m2", "ops.yard.dwell_days",
                 "ops.yard.gross_net", "ops.yard.max_utilization", "ops.yard.peak_factor",

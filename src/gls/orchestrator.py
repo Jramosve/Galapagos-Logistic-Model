@@ -123,8 +123,7 @@ def run(sc: Scenario) -> RunResult:
         _check(res, f"dimensionamiento[{alt}]→", design)
         plan = ops = None
         for it in range(max_iter):
-            plan = network.run(reg, alt, it, base_year_t, design.design_demand_t_year,
-                               config=sc.network_config(alt, tables), tables=tables)
+            plan = network.run(reg, alt, it, base_year_t, design.design_demand_t_year, tables=tables)
             _check(res, f"B2[{alt}]→", plan)
             ops = operations.run(reg, plan, design, dem)
             _check(res, f"B3[{alt}]→", ops)

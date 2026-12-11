@@ -34,8 +34,6 @@ REQUEST_KINDS = [
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
-    ("itinerario.multiescala", "fraction", "Itinerario mixto: fracción de la carga (o de los viajes) de la ruta 1/2 que hace las dos islas en el "
-     "mismo viaje (net.itinerary.multistop_share). Lista de escalas de 2025 con la isla de descarga", "Seporgalsa / SPTMF / armadores", "alta"),
     ("tiempos.prensa", "days", "Estancia en islas 7,25 d (5 + 2,25, vacíos en paralelo) frente a 12–15 d de prensa: ¿esperas de inspección, "
      "clima o libre plática?", "ALG / visita de campo", "media"),
     ("gabarras.numero", "count", "Número de gabarras del OPC en San Cristóbal y en Santa Cruz", "Seporgalsa", "alta"),

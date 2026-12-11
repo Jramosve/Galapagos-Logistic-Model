@@ -216,7 +216,7 @@ with exp1:
                 st.markdown('<div class="gls-note">No caben en los puertos de esta ruta: ' + "; ".join(excluded) + "</div>",
                             unsafe_allow_html=True)
             if mode == "actual":
-                fleet_now = [v for v in specs if v.id in CURRENT[role]] if line.origin_option in ("G0", "G3") else []
+                fleet_now = [v for v in specs if v.id in CURRENT[role]] if line.origin_option == "G0" else []
                 hw = g(f"ops.sched.{d['base_id']}.headway_days")
                 if not fleet_now:
                     st.markdown('<div class="gls-note">Esta solución cambia la terminal de origen: la flota actual no aplica. '
@@ -245,7 +245,7 @@ with exp1:
                 if pick == "__nuevo__":
                     cc = st.columns(2)
                     name = cc[0].text_input("Nombre", "RoRo 100 TEU", key=f"{ns}:{role}:nname")
-                    vtype = cc[1].selectbox("Tipo", ["roro", "lolo", "multiproposito", "convencional", "ruta3"], key=f"{ns}:{role}:ntype")
+                    vtype = cc[1].selectbox("Tipo", ["roro", "lolo", "multiproposito", "ruta3"], key=f"{ns}:{role}:ntype")
                     cc = st.columns(3)
                     teu = num(cc[0], "Capacidad (TEU)", f"{role}:nteu", NAN, 0.0, 3000.0, 10.0)
                     cap_t = num(cc[1], "o capacidad (t)", f"{role}:ncap", NAN, 0.0, 20000.0, 100.0)

@@ -18,7 +18,7 @@ def check_calibration(reg: Registry, plans: dict) -> CheckResult:
     """La configuración comparador (familia A sin inversiones) debe reproducir las escalas de 2025."""
     name = "B2.calibracion_escalas_2025"
     tol = reg.get("chk.tol.calibration")
-    ref = next((p for p in plans.values() if p.family == "A" and not p.infra_needs and not p.stub), None)
+    ref = next((p for p in plans.values() if p.family == "1" and not p.infra_needs and not p.stub), None)
     if ref is None:
         return CheckResult(name, Status.SKIP, "Ninguna configuración comparador sin inversiones en el escenario")
     items = []

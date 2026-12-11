@@ -21,7 +21,7 @@ lib.divider("Decisiones", "cómo se abastece cada isla: es lo que eliges")
 lib.step(1, "Alternativa de partida y demanda de diseño", "Elige una alternativa predefinida; cualquier cambio en los pasos 2 a 4 crea una combinación propia.")
 c = st.columns([3, 2, 2, 1, 1.3], vertical_alignment="bottom")
 preset = lib.sticky(c[0].selectbox, "Alternativa de partida", "b2:preset", options=tb.menu_ids + [x for x in tb.preset_ids if x not in tb.menu_ids],
-                    format_func=lambda x: tb.preset_label(x) if x in tb.menu_ids else f"{x} · {alts.loc[x, 'label']} (técnica)")
+                    format_func=lambda x: tb.preset_label(x) if x in tb.menu_ids else f"{x} · {alts.loc[x, 'label']} (no viable)")
 sc = lib.sticky(c[1].selectbox, "Escenario de demanda", "b2:sc", options=lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
 s = lib.demand_summary(sc, 500, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
                                                "dem.vis.noise_sd": 0.079}.items())))
@@ -57,20 +57,12 @@ with lib.section(3, "Transporte marítimo", expanded=True):
         pick(c[2], "origen_ruta3", "Muelle de salida de la Ruta 3 en Guayaquil")
         if cfg["guayaquil"] == "G1" and cfg["origen_ruta3"] == "mismo_terminal":
             c[2].markdown('<div class="gls-note">La terminal RoRo de PuertoGal no atiende la carga paletizada: '
-                          "elija Caraguay o StoreOcean.</div>", unsafe_allow_html=True)
+                          "la Ruta 3 sale de Caraguay.</div>", unsafe_allow_html=True)
     else:
         cfg["origen_ruta3"] = "mismo_terminal"
         c[2].markdown('<div class="gls-note">Sin buque propio de la Ruta 3: sale con el buque principal o desde el hub.</div>',
                       unsafe_allow_html=True)
-    if cfg["itinerario"] == "mixto":
-        f0 = float(base_reg.get("net.itinerary.multistop_share"))
-        pct = lib.sticky(c[1].slider, "% de escalas que hacen las dos islas en el mismo viaje", f"mix:{st.session_state['reset_n']}",
-                         min_value=0, max_value=100, value=int(round(f0 * 100)), step=5,
-                         help="El resto va a una sola isla. Itinerario SPTMF nov–dic 2026: 100 %.")
-        tests["net.itinerary.multistop_share"] = pct / 100
-    else:
-        c[1].markdown('<div class="gls-note">' + ("Todas las escalas hacen las dos islas (100 %)." if cfg["itinerario"] == "multiescala"
-                      else "Cada escala va a una sola isla (0 % multiescala).") + "</div>", unsafe_allow_html=True)
+    c[1].markdown('<div class="gls-note">Todas las escalas hacen las dos islas.</div>', unsafe_allow_html=True)
 
 with lib.section(4, "Galápagos · operación y obras por isla", expanded=True):
     st.markdown('<div class="gls-note">Arriba, cómo se descarga en cada isla; abajo, la obra que lo hace posible.</div>', unsafe_allow_html=True)
@@ -105,7 +97,7 @@ with lib.section(4, "Galápagos · operación y obras por isla", expanded=True):
                 tests[pid] = col.number_input(pid, lo, hi, (lo + hi) / 2, step, format=fmt, key=f"num:{pid}",
                                               label_visibility="collapsed")
 
-        opt_num(cols[0], "Disponibilidad anual del buque", "net.vessel.convencional.availability", 0.5, 1.0, 0.01)
+        opt_num(cols[0], "Disponibilidad anual del buque", "net.vessel.multiproposito.availability", 0.5, 1.0, 0.01)
         opt_num(cols[1], "Horas de trabajo offshore al día", "ops.offshore.work_hours_per_day", 6.0, 24.0, 1.0, "%.0f")
 
 changed = [d for d in cfg if cfg[d] != cfg0[d]]
@@ -152,7 +144,7 @@ with lib.section(5, "Cadena logística", expanded=True):
     st.markdown(gye, unsafe_allow_html=True)
     lib.label(f"Del barco al patio en cada isla · demanda de diseño {year} P{q}")
     st.markdown(isl_cards, unsafe_allow_html=True)
-    st.markdown('<div class="gls-note">Con itinerario mixto se muestra el viaje que hace las dos islas. Los tiempos (carga en Guayaquil, '
+    st.markdown('<div class="gls-note">Los tiempos (carga en Guayaquil, '
                 'navegación, descarga), las escalas y la flota dependen de la terminal, del buque y del tipo de descarga elegidos: se calculan '
                 'en B3.</div>', unsafe_allow_html=True)
 
@@ -179,10 +171,9 @@ with lib.section(7, "Detalle técnico"):
     rr = []
     for k, path in plan.routes.items():
         isl = k.split("|")[0]
-        variant = k.split("|")[1] if "|" in k else ""
         nodes = [tb.ends(path[0], plan.origin, plan.origin_r3)[0]] + [tb.ends(l, plan.origin, plan.origin_r3)[1] for l in path]
         what = "Retorno del buque (vacíos)" if isl.startswith("retorno") else lib.ISLAND_LABEL.get(isl, isl)
-        rr.append({"Carga": what, "Itinerario": {"multiescala": "las dos islas en el mismo viaje", "punto_a_punto": "una isla por viaje"}.get(variant, ""),
+        rr.append({"Carga": what,
                    "Recorrido": " → ".join(lib.NODE_SHORT.get(n, n) for n in nodes)})
     lib.grid(pd.DataFrame(rr))
     lib.label("Flujos por tramo")

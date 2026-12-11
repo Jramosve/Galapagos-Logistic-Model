@@ -1,7 +1,9 @@
 """Diccionario de variables: cada parámetro del registro, en su bloque (B1–B7) y grupo, con nombre legible.
 
 - `data/inputs/blocks.csv`: qué pregunta responde cada bloque y qué hace.
-- `data/inputs/variable_groups.csv`: prefijo de id → bloque y grupo (gana el prefijo más largo). Las series
+- `data/inputs/variable_groups.csv`: prefijo de id → categoría, bloque y grupo (gana el prefijo más largo). La
+  categoría es la puerta de entrada para el usuario: Demanda, Operación, CapEx, OpEx o Calibración y ajustes
+  (ALG 11/12/2026). Las series
   (`series_label` no vacío: sendas anuales, estacionalidad mensual) se resumen en una fila por serie.
 Toda variable nueva debe caer en algún prefijo (check `registro.variables_agrupadas`).
 """
@@ -14,6 +16,7 @@ from .registry import Registry
 
 BLOCKS = DATA_DIR / "inputs" / "blocks.csv"
 GROUPS = DATA_DIR / "inputs" / "variable_groups.csv"
+CATEGORIES = ("Demanda", "Operación", "CapEx", "OpEx", "Calibración y ajustes")   # orden de presentación
 
 
 def load_blocks() -> pd.DataFrame:
@@ -32,7 +35,7 @@ def classify(pid: str, groups: pd.DataFrame) -> dict | None:
         if pid == r.prefix or pid.startswith(r.prefix + ".") or pid.startswith(r.prefix):
             if best is None or len(r.prefix) > len(best.prefix):
                 best = r
-    return None if best is None else {"block": best.block, "group": best.group, "order": int(best.order),
+    return None if best is None else {"categoria": best.categoria, "block": best.block, "group": best.group, "order": int(best.order),
                                       "series_label": best.series_label, "prefix": best.prefix}
 
 
@@ -43,7 +46,7 @@ def dictionary(reg: Registry) -> pd.DataFrame:
     for p in reg.params:
         c = classify(p.id, groups)
         if c is None:
-            rows.append({"block": "?", "group": "Sin clasificar", "order": 999, "id": p.id, "name": p.name or p.id,
+            rows.append({"categoria": "?", "block": "?", "group": "Sin clasificar", "order": 999, "id": p.id, "name": p.name or p.id,
                          "value": p.base, "unit": p.unit, "low": p.low, "high": p.high, "status": p.status,
                          "editable_by": p.editable_by, "source": p.source, "notes": p.notes, "n": 1})
             continue
@@ -55,19 +58,31 @@ def dictionary(reg: Registry) -> pd.DataFrame:
             if p.base is not None:
                 s["values"].append(p.base)
             continue
-        rows.append({"block": c["block"], "group": c["group"], "order": c["order"], "id": p.id, "name": p.name or p.id,
+        rows.append({"categoria": c["categoria"], "block": c["block"], "group": c["group"], "order": c["order"], "id": p.id, "name": p.name or p.id,
                      "value": p.base, "unit": p.unit, "low": p.low, "high": p.high, "status": p.status,
                      "editable_by": p.editable_by, "source": p.source, "notes": p.notes, "n": 1})
     for key, s in series.items():
         tail = key.split(".")[-1]
         label = s["series_label"] + (f" — {tail}" if s["prefix"] == "dem.season" else "")
         rng = (min(s["values"]), max(s["values"])) if s["values"] else (None, None)
-        rows.append({"block": s["block"], "group": s["group"], "order": s["order"], "id": key + ".*", "name": label,
+        rows.append({"categoria": s["categoria"], "block": s["block"], "group": s["group"], "order": s["order"], "id": key + ".*", "name": label,
                      "value": None, "unit": s["unit"], "low": rng[0], "high": rng[1], "status": s["status"],
                      "editable_by": s["editable_by"], "source": s["source"], "notes": f"Serie de {len(s['ids'])} valores",
                      "n": len(s["ids"])})
     df = pd.DataFrame(rows)
     return df.sort_values(["block", "order", "group", "name"]).reset_index(drop=True)
+
+
+def by_category(reg: Registry) -> pd.Series:
+    """Número de entradas del diccionario por categoría (una serie anual o mensual cuenta como una)."""
+    d = dictionary(reg)
+    return d["categoria"].value_counts().reindex(list(CATEGORIES), fill_value=0)
+
+
+def bad_categories() -> list[str]:
+    """Prefijos de variable_groups.csv con una categoría fuera de CATEGORIES."""
+    g = load_groups()
+    return [f"{r.prefix}: '{r.categoria}'" for r in g.itertuples() if r.categoria not in CATEGORIES]
 
 
 def unclassified(reg: Registry) -> list[str]:

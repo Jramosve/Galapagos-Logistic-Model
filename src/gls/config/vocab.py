@@ -35,7 +35,10 @@ UNITS = frozenset({
 ISLANDS = frozenset({"all", "guayaquil", "santa_cruz", "san_cristobal", "isabela", "floreana"})
 DESTINATION_ISLANDS = ("santa_cruz", "san_cristobal", "isabela", "floreana")
 
-ALTERNATIVES = ("A", "B", "C", "D")
+# Alternativas de inversión (ALG 11/12/2026): 1 operativa actual, 2 hub en Baltra, 3 mejora en Puertogal,
+# 4 Puertogal + adecuación de muelles. Cada una se combina con un tipo de buque (VESSEL_TYPES) en alternatives.csv.
+ALTERNATIVES = ("1", "2", "3", "4")
+VESSEL_TYPES = ("multiproposito", "roro", "lolo")
 DIRECTIONS = ("in", "out")
 VISITOR_SEGMENTS = ("land", "onboard", "friends")
 
