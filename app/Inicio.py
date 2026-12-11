@@ -1,0 +1,41 @@
+"""Dashboard del modelo logístico de Galápagos.  Uso: python dashboard.py (o streamlit run app/Inicio.py)
+
+Dos modos:
+- Estándar (CAF, MIT, decisores): organizado por las decisiones del cliente.
+- Avanzado (equipo técnico): añade las páginas de cada bloque del modelo (B1, B2, B3, B4).
+"""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent / "src"))
+
+import streamlit as st
+
+st.set_page_config(page_title="Modelo logístico · Galápagos", page_icon=str(HERE / "assets" / "logos" / "alg.png"),
+                   layout="wide")
+V = HERE / "vistas"
+st.session_state.setdefault("modo", "Estándar")
+st.sidebar.radio("Vista", ["Estándar", "Avanzado"], key="modo",
+                 help="Estándar: lo que necesita el cliente para decidir. Avanzado: además, los parámetros y el detalle de cada bloque.")
+pages = {
+    "Para decidir": [
+        st.Page(str(V / "cliente_resumen.py"), title="1 · Resumen", default=True),
+        st.Page(str(V / "cliente_escenarios.py"), title="2 · Configurar escenario"),
+        st.Page(str(V / "cliente_comparar.py"), title="3 · Comparar alternativas"),
+        st.Page(str(V / "resumen.py"), title="4 · Simulador"),
+    ],
+    "Transparencia": [
+        st.Page(str(V / "variables.py"), title="5 · Datos y fuentes"),
+        st.Page(str(V / "validacion.py"), title="6 · Validación, avisos y exportación"),
+    ],
+}
+if st.session_state["modo"] == "Avanzado":
+    pages["Modo técnico"] = [
+        st.Page(str(V / "demanda.py"), title="B1 · Demanda"),
+        st.Page(str(V / "red.py"), title="B2 · Red logística"),
+        st.Page(str(V / "operacion.py"), title="B3 · Operación"),
+        st.Page(str(V / "costes.py"), title="B4 · Costes"),
+    ]
+st.navigation(pages).run()

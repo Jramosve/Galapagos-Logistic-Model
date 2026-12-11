@@ -1,1 +1,4 @@
-"""Módulo costs — pendiente (hoja de ruta, docs/model_spec.md §7)."""
+"""B4 Costes."""
+from .block import run
+
+__all__ = ["run"]

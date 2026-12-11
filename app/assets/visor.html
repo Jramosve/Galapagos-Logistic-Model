@@ -1,0 +1,228 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>/*LEAFLET_CSS*/</style>
+<script>/*LEAFLET_JS*/</script>
+<style>
+  :root { --navy:#0B2545; --grey:#6B7B8F; --line:#DCE3EB; --red:#C0392B; --amber:#D9822B; --green:#2E8B57; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif; color:#26364A; background:#FFFFFF; }
+  .bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:8px 2px 10px 2px; border-bottom:1px solid var(--line); }
+  .bar button { font:inherit; font-size:.84rem; border:1px solid var(--navy); background:#FFFFFF; color:var(--navy);
+                border-radius:4px; padding:4px 12px; cursor:pointer; }
+  .bar button.main { background:var(--navy); color:#FFFFFF; min-width:96px; }
+  .bar button.on { background:#EAF1F8; font-weight:600; }
+  .bar select { font:inherit; font-size:.84rem; padding:3px 6px; border:1px solid var(--line); border-radius:4px; }
+  .bar input[type=range] { flex:1; min-width:180px; accent-color:var(--navy); }
+  .clock { font-variant-numeric:tabular-nums; font-weight:600; color:var(--navy); min-width:150px; }
+  .lbl { font-size:.72rem; text-transform:uppercase; letter-spacing:.7px; color:var(--grey); }
+  .views { display:flex; flex-wrap:wrap; gap:6px; padding:8px 0; }
+  .views button { font:inherit; font-size:.78rem; border:1px solid var(--line); background:#FFFFFF; color:#26364A; border-radius:12px; padding:2px 10px; cursor:pointer; }
+  .views button.on { border-color:var(--navy); color:var(--navy); font-weight:600; }
+  .panels { display:flex; gap:14px; }
+  .panel { flex:1; min-width:0; }
+  .ptitle { font-weight:600; color:var(--navy); font-size:.92rem; margin:2px 0 2px 0; }
+  .psub { font-size:.76rem; color:var(--grey); margin-bottom:6px; }
+  .map { height:var(--maph); border:1px solid var(--line); border-radius:4px; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px 14px; padding:8px 0 4px 0; border-bottom:1px solid #EEF2F6; }
+  .stat .v { font-weight:600; color:var(--navy); font-size:.98rem; font-variant-numeric:tabular-nums; }
+  .stat .k { font-size:.7rem; color:var(--grey); text-transform:uppercase; letter-spacing:.5px; }
+  table { width:100%; border-collapse:collapse; font-size:.8rem; margin-top:4px; }
+  td, th { padding:4px 6px; border-top:1px solid #EEF2F6; text-align:left; }
+  th { font-size:.7rem; color:var(--grey); font-weight:600; text-transform:uppercase; letter-spacing:.4px; border-top:none; }
+  td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .gauge { height:8px; background:#EEF2F6; border-radius:4px; position:relative; min-width:90px; }
+  .gauge i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
+  .gauge b { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--navy); }
+  .legend { font-size:.74rem; color:#4A5A6E; display:flex; flex-wrap:wrap; gap:4px 14px; padding:6px 0 0 0; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .legend i { display:inline-block; width:14px; height:3px; }
+  .legend i.dot { width:9px; height:9px; border-radius:50%; }
+  .vlabel { background:rgba(11,37,69,.82); color:#FFFFFF; border:none; border-radius:3px; font-size:11px; padding:1px 5px; box-shadow:none; }
+  .vlabel:before { display:none; }
+  .note { font-size:.74rem; color:var(--grey); padding-top:6px; }
+</style></head>
+<body>
+<div class="bar">
+  <button id="play" class="main">Reproducir</button>
+  <button id="restart">Inicio</button>
+  <span class="lbl">Velocidad</span>
+  <select id="speed"></select>
+  <input id="slider" type="range" min="0" max="365" step="0.01" value="0">
+  <span class="clock" id="clock"></span>
+</div>
+<div class="views" id="views"></div>
+<div class="panels" id="panels"></div>
+<div class="legend" id="legend"></div>
+<div class="note" id="note"></div>
+<script>
+const D = /*DATA*/;
+const SPEEDS = [[1/24, "1 hora por segundo"], [6/24, "6 horas por segundo"], [1, "1 día por segundo"], [3, "3 días por segundo"],
+                [7, "1 semana por segundo"], [30, "1 mes por segundo"]];
+let t = 0, playing = false, speed = 3, last = null;
+const T_END = 365;
+const fmt = (x, d=0) => (x == null || isNaN(x)) ? "—" : x.toLocaleString("es-ES", {minimumFractionDigits:d, maximumFractionDigits:d});
+const sel = document.getElementById("speed");
+SPEEDS.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; if (v === 3) o.selected = true; sel.appendChild(o); });
+sel.onchange = () => { speed = parseFloat(sel.value); };
+
+// ----------------------------------------------------------- geometría
+function prep(pts) {            // longitudes acumuladas (plano local) de una polilínea
+  const c = [0];
+  for (let i = 1; i < pts.length; i++) {
+    const k = Math.cos(pts[i][0] * Math.PI / 180);
+    const dx = (pts[i][1] - pts[i-1][1]) * k, dy = pts[i][0] - pts[i-1][0];
+    c.push(c[i-1] + Math.sqrt(dx*dx + dy*dy));
+  }
+  return {pts, c, L: c[c.length - 1]};
+}
+function along(p, f) {
+  if (p.pts.length === 1 || p.L === 0) return p.pts[0];
+  const target = Math.max(0, Math.min(1, f)) * p.L;
+  let i = 1; while (i < p.c.length - 1 && p.c[i] < target) i++;
+  const seg = p.c[i] - p.c[i-1], g = seg ? (target - p.c[i-1]) / seg : 0;
+  return [p.pts[i-1][0] + g * (p.pts[i][0] - p.pts[i-1][0]), p.pts[i-1][1] + g * (p.pts[i][1] - p.pts[i-1][1])];
+}
+
+// ----------------------------------------------------------- paneles
+const panelsEl = document.getElementById("panels");
+document.documentElement.style.setProperty("--maph", (D.panels.length > 1 ? D.map_h2 : D.map_h1) + "px");
+const P = D.panels.map((pd, k) => {
+  const el = document.createElement("div"); el.className = "panel";
+  el.innerHTML = `<div class="ptitle">${pd.title}</div><div class="psub">${pd.subtitle}</div><div class="map" id="map${k}"></div>
+    <div class="stats" id="stats${k}"></div><table id="isl${k}"></table><table id="ves${k}"></table>`;
+  panelsEl.appendChild(el);
+  const map = L.map("map" + k, {zoomControl:true, attributionControl:true, preferCanvas:true, zoomSnap:0.25});
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+              {maxZoom:19, attribution:"Imagen: Esri, Maxar, Earthstar Geographics"}).addTo(map);
+  pd.legs.forEach(l => L.polyline(l.pts, {color:l.color, weight:l.w, opacity:.85, dashArray:l.dash || null}).bindTooltip(l.label).addTo(map));
+  pd.nodes.forEach(n => L.circleMarker([n.lat, n.lon], {radius:4, color:"#0B2545", weight:1, fillColor:n.color, fillOpacity:1})
+                          .bindTooltip(n.name).addTo(map));
+  const vessels = pd.vessels.map((v, vi) => {
+    v.segs.forEach(s => { if (s.pts) s.geo = prep(s.pts); });
+    v.m = L.circleMarker(v.home, {radius:8, color:"#FFFFFF", weight:2, fillColor:v.color, fillOpacity:1}).addTo(map);
+    v.m.bindTooltip(v.short, {permanent:true, direction:"right", offset:[10, 0], className:"vlabel"});
+    return v;
+  });
+  const transfers = pd.transfers.map(tr => {
+    tr.geo = prep(tr.pts);
+    tr.line = L.polyline(tr.pts, {color:tr.color, weight:5, opacity:0}).addTo(map);
+    tr.ms = Array.from({length: tr.n}, () => L.circleMarker(tr.pts[0], {radius:tr.kind === "barge" ? 6 : 4, color:"#0B2545", weight:1,
+                                                                    fillColor:tr.color, fillOpacity:0}).addTo(map));
+    return tr;
+  });
+  return {pd, map, vessels, transfers, statsEl: el.querySelector("#stats" + k), islEl: el.querySelector("#isl" + k),
+          vesEl: el.querySelector("#ves" + k)};
+});
+// vistas comunes
+const viewsEl = document.getElementById("views");
+const allPts = D.panels.flatMap(pd => pd.legs.flatMap(l => l.pts));
+function setView(id) {
+  const v = D.views.find(x => x.id === id);
+  if (id === "ruta" && allPts.length) P.forEach(p => p.map.fitBounds(L.latLngBounds(allPts), {padding:[24, 24], animate:false}));
+  else P.forEach(p => p.map.setView([v.lat, v.lon], v.zoom, {animate:false}));
+  [...viewsEl.children].forEach(b => b.classList.toggle("on", b.dataset.id === id));
+}
+D.views.forEach(v => { const b = document.createElement("button"); b.textContent = v.label; b.dataset.id = v.id; b.onclick = () => setView(v.id); viewsEl.appendChild(b); });
+setView(D.views[0].id);
+let curView = D.views[0].id;
+viewsEl.addEventListener("click", e => { if (e.target.dataset.id) curView = e.target.dataset.id; });
+const refit = () => { P.forEach(p => p.map.invalidateSize()); setView(curView); };   // el iframe puede tardar en tener tamaño
+setTimeout(refit, 250); setTimeout(refit, 1200); window.addEventListener("resize", refit);
+if (P.length > 1) {          // mismo encuadre en las dos soluciones
+  let lock = false;
+  P.forEach((p, k) => p.map.on("moveend", () => { if (lock) return; lock = true;
+    P.forEach((q, j) => { if (j !== k) q.map.setView(p.map.getCenter(), p.map.getZoom(), {animate:false}); }); lock = false; }));
+}
+document.getElementById("legend").innerHTML = D.legend.map(([c, l, dot]) => `<span><i class="${dot ? "dot" : ""}" style="background:${c}"></i>${l}</span>`).join("");
+document.getElementById("note").innerHTML = D.note;
+
+// ----------------------------------------------------------- estado en t
+function vesselAt(v, t) {
+  let prev = null;
+  for (const s of v.segs) {
+    if (t < s.t0) break;
+    if (t <= s.t1) {
+      if (s.geo) return {pos: along(s.geo, (t - s.t0) / Math.max(1e-9, s.t1 - s.t0)), state: s.kind, text: s.text, tons: s.tons};
+      return {pos: s.at, state: s.kind, text: s.text, tons: s.tons};
+    }
+    prev = s;
+  }
+  if (!prev) return {pos: v.home, state: "origen", text: "En Guayaquil", tons: 0};
+  return {pos: prev.geo ? prev.pts[prev.pts.length - 1] : prev.at, state: prev.kind === "mar" ? "escala" : prev.kind, text: prev.text, tons: prev.tons_after};
+}
+let lastText = 0;
+function render(ts) {
+  const textNow = !ts || ts - lastText > 150;
+  if (textNow) lastText = ts || 0;
+  const date = new Date(Date.UTC(D.year, 0, 1) + t * 86400000);
+  document.getElementById("clock").textContent = date.toLocaleDateString("es-ES", {day:"2-digit", month:"short", year:"numeric", timeZone:"UTC"})
+    + " · " + date.toISOString().substr(11, 5) + " h";
+  document.getElementById("slider").value = t;
+  const realCycleOK = cyc => cyc / speed > 1.4;          // segundos reales por ciclo: si es muy rápido, se muestra como actividad
+  P.forEach(p => {
+    let sea = 0, port = 0, gye = 0, aboard = 0;
+    p.vessels.forEach(v => {
+      const s = vesselAt(v, t);
+      v.m.setLatLng(s.pos);
+      v.state = s;
+      if (s.state === "mar") sea++; else if (s.state === "origen") gye++; else port++;
+      aboard += s.tons || 0;
+    });
+    let trips = 0, active = 0;
+    p.transfers.forEach(tr => {
+      const w = tr.windows.find(w => t >= w[0] && t <= w[1]);
+      tr.windows.forEach(x => { if (tr.kind === "barge" && tr.trip_t && t > x[0])      // viajes = t descargadas / t por viaje
+        trips += Math.ceil(x[2] / tr.trip_t * Math.min(1, (t - x[0]) / Math.max(1e-9, x[1] - x[0]))); });
+      if (!w) { tr.line.setStyle({opacity:0}); tr.ms.forEach(m => m.setStyle({fillOpacity:0, opacity:0})); return; }
+      if (tr.kind === "barge") active++;
+      const animate = tr.cycle && realCycleOK(tr.cycle);
+      tr.line.setStyle({opacity: animate ? 0.25 : 0.55 + 0.35 * Math.abs(Math.sin(performance.now() / 300))});
+      tr.ms.forEach((m, i) => {
+        if (!animate) { m.setStyle({fillOpacity:0, opacity:0}); return; }
+        const ph = (((t - w[0]) / tr.cycle + i / tr.n) % 1 + 1) % 1;
+        m.setLatLng(along(tr.geo, ph < 0.5 ? ph * 2 : 2 - ph * 2)); m.setStyle({fillOpacity:1, opacity:1});
+      });
+    });
+    if (!textNow) return;
+    p.statsEl.innerHTML = [
+      [`${sea} / ${port} / ${gye}`, "Buques navegando / en escala / en Guayaquil"],
+      [`${fmt(aboard)} t`, `A bordo (≈ ${fmt(aboard / D.t_per_container)} contenedores)`],
+      [active ? "en descarga" : "sin descarga", `Gabarras · ${fmt(trips)} viajes en el año (ida y vuelta)`],
+    ].map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");
+    const rows = p.pd.islands.map(i => {
+      const past = i.deliv.filter(d => d[0] <= t);
+      const lastT = past.length ? past[past.length - 1][0] : null;
+      const since = lastT == null ? null : t - lastT;
+      const ytd = past.reduce((a, d) => a + d[1], 0);
+      const frac = since == null ? 0 : Math.min(1, since / (D.autonomy * 2));
+      const col = since == null ? "#C9D3DE" : since > D.autonomy ? "var(--red)" : since > 0.7 * D.autonomy ? "var(--amber)" : "var(--green)";
+      return `<tr><td style="color:${i.color};font-weight:600">${i.label}</td>
+        <td class="n">${since == null ? "sin descarga aún" : fmt(since, 1) + " d"}</td>
+        <td><div class="gauge"><i style="width:${frac * 100}%;background:${col}"></i><b style="left:50%"></b></div></td>
+        <td class="n">${fmt(ytd)} t</td></tr>`;
+    }).join("");
+    // etiquetas: los buques que coinciden en el mismo punto se apilan
+    const seen = {};
+    p.vessels.forEach(v => { const k = v.state.pos.map(x => x.toFixed(2)).join(","); const n = seen[k] = (seen[k] || 0) + 1;
+      const tt = v.m.getTooltip(); tt.options.offset = L.point(10, (n - 1) * 17); v.m.setTooltipContent(v.short); });
+    p.vesEl.innerHTML = `<tr><th>Buque</th><th>Qué hace</th><th>A bordo</th></tr>` + p.vessels.map(v =>
+      `<tr><td style="color:${v.color};font-weight:600;white-space:nowrap">${v.name}</td><td>${v.state.text}</td>
+       <td class="n">${fmt(v.state.tons || 0)} t</td></tr>`).join("");
+    p.islEl.innerHTML = `<tr><th>Isla</th><th>Días sin recibir carga</th><th>Escala 0–${fmt(2 * D.autonomy)} d · la raya es la autonomía (${fmt(D.autonomy)} d)</th><th>Descargado en el año</th></tr>` + rows;
+  });
+}
+function frame(ts) {
+  if (playing) {
+    if (last != null) t = Math.min(T_END, t + speed * (ts - last) / 1000);
+    last = ts;
+    if (t >= T_END) { playing = false; document.getElementById("play").textContent = "Reproducir"; }
+  }
+  render(ts);
+  requestAnimationFrame(frame);
+}
+document.getElementById("play").onclick = () => { playing = !playing; last = null; document.getElementById("play").textContent = playing ? "Pausa" : "Reproducir"; };
+document.getElementById("restart").onclick = () => { t = 0; last = null; };
+document.getElementById("slider").oninput = e => { t = parseFloat(e.target.value); last = null; };
+requestAnimationFrame(frame);
+</script>
+</body></html>

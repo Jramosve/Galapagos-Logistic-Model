@@ -8,20 +8,20 @@ from gls.config import load_scenario
 
 def write_sc(tmp_path, base_scenario_path, **changes):
     data = yaml.safe_load(base_scenario_path.read_text(encoding="utf-8"))
-    for k, v in changes.items():
-        data[k] = v
+    data["simulation"]["n_sims"] = 20
+    data.update(changes)
     p = tmp_path / "sc.yaml"
     p.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     return load_scenario(p)
 
 
 def result(results, name):
-    return next(r for r in results if r.check == name)
+    return next(r for r in results if r.check.startswith(name))
 
 
-def test_base_scenario_has_no_failures():
-    res = run_all(load_scenario("base"))
-    assert not has_failures(res)
+def test_base_scenario_has_no_failures(tmp_path, base_scenario_path):
+    res = run_all(write_sc(tmp_path, base_scenario_path))
+    assert not has_failures(res), [r for r in res if r.failed]
     assert result(res, "escenario.decisiones_abiertas").status is Status.WARN
 
 
@@ -37,13 +37,19 @@ def test_override_applies_without_mutating_base(tmp_path, base_scenario_path):
 
 
 def test_override_unknown_param_fails(tmp_path, base_scenario_path):
-    sc = write_sc(tmp_path, base_scenario_path, overrides={"dem.no.existe": 1})
-    assert has_failures(run_all(sc))
+    assert has_failures(run_all(write_sc(tmp_path, base_scenario_path, overrides={"dem.no.existe": 1})))
 
 
-def test_override_out_of_range_warns(tmp_path, base_scenario_path):
-    sc = write_sc(tmp_path, base_scenario_path, overrides={"dem.pop.res.floreana": 300})
-    assert result(run_all(sc), "escenario.overrides").status is Status.WARN
+def test_override_of_locked_alg_input_warns(tmp_path, base_scenario_path):
+    sc = write_sc(tmp_path, base_scenario_path, overrides={"dem.pop.res.floreana": 140})
+    r = result(run_all(sc, execute_chain=False), "escenario.overrides")
+    assert r.status is Status.WARN and any("bloqueado" in i for i in r.items)
+
+
+def test_client_override_horizon(tmp_path, base_scenario_path):
+    sc = write_sc(tmp_path, base_scenario_path, overrides={"fin.horizon.years": 30})
+    r = result(run_all(sc, execute_chain=False), "escenario.overrides")
+    assert r.status is Status.PASS
 
 
 @pytest.mark.parametrize("pct", [{"base_case": 50, "lenders": 30, "capacity": 90},
@@ -53,6 +59,6 @@ def test_percentile_governance(tmp_path, base_scenario_path, pct):
     assert result(run_all(sc), "escenario.percentiles").failed
 
 
-def test_invalid_network_config_fails(tmp_path, base_scenario_path):
-    sc = write_sc(tmp_path, base_scenario_path, network={"configuration": "E"})
-    assert result(run_all(sc), "escenario.decisiones_abiertas").failed
+def test_invalid_alternative_fails(tmp_path, base_scenario_path):
+    sc = write_sc(tmp_path, base_scenario_path, alternatives=["A", "E"])
+    assert result(run_all(sc), "escenario.alternativas").failed

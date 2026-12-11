@@ -1,24 +1,29 @@
-# Escenario base — registro base sin overrides.
+# Escenario base (turismo base, decisión ALG 30/11/2026). Corre los seis escenarios predeterminados.
 name: base
-description: Registro base con datos de partida de la propuesta ALG–D&O. Sin configuración de red elegida.
+description: "Turismo base (0,80 × crecimiento del PIB, elasticidad 2019–2025); población estática INEC + turistas × 8 × 1,1 / 365; consumo por habitante constante (2025)."
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
-
-horizon:
-  base_year: 2025
-  end_year: null        # PENDIENTE: debe cubrir el plazo de la concesión (spec §8)
 
 simulation:
   n_sims: 1000
   seed: 20261104
 
-policy_regime: actual   # régimen de techo de visitantes; catálogo de regímenes pendiente
+policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
+tourism_scenario: bajo   # organico (upside) | bajo (base) | limitado (downside) (dem.vis.<escenario>.*)
+intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
+driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
+perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
+alternatives: [A, A1, C1, C2, B, B2]   # escenarios predeterminados (data/inputs/network/alternatives.csv) o network_configs
 
-percentiles:            # validados contra gov.pct.* del registro
+percentiles:             # validados contra gov.pct.* del registro
   base_case: 50
   lenders: 10
   capacity: 90
 
-network:
-  configuration: null   # A | B | C | D — se elige en el paso 3
+demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
 
-overrides: {}           # {id_del_registro: valor}
+overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*
+
+# Configuraciones de red propias (opcional). Ejemplo:
+# network_configs:
+#   B3: {base: B2, op_sz: offshore_optimizado, op_sc: offshore_optimizado, flota_transbordo: gabarras_nuevas}
+network_configs: {}

@@ -1,1 +1,4 @@
-"""Módulo operations — pendiente (hoja de ruta, docs/model_spec.md §7)."""
+"""B3 Simulación operativa (SimPy)."""
+from .block import run
+
+__all__ = ["run"]

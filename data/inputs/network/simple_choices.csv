@@ -1,0 +1,24 @@
+dimension,option,label,when,patch,orden,notes
+guayaquil,caraguay_actual,Caraguay como hoy,,guayaquil=G0,1,Porteo desde PuertoGal
+guayaquil,caraguay_optimizado,Caraguay optimizado,,guayaquil=G3,2,
+guayaquil,puertogal_roro,PuertoGal: muelle RoRo,,guayaquil=G1,3,La carga paletizada de la Ruta 3 sigue saliendo de Caraguay
+guayaquil,puertogal_multi,PuertoGal: muelle multipropósito,,guayaquil=G2,4,
+maritimo,convencional,Buques convencionales actuales,,buque_principal=convencional;itinerario=multiescala;origen_ruta3=mismo_terminal,1,Fusión e Isla de la Plata
+maritimo,multiproposito,Todo multipropósito (con grúas propias),,buque_principal=multiproposito;itinerario=multiescala;origen_ruta3=mismo_terminal,2,
+maritimo,roro,Todo RoRo,,buque_principal=roro;itinerario=multiescala;origen_ruta3=mismo_terminal,3,
+maritimo,lolo,Todo LoLo (portacontenedores sin grúas),,buque_principal=lolo;itinerario=multiescala;origen_ruta3=mismo_terminal,4,Necesita grúa en origen y en destino
+galapagos,como_hoy,Como hoy (transbordo en fondeo),,op_sc=offshore_actual;op_sz=offshore_actual;infra_sc=ninguna;infra_sz=ninguna;hub=ninguno;ruta3=actual_paletizada;flota_transbordo=gabarras_actuales,1,
+galapagos,como_hoy,,buque_principal=convencional,itinerario=mixto,,Itinerario de hoy
+galapagos,como_hoy_optimizado,Transbordo en fondeo con gabarras nuevas,,op_sc=offshore_optimizado;op_sz=offshore_optimizado;infra_sc=ninguna;infra_sz=ninguna;hub=ninguno;ruta3=actual_paletizada;flota_transbordo=gabarras_nuevas,2,
+galapagos,como_hoy_optimizado,,buque_principal=convencional,itinerario=mixto,,
+galapagos,hub_baltra,Hub en Baltra + feeder,,op_sc=offshore_actual;op_sz=cruce_desde_hub;infra_sc=ninguna;infra_sz=ninguna;ruta3=feeder_desde_hub;flota_transbordo=gabarras_actuales;origen_ruta3=mismo_terminal,3,El feeder reparte a las islas; cruce del canal a Santa Cruz
+galapagos,hub_baltra,,buque_principal=convencional|multiproposito,hub=baltra_multiproposito,,
+galapagos,hub_baltra,,buque_principal=roro,hub=baltra_roro,,
+galapagos,hub_baltra,,buque_principal=lolo,hub=baltra_lolo,,
+galapagos,inversion_sc_sz,Inversión en San Cristóbal y Santa Cruz,,hub=ninguno;ruta3=actual_paletizada;flota_transbordo=gabarras_actuales,4,Atraque directo en las dos islas
+galapagos,inversion_sc_sz,,buque_principal=roro,op_sc=roro_rampa;op_sz=roro_rampa;infra_sc=rampa_roro;infra_sz=rampa_roro,,
+galapagos,inversion_sc_sz,,buque_principal=lolo,op_sc=directo_muelle;op_sz=directo_muelle;infra_sc=multiproposito;infra_sz=multiproposito,,
+galapagos,inversion_sc_sz,,buque_principal=convencional|multiproposito,op_sc=directo_muelle;op_sz=directo_muelle;infra_sc=mejora_muelle;infra_sz=mejora_muelle,,
+galapagos,como_hoy,,guayaquil=G1,origen_ruta3=caraguay,,
+galapagos,como_hoy_optimizado,,guayaquil=G1,origen_ruta3=caraguay,,
+galapagos,inversion_sc_sz,,guayaquil=G1,origen_ruta3=caraguay,,

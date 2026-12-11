@@ -1,0 +1,41 @@
+decision,role,area,option,label,island,stop_node,transfer,origin,activates_nodes,activates_links,provides,requires,investment,source,status,notes
+guayaquil,origin,continente,G0,Configuración actual (PuertoGal + Caraguay),,caraguay,,caraguay,puertogal;caraguay,L_pg_cg,atraque@caraguay,,0,ALG 23/11/2026,supuesto,
+guayaquil,origin,continente,G1,Terminal RoRo,,gye_terminal_nueva,,gye_terminal_nueva,puertogal;gye_terminal_nueva,L_pg_gn,atraque@gye_terminal_nueva;rampa_roro@gye_terminal_nueva,,1,ALG 23/11/2026,supuesto,
+guayaquil,origin,continente,G2,Terminal multipropósito (RoRo y LoLo),,gye_terminal_nueva,,gye_terminal_nueva,puertogal;gye_terminal_nueva,L_pg_gn,atraque@gye_terminal_nueva;rampa_roro@gye_terminal_nueva;grua_lolo@gye_terminal_nueva;almacen@gye_terminal_nueva;paletizado@gye_terminal_nueva,,1,ALG 23/11/2026,supuesto,
+guayaquil,origin,continente,G3,Optimización de las instalaciones actuales,,caraguay,,caraguay,puertogal;caraguay,L_pg_cg,atraque@caraguay,,1,ALG 23/11/2026,supuesto,Productividad y equipamiento: parámetros pendientes
+buque_principal,main_vessel,maritimo,convencional,Buque de carga general con medios propios,,,,,,,,,0,ALG 23/11/2026,supuesto,Requisitos en vessel_types.csv
+buque_principal,main_vessel,maritimo,lolo,Portacontenedores sin grúas propias,,,,,,,,,0,ALG 23/11/2026,supuesto,Requisitos en vessel_types.csv
+buque_principal,main_vessel,maritimo,roro,Buque RoRo,,,,,,,,,0,ALG 23/11/2026,supuesto,Requisitos en vessel_types.csv
+buque_principal,main_vessel,maritimo,multiproposito,Buque multipropósito con grúas propias,,,,,,,,,0,ALG 23/11/2026,supuesto,Requisitos en vessel_types.csv
+itinerario,itinerary,maritimo,multiescala,Un viaje del buque principal descarga en San Cristóbal y en Santa Cruz,,,multiescala,,,,,,0,ALG 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,Rotación descrita por ALG (23/11/2026); 185 + 65 contenedores por buque (lámina p. 6)
+itinerario,itinerary,maritimo,punto_a_punto,Ruta 1 (San Cristóbal) y Ruta 2 (Santa Cruz) separadas,,,punto_a_punto,,,,,,0,ALG 23/11/2026; lámina ALG 1.1.A p. 5,supuesto,Lámina ALG p. 1: tres rutas punto a punto
+itinerario,itinerary,maritimo,mixto,Unos viajes hacen las dos islas y otros una sola (fracción f en el registro),,,mixto,,,,,,0,ALG 23/11/2026,supuesto,Situación actual según ALG (23/11/2026)
+op_sc,island_op,galapagos,offshore_actual,Transbordo offshore actual en San Cristóbal,san_cristobal,sc_fondeo,offshore,,sc_fondeo;sc_muelle;sc_desconsolidacion,,,,0,ALG 23/11/2026,supuesto,
+op_sc,island_op,galapagos,offshore_optimizado,Transbordo offshore con nuevas gabarras,san_cristobal,sc_fondeo,offshore,,sc_fondeo;sc_muelle;sc_desconsolidacion,,,,0,ALG 23/11/2026,supuesto,Exige flota_transbordo = gabarras_nuevas
+op_sc,island_op,galapagos,directo_muelle,Atraque directo en Puerto Baquerizo Moreno,san_cristobal,sc_muelle,directo,,sc_muelle;sc_desconsolidacion,,,atraque_directo@sc_muelle,0,ALG 23/11/2026,supuesto,
+op_sc,island_op,galapagos,roro_rampa,Descarga RoRo por rampa en San Cristóbal,san_cristobal,sc_muelle,directo,,sc_muelle;sc_desconsolidacion,,,atraque_directo@sc_muelle;rampa_roro@sc_muelle,0,ALG 23/11/2026,supuesto,
+op_sz,island_op,galapagos,offshore_actual,Transbordo offshore actual en Itabaca,santa_cruz,itabaca_fondeo,offshore,,itabaca_fondeo;itabaca_muelle;puerto_ayora,,,,0,ALG 23/11/2026,supuesto,
+op_sz,island_op,galapagos,offshore_optimizado,Transbordo offshore en Itabaca con nuevas gabarras,santa_cruz,itabaca_fondeo,offshore,,itabaca_fondeo;itabaca_muelle;puerto_ayora,,,,0,ALG 23/11/2026,supuesto,Exige flota_transbordo = gabarras_nuevas
+op_sz,island_op,galapagos,directo_muelle,Atraque directo en Santa Cruz,santa_cruz,itabaca_muelle,directo,,itabaca_muelle;puerto_ayora,,,atraque_directo@itabaca_muelle,0,ALG 23/11/2026,supuesto,
+op_sz,island_op,galapagos,roro_rampa,Descarga RoRo por rampa en Santa Cruz,santa_cruz,itabaca_muelle,directo,,itabaca_muelle;puerto_ayora,,,atraque_directo@itabaca_muelle;rampa_roro@itabaca_muelle,0,ALG 23/11/2026,supuesto,
+op_sz,island_op,galapagos,cruce_desde_hub,Santa Cruz abastecida desde Baltra por el canal de Itabaca,santa_cruz,,cruce,,itabaca_muelle;puerto_ayora,,,,0,ALG 23/11/2026,supuesto,Solo con hub en Baltra
+infra_sc,island_infra,galapagos,ninguna,Sin inversión en San Cristóbal,san_cristobal,,,,,,,,0,ALG 23/11/2026,supuesto,
+infra_sc,island_infra,galapagos,mejora_muelle,Mejora del muelle para atraque directo,san_cristobal,,,,,,atraque_directo@sc_muelle,,1,ALG 23/11/2026,supuesto,
+infra_sc,island_infra,galapagos,rampa_roro,Rampa RoRo en San Cristóbal,san_cristobal,,,,,,atraque_directo@sc_muelle;rampa_roro@sc_muelle,,1,ALG 23/11/2026,supuesto,
+infra_sc,island_infra,galapagos,multiproposito,Instalación multipropósito en San Cristóbal,san_cristobal,,,,,,atraque_directo@sc_muelle;rampa_roro@sc_muelle;grua_lolo@sc_muelle;almacen@sc_muelle;paletizado@sc_muelle,,1,ALG 23/11/2026,supuesto,
+infra_sz,island_infra,galapagos,ninguna,Sin inversión en Santa Cruz,santa_cruz,,,,,,,,0,ALG 23/11/2026,supuesto,
+infra_sz,island_infra,galapagos,mejora_muelle,Mejora del muelle para atraque directo,santa_cruz,,,,,,atraque_directo@itabaca_muelle,,1,ALG 23/11/2026,supuesto,
+infra_sz,island_infra,galapagos,rampa_roro,Rampa RoRo en Santa Cruz,santa_cruz,,,,,,atraque_directo@itabaca_muelle;rampa_roro@itabaca_muelle,,1,ALG 23/11/2026,supuesto,
+infra_sz,island_infra,galapagos,multiproposito,Instalación multipropósito en Santa Cruz,santa_cruz,,,,,,atraque_directo@itabaca_muelle;rampa_roro@itabaca_muelle;grua_lolo@itabaca_muelle;almacen@itabaca_muelle;paletizado@itabaca_muelle,,1,ALG 23/11/2026,supuesto,
+hub,hub,galapagos,ninguno,Sin hub,,,,,,,,,0,ALG 23/11/2026,supuesto,
+hub,hub,galapagos,baltra_lolo,Hub en Baltra con terminal LoLo,,baltra_hub,,,baltra_hub,,atraque_directo@baltra_hub;grua_lolo@baltra_hub;almacen@baltra_hub;paletizado@baltra_hub,,1,ALG 23/11/2026,supuesto,
+hub,hub,galapagos,baltra_roro,Hub en Baltra con terminal RoRo,,baltra_hub,,,baltra_hub,,atraque_directo@baltra_hub;rampa_roro@baltra_hub;almacen@baltra_hub,,1,ALG 23/11/2026,supuesto,
+hub,hub,galapagos,baltra_multiproposito,Hub en Baltra multipropósito,,baltra_hub,,,baltra_hub,,atraque_directo@baltra_hub;rampa_roro@baltra_hub;grua_lolo@baltra_hub;almacen@baltra_hub;paletizado@baltra_hub,,1,ALG 23/11/2026,supuesto,
+ruta3,ruta3,maritimo,actual_paletizada,Ruta 3 independiente con carga paletizada,,isabela_fondeo;floreana_fondeo,,,isabela_fondeo;puerto_villamil;floreana_fondeo;puerto_velasco_ibarra,,,,0,ALG 23/11/2026,supuesto,Buque dedicado (hoy Isabella)
+ruta3,ruta3,maritimo,integrada_principal,Isabela y Floreana en la ruta del buque principal,,isabela_fondeo;floreana_fondeo,,,isabela_fondeo;puerto_villamil;floreana_fondeo;puerto_velasco_ibarra,,,,0,ALG 23/11/2026,supuesto,Modelada solo con transbordo offshore en San Cristóbal e Itabaca
+ruta3,ruta3,maritimo,feeder_desde_hub,Isabela y Floreana abastecidas desde el hub de Baltra,,isabela_fondeo;floreana_fondeo,,,isabela_fondeo;puerto_villamil;floreana_fondeo;puerto_velasco_ibarra,,,,0,ALG 23/11/2026,supuesto,
+origen_ruta3,ruta3_origin,continente,mismo_terminal,La Ruta 3 sale del mismo terminal que el buque principal,,,,,,,,,0,ALG 24/11/2026,supuesto,"Con G0 o G3, Caraguay; con G2 (multipropósito, admite carga paletizada), la terminal nueva de PuertoGal"
+origen_ruta3,ruta3_origin,continente,caraguay,La Ruta 3 sigue saliendo de Caraguay (porteo desde PuertoGal),,,,caraguay,caraguay,L_pg_cg,atraque@caraguay,,0,ALG 24/11/2026,supuesto,"Caso de una terminal RoRo en PuertoGal (G1), que no atiende la carga paletizada de la Ruta 3 (ALG 24/11/2026)"
+origen_ruta3,ruta3_origin,continente,storeocean,La Ruta 3 sale del muelle privado de StoreOcean,,,,storeocean,storeocean,L_pg_so,atraque@storeocean,,0,ALG 24/11/2026; lámina ALG 1.1.A,supuesto,Alternativa privada a Caraguay; operación en StoreOcean (días de carga y productividad) pendiente
+flota_transbordo,transfer_fleet,galapagos,gabarras_actuales,Gabarras y barcazas actuales,,,,,,,,,0,ALG 23/11/2026,supuesto,
+flota_transbordo,transfer_fleet,galapagos,gabarras_nuevas,Nuevas gabarras (capacidad y número parametrizables),,,,,,,,,1,ALG 23/11/2026,supuesto,

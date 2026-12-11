@@ -5,12 +5,11 @@ from collections import defaultdict
 
 from gls.config.registry import COLUMNS, Registry
 from gls.config.vocab import (
-    DISTRIBUTIONS, DISTRIBUTIONS_NEED_RANGE, ID_PREFIXES, ISLANDS, MODULES, STATUSES, UNITS,
+    CAPEX_METHODS, DESTINATION_ISLANDS, DISTRIBUTIONS, DISTRIBUTIONS_NEED_RANGE, EDITABLE_BY, ID_PREFIXES,
+    ISLANDS, MODULES, STATUSES, UNITS,
 )
 
 from .base import CheckResult, Status, from_issues, ok
-
-DESTINATION_ISLANDS = ("santa_cruz", "san_cristobal", "isabela", "floreana")
 
 
 def check_columns(reg: Registry) -> CheckResult:
@@ -28,7 +27,7 @@ def check_unique_ids(reg: Registry) -> CheckResult:
 
 
 def check_source_status(reg: Registry) -> CheckResult:
-    """Regla de la spec: un parámetro sin source o sin status hace fallar los checks."""
+    """Regla de la spec: sin source, status o editable_by, el check falla."""
     issues = []
     for p in reg.params:
         if not p.source:
@@ -39,7 +38,15 @@ def check_source_status(reg: Registry) -> CheckResult:
             issues.append(f"{p.id}: status '{p.status}' no válido")
         if p.year is None:
             issues.append(f"{p.id}: sin año de la fuente")
-    return from_issues("registro.fuente_y_estado", issues)
+        if not p.editable_by:
+            issues.append(f"{p.id}: sin editable_by")
+        elif p.editable_by not in EDITABLE_BY:
+            issues.append(f"{p.id}: editable_by '{p.editable_by}' no válido")
+        if p.capex_method not in CAPEX_METHODS:
+            issues.append(f"{p.id}: capex_method '{p.capex_method}' no válido (paramétrico/fijo/na)")
+        elif p.capex_method != "na" and p.module != "costs":
+            issues.append(f"{p.id}: capex_method solo aplica al módulo costs")
+    return from_issues("registro.fuente_estado_gobierno", issues)
 
 
 def check_method_for_estimates(reg: Registry) -> CheckResult:
@@ -62,9 +69,9 @@ def check_vocab(reg: Registry) -> CheckResult:
 
 
 def check_units(reg: Registry) -> CheckResult:
-    """Check 3 (nivel registro): toda cifra lleva una unidad del vocabulario común."""
+    """Check 4c (nivel registro): toda cifra lleva una unidad del vocabulario común."""
     issues = [f"{p.id}: unidad '{p.unit}' fuera del vocabulario" for p in reg.params if p.unit not in UNITS]
-    return from_issues("registro.unidades", issues)
+    return from_issues("4c.unidades_registro", issues)
 
 
 def check_values_and_ranges(reg: Registry) -> CheckResult:
@@ -89,16 +96,16 @@ def check_values_and_ranges(reg: Registry) -> CheckResult:
 
 
 def check_shares(reg: Registry) -> CheckResult:
-    """Check 4: cada grupo de repartos (`*.share.*`) suma 1."""
+    """Check 4b: cada grupo de repartos (`*.share.*`) suma 1."""
     tol = reg.get("chk.tol.shares")
     groups: dict[str, float] = defaultdict(float)
     for p in reg.params:
         if p.share_group and p.base is not None:
             groups[p.share_group] += p.base
     if not groups:
-        return CheckResult("4.repartos_suman_1", Status.SKIP, "No hay grupos de repartos")
+        return CheckResult("4b.repartos_suman_1", Status.SKIP, "No hay grupos de repartos")
     issues = [f"{g}: suma {s:.4f}" for g, s in groups.items() if abs(s - 1) > tol]
-    return from_issues("4.repartos_suman_1", issues, ok_message=f"{len(groups)} grupo(s) suman 1 (tol {tol})")
+    return from_issues("4b.repartos_suman_1", issues, ok_message=f"{len(groups)} grupo(s) suman 1 (tol {tol})")
 
 
 def check_totals_vs_islands(reg: Registry) -> CheckResult:
@@ -122,9 +129,18 @@ def check_totals_vs_islands(reg: Registry) -> CheckResult:
     return from_issues("registro.total_vs_islas", issues, ok_message=f"Cuadran: {', '.join(checked)} (tol {tol:.0%})")
 
 
+def check_variables_grouped(reg: Registry) -> CheckResult:
+    """Toda variable cae en un bloque y grupo del diccionario (data/inputs/variable_groups.csv)."""
+    from gls.config.variables import unclassified
+
+    miss = unclassified(reg)
+    return from_issues("registro.variables_agrupadas", [f"{m}: sin bloque ni grupo en variable_groups.csv" for m in miss],
+                       ok_message="Todas las variables tienen bloque y grupo")
+
+
 ALL = (
     check_columns, check_unique_ids, check_source_status, check_method_for_estimates,
-    check_vocab, check_units, check_values_and_ranges, check_shares, check_totals_vs_islands,
+    check_vocab, check_units, check_values_and_ranges, check_shares, check_totals_vs_islands, check_variables_grouped,
 )
 
 

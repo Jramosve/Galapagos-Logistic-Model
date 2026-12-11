@@ -1,0 +1,24 @@
+# Escenario base — registro base sin overrides. Corre las cuatro alternativas.
+name: sensibilidad_regresion_pib
+description: "Sensibilidad — consumo por habitante ligado al PIB (regresión 2016–2025 sin 2024; 1,6163x − 0,0085; R² 0,62)."
+registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
+
+simulation:
+  n_sims: 1000
+  seed: 20261104
+
+policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
+tourism_scenario: bajo   # organico (upside) | bajo (base) | limitado (downside)
+intensity_driver: gdp        # consumo por habitante = f(PIB) (regresión ALG anclada)
+driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
+perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
+alternatives: [A, A1, C1, C2, B, B2]
+
+percentiles:             # validados contra gov.pct.* del registro
+  base_case: 50
+  lenders: 10
+  capacity: 90
+
+demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
+
+overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*

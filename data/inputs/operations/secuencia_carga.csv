@@ -1,0 +1,5 @@
+order,stage,short,day_from,day_to,categories,color,description,source,status
+1,Carga pesada y construcción,Carga pesada y construcción,1,3,cemento;ferreteria,#0A2F5C,Se recibe primero y se estiba al fondo del buque: baja el centro de gravedad vertical y mejora la estabilidad en la navegación y en la descarga,Lámina ALG «Recepción y consolidación de carga» (25/11/2026),verificado
+2,"Carga media, menaje y carga general","Carga media, menaje y carga general",4,7,viveres;bebidas;balanceado;legumbres;gas;otros,#0070C0,"Muebles, electrodomésticos y carga general, encima de la carga pesada",Lámina ALG «Recepción y consolidación de carga» (25/11/2026),verificado
+3,Reefer y perecederos,Reefer,8,8,,#00A99D,Entran el día previo al zarpe y viajan conectados a power packs para no romper la cadena de frío,Lámina ALG «Recepción y consolidación de carga» (25/11/2026),verificado
+4,Zarpe,Zarpe,9,9,,#F0A04B,Salida del buque,Lámina ALG «Recepción y consolidación de carga» (25/11/2026),verificado

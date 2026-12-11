@@ -9,6 +9,8 @@ from .runner import has_failures, run_all
 
 
 def main(argv=None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):          # consolas de Windows en cp1252: no romper al imprimir «σ»
+        sys.stdout.reconfigure(errors="replace")
     argv = sys.argv[1:] if argv is None else argv
     sc = load_scenario(argv[0] if argv else "base")
     results = run_all(sc)

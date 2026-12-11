@@ -35,3 +35,16 @@ def edit_registry(path: Path, pid: str, **changes) -> None:
 @pytest.fixture
 def base_scenario_path() -> Path:
     return SCENARIOS_DIR / "base.yaml"
+
+
+@pytest.fixture(scope="module")
+def base_scenario_path_module() -> Path:
+    return SCENARIOS_DIR / "base.yaml"
+
+
+@pytest.fixture(scope="session")
+def neutral_wb(tmp_path_factory) -> Path:
+    """Libro de demanda neutro (plantilla: crecimientos 0, capas apagadas), independiente del libro vivo."""
+    from gls.config.demand_workbook import build_template
+
+    return build_template(tmp_path_factory.mktemp("wb") / "neutral.xlsx")

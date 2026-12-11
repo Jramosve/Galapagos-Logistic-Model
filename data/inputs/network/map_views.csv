@@ -1,0 +1,9 @@
+id,label,lat,lon,zoom,nodes,source,status
+ruta,Guayaquil – Galápagos,-1.55,-85.0,4.6,,ALG (presentación del dashboard),aproximada
+archipielago,Archipiélago,-0.85,-90.3,8.3,,ALG (presentación del dashboard),aproximada
+san_cristobal,San Cristóbal · Puerto Baquerizo Moreno,-0.8985,-89.6125,14.2,sc_fondeo;sc_muelle;sc_desconsolidacion,ALG (presentación del dashboard),aproximada
+santa_cruz,Santa Cruz · Itabaca – Puerto Ayora,-0.61,-90.295,10.4,itabaca_fondeo;itabaca_muelle;puerto_ayora;baltra_hub,ALG (presentación del dashboard),aproximada
+itabaca,Santa Cruz · Canal de Itabaca (detalle),-0.47,-90.28,13.6,itabaca_fondeo;itabaca_muelle;baltra_hub,ALG (presentación del dashboard),aproximada
+isabela,Isabela · Puerto Villamil,-0.9615,-90.963,14.6,isabela_fondeo;puerto_villamil,ALG (presentación del dashboard),aproximada
+floreana,Floreana · Puerto Velasco Ibarra,-1.2735,-90.4895,15.2,floreana_fondeo;puerto_velasco_ibarra,ALG (presentación del dashboard),aproximada
+guayaquil,Guayaquil · PuertoGal y Caraguay,-2.22,-79.888,12.8,puertogal;caraguay,ALG (presentación del dashboard),aproximada

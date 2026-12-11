@@ -1,28 +1,83 @@
 # Modelo logístico — APP Galápagos (ALG–D&O)
 
 Modelo del sistema logístico de abastecimiento de Galápagos (Bloque 1, Prefactibilidad y CNI).
-Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). Especificación: [`docs/model_spec.md`](docs/model_spec.md).
+Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). Especificación: [`docs/model_spec.md`](docs/model_spec.md) v0.2 (arquitectura v5).
 
-## Estado: paso 1 de la hoja de ruta
-- Estructura del repositorio según la spec §2 (los módulos de cálculo están vacíos).
-- Registro de inputs `data/inputs/input_registry.csv` con los datos de partida de la propuesta,
-  el gobierno de percentiles, los parámetros de resiliencia y las tolerancias de los checks.
-- Carga y validación del registro y de los escenarios (`src/gls/config`).
-- Checks automáticos (`src/gls/checks`): integridad del registro, escenario y checks 1–6 de la spec
-  (los que dependen de módulos aún no construidos dan SKIP).
+## Estado (30/11/2026)
+
+| Bloque | Estado | Qué hace hoy | Qué falta |
+|---|---|---|---|
+| B1 Demanda | Implementado | Monte Carlo por isla, categoría y mes; calibrado a 2025 (87.563 t) | 4 capas aleatorias apagadas por falta de parámetros (Dirichlet de composición e isla, eventos, crecimiento incierto): los percentiles están condicionados a eso. Remuestreo del histórico solo si existe `data/raw/historicos_sptmf.xlsx` |
+| B2 Red | Implementado | Motor de configuraciones, rutas, flujos y dimensionamiento preliminar | Reparto oficial por isla (la Ruta 3 sale +61 % en escalas frente a 2025) |
+| Diseño de capacidades | Stub | Solo la demanda de diseño por isla | Patio, muelle y atraques (NaN): llegan con B4 |
+| B3 Operación | Parcial | SimPy de un año: rutas 1-2, Ruta 3 y feeder desde el hub; flota y calendario en `fleet_opt` | A1, B1, B, C y D sin simular hasta tener sus datos de diseño; variabilidad de la carga por escala sin calibrar (aproximación por buque y mes) |
+| Iteración de flota B2 ↔ B3 | No implementada | El orquestador repite B2 → B3 con el mismo diseño | Criterio de parada y coste (B4) |
+| B4 Costes | Cerrado (v1.0, 30/11/2026) | Estructura activa por escenario; cantidades por ratios; CapEx con calendario de obra y reposición; OpEx por tramo con salarios por nivel; lentes sistema y actor; resumen por escenario en el dashboard (`docs/b4_model_spec.md`, `notebooks/b4_validacion.ipynb`) | Datos de la hoja «Pendientes» de `docs/b4_costes_unitarios.xlsx` (29 imprescindibles); valor de buques, gabarras y dragado más adelante |
+| B5 Financiero, B6 Ambiental | Stub | — | B4, perímetro y precios sombra |
+| B7 Decisión | Parcial | Percentiles y abanicos de demanda | Ranking: no se presenta hasta que todas las alternativas tengan la misma cobertura y existan B4 y B5 |
+
+Checks: `python -m gls.checks base` (SKIP = el bloque que da el dato no existe o falta un input; nunca cuenta como aprobado). Semillas: B1 usa la del escenario y B3 la suya (`ops.sim.seed`), y las dos se imprimen al ejecutar `python -m gls.orchestrator`.
 
 ## Uso
 ```bash
 pip install -e ".[dev]"
-python -m gls.checks base      # o: gls-check base ; sale con código 1 si hay algún FAIL
+python -m gls.checks base        # o gls-check base; sale con código 1 si hay algún FAIL
+python -m gls.orchestrator base  # o gls-run base; resumen de la cadena
+python -m gls.reports base       # o gls-forecast base; abanicos de demanda → outputs/demanda_base.xlsx
 pytest
 ```
 
+## Estructura
+| Ruta | Contenido |
+|---|---|
+| `data/inputs/input_registry.csv` | Registro de parámetros (única fuente) |
+| `data/inputs/demand_parameters.xlsx` | Libro de parámetros de demanda (se fusiona con el registro) |
+| `data/inputs/categories.csv` | Categorías ABG y su driver de demanda |
+| `data/templates/historicos_carga_plantilla.xlsx` | Plantilla de históricos (el archivo relleno va a `data/raw/`) |
+| `data/inputs/islands.csv`, `vessel_catalog.csv`, `fleet_authorized_2026.csv` | Tablas de dimensiones con fuente y estado |
+| `data/scenarios/*.yaml` | Escenarios: alternativas, perímetro, régimen, percentiles, overrides |
+| `src/gls/config/` | Carga y validación del registro y los escenarios |
+| `src/gls/{demand,network,operations,costs,finance,environment,evaluation}/` | Bloques B1–B7 |
+| `src/gls/contracts.py`, `src/gls/orchestrator.py` | Contratos y orquestador |
+| `src/gls/checks/` | Checks del registro, del escenario, de la cadena y del modelo |
+
 ## Convenciones del registro
-- `id` = `<prefijo>.<concepto>[.<isla|categoría>]`. Prefijos por módulo: `dem`, `net`, `ops`, `cost`, `fin`, `imp`, `chk`; `gov` para el gobierno de percentiles.
-- Repartos: los ids con `.share.` forman un grupo que debe sumar 1 (check 4).
-- Totales: `<prefijo>.total` se contrasta con la suma de `<prefijo>.<isla>` cuando están las cuatro islas.
-- Sin rango conocido → `low`/`high` vacíos y `distribution = fixed`. No se inventan rangos.
-- `status`: verificado (contrastado con fuente primaria) / estimado (con `method`) / supuesto.
-- Los catálogos (`islands.csv`, `vessel_catalog.csv`, `fleet_authorized_2026.csv`) son tablas de dimensiones con fuente y estado; los parámetros numéricos (distancias, calados, costes) van al registro.
+- `id` = `<prefijo>.<concepto>[.<isla|categoría>]`. Prefijos: `dem`, `net`, `ops`, `cost`, `fin`, `env`, `chk`; `gov` para el gobierno de percentiles.
+- `editable_by`: `cliente` (escenario, editable en el dashboard) o `ALG` (bloqueado). `capex_method`: `paramétrico`, `fijo` o `na` (solo en `costs`).
+- Repartos: los ids con `.share.` forman grupos que suman 1. Totales: `<prefijo>.total` se contrasta con la suma por isla.
+- Sin rango conocido: `low`/`high` vacíos y `distribution = fixed`. Lo desconocido es NaN o SKIP, nunca cero.
 - `data/raw/` no se versiona (confidencialidad).
+
+## Dashboard
+
+```bash
+pip install -e ".[app]"
+streamlit run app/Inicio.py
+```
+
+En Windows, si Python se queda colgado al arrancar (consulta WMI de `platform` en Python 3.12), usa el lanzador:
+
+```bash
+python dashboard.py
+```
+
+Dos vistas (selector en el menú lateral):
+- **Estándar** (CAF, MIT, decisores), organizada por decisiones: 1 · Resumen (las cinco preguntas: carga, solución, flota,
+  plazos, coste; mapa y avisos), 2 · Configurar escenario (gestor de escenarios con el «Caso base ALG» protegido; supuestos del
+  cliente; qué cambia frente al caso base y por qué), 3 · Comparar alternativas (mismas cifras para todas, con su cobertura; sin
+  ranking), 4 · Simulador (visor animado), 5 · Datos y fuentes, 6 · Validación, avisos y exportación (Excel con escenario, fecha
+  y versión del modelo; limitaciones conocidas).
+- **Avanzado** (equipo técnico): añade B1 · Demanda, B2 · Red logística y B3 · Operación.
+
+**Editar datos:** en «Datos y fuentes» todos los valores del registro se pueden cambiar (valor, rango, estado, fuente,
+notas); al aplicar, todo el modelo se recalcula con ellos. Los cambios se guardan con el escenario y se descargan en un Excel
+que pasa al código base con `python -m gls.config.sources.registry_edits cargar <cambios.xlsx>`. En B2 y B3 (modo avanzado)
+la solución propia se puede guardar como escenario para compararla.
+
+Los escenarios se guardan en `outputs/escenarios/` (no versionado): cada uno recoge la solución de B2, la flota de B3 y el
+valor de todos los controles, y al cargarlo el dashboard vuelve exactamente a ese estado. Los escenarios protegidos (el caso
+base y los que ALG apruebe en modo avanzado) no se pueden sobrescribir ni borrar.
+
+Logos: coloca los archivos oficiales en `app/assets/logos/` (`alg.png`, `caf.png`, `dyo.png`, `galapagos.png`; ver
+`LEEME.md`). Las imágenes de satélite (Esri World Imagery) las descarga el navegador: hace falta conexión a internet.
+Las coordenadas de los nodos están en `data/inputs/network/nodes.csv` (lat, lon) y las vistas del mapa en `map_views.csv`.
