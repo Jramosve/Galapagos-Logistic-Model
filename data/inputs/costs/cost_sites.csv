@@ -7,3 +7,6 @@ hub,islas,baltra_hub,Hub de Baltra,Baltra hub,hub=baltra_lolo|baltra_roro|baltra
 canal,islas,baltra_canal,Cruce del canal de Itabaca (muelle M6 de Baltra),Itabaca channel crossing (Baltra M6 pier),hub=baltra_lolo|baltra_roro|baltra_multiproposito,
 isa,islas,puerto_villamil,Isabela (Puerto Villamil),Isabela (Puerto Villamil),nunca,"Sin inversión (ALG 26/11/2026): carga mínima, calados reducidos y atraque directo muy complicado"
 flo,islas,puerto_velasco_ibarra,Floreana (Puerto Velasco Ibarra),Floreana (Puerto Velasco Ibarra),nunca,"Sin inversión (ALG 26/11/2026): carga mínima, calados reducidos y atraque directo muy complicado"
+isabela,islas,puerto_villamil,Isabela (Puerto Villamil),Isabela (Puerto Villamil),ruta3=feeder_desde_sc|feeder_desde_itabaca|feeder_desde_ayora,"Solo alternativa 6: muelle para el feeder (excepción a «sin inversión en Isabela ni Floreana», a validar)"
+floreana,islas,puerto_velasco_ibarra,Floreana (Puerto Velasco Ibarra),Floreana (Puerto Velasco Ibarra),ruta3=feeder_desde_sc|feeder_desde_itabaca|feeder_desde_ayora,"Solo alternativa 6: muelle para el feeder (excepción a «sin inversión en Isabela ni Floreana», a validar)"
+ayora,islas,puerto_ayora,Puerto Ayora (muelle del feeder),Puerto Ayora (feeder berth),ruta3=feeder_desde_ayora,Alternativa 6 con hub en Santa Cruz y feeder desde Puerto Ayora: hoy no hay muelle de carga

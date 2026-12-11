@@ -81,10 +81,13 @@ class _Look:
         return default
 
     def dist(self, a: str, b: str) -> float:
-        from gls.config.network_tables import dist_ids
+        from gls.config.network_tables import ROUTE_FACTOR_ID, dist_ids, straight_ids
         for pid in dist_ids(a, b):                 # directa, inversa o desde el otro punto de la bahía
             if pid in self.reg:
                 return self(pid, "")
+        for pid in straight_ids(a, b):             # sin derrota: línea recta × factor de ruta
+            if pid in self.reg:
+                return self(pid, "") * self(ROUTE_FACTOR_ID, "Factor de ruta sobre la distancia en línea recta")
         return self(f"net.dist.{a}.{b}.nm", f"Distancia {a}–{b}")
 
 
@@ -174,6 +177,12 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
                     speed_kn=look(f"net.vessel.{vt}.speed_kn", f"Velocidad del buque {vt}"), payload_t=payload,
                     capacity_t=look(f"net.vessel.{vt}.capacity_t", f"Capacidad de carga por escala del buque {vt}"),
                     patterns=patterns, headway_source=src, load_t_per_day=lp)
+        if role == "principal" and _island_hub(tables, plan):
+            # Alternativa 6 (Javi, 11/12/2026): flota del troncal fija (1 o 2 buques); el intervalo sale de la rotación.
+            n = look(TRUNK_VESSELS_ID, "Número de buques del troncal (alternativa 6)")
+            rot = line.load_days + sum(_pattern_days(p, line) for p in patterns) / max(1, len(patterns))
+            line.fleet, line.headway_days = n, (rot / n if n and not math.isnan(n) else NAN)
+            line.headway_source = f"rotación / nº de buques del troncal ({TRUNK_VESSELS_ID})"
         if math.isnan(line.fleet):
             rot = line.load_days + sum(_pattern_days(p, line) for p in patterns) / max(1, len(patterns))
             line.fleet = math.ceil(rot / line.headway_days) if not (math.isnan(rot) or math.isnan(line.headway_days)) else NAN
@@ -181,6 +190,17 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
         lines.append(line)
     lines += _feeder_lines(reg, tables, plan, gov, annual_t, notes)
     return lines, notes
+
+
+TRUNK_VESSELS_ID = "ops.trunk.vessels"
+HUB_ABG_ID = "ops.hub.abg_check_days"
+FEEDER_DERAT_ID = "ops.feeder.deratting_days"
+
+
+def _island_hub(tables: NetworkTables, plan) -> bool:
+    """Alternativa 6: hay feeder y no hay hub en Baltra (el feeder sale de San Cristóbal o de Santa Cruz)."""
+    has_feeder = any(tables.link(l)["mode"] == "maritimo_feeder" for p in plan.routes.values() for l in p)
+    return has_feeder and plan.config.get("hub", "ninguno") == "ninguno"
 
 
 def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_t: dict, notes: list) -> list[Line]:
@@ -191,7 +211,7 @@ def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_
     import itertools
 
     r3 = getattr(plan, "origin_r3", None)
-    dests, hub = {}, None
+    dests, hub, drop = {}, None, None
     for isl, path in plan.routes.items():
         if isl.startswith("retorno") or "|" in isl:
             continue
@@ -199,6 +219,8 @@ def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_
         if legs:
             hub, dest = tables.ends(legs[0], plan.origin, r3)[:2]
             dests.setdefault(dest, []).append(isl)
+            main = [lid for lid in path if tables.link(lid)["mode"] == "maritimo_principal"]
+            drop = tables.ends(main[-1], plan.origin, r3)[1] if main else hub   # donde el troncal deja la carga
     if not dests:
         return []
     look = _Look(reg)
@@ -235,12 +257,16 @@ def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_
         headway = 365 * payload / t if t else NAN
         src = "derivado: 365 × carga por escala / demanda del año"
     lp = look(f"ops.loadprod.{base}.t_per_day", f"Productividad de carga del feeder en el hub ({hopt})")
+    hub_days = 0.0
+    if _island_hub(tables, plan):   # alternativa 6: verificación ABG en el hub y desratización del feeder
+        hub_days = (look(HUB_ABG_ID, "Tiempo de verificación de la ABG en el hub (cross-dock precintado)")
+                    + look(FEEDER_DERAT_ID, "Tiempo de preparación del feeder (desratización certificada)"))
     line = Line(role=role, vessel_type=vt, origin=hub, origin_option=hopt, headway_days=headway,
                 fleet=look(f"ops.sched.{base}.fleet", "", optional=True),
-                load_days=payload / lp if lp == lp and lp else NAN, reception_days=0.0,
+                load_days=(payload / lp if lp == lp and lp else NAN) + hub_days, reception_days=0.0,
                 speed_kn=look(f"net.vessel.{vt}.speed_kn", "Velocidad del feeder"), payload_t=payload,
                 capacity_t=look(f"net.vessel.{vt}.capacity_t", "Capacidad por escala del feeder"),
-                patterns=[pat], headway_source=src, load_t_per_day=lp, source_hub=hub)
+                patterns=[pat], headway_source=src, load_t_per_day=lp, source_hub=drop or hub)
     if math.isnan(line.fleet):
         rot = line.load_days + _pattern_days(pat, line)
         line.fleet = math.ceil(rot / line.headway_days) if not (math.isnan(rot) or math.isnan(line.headway_days)) else NAN

@@ -50,7 +50,7 @@ Los parámetros numéricos viven en el registro (`input_registry.csv`), con esto
 | `op_sc`, `op_sz` | offshore actual · atraque directo · rampa RoRo; en Santa Cruz, además, cruce desde el hub |
 | `infra_sc`, `infra_sz` | ninguna · mejora del muelle (multipropósito) · rampa RoRo (RoRo) · muelle con grúa (LoLo) |
 | `hub` | ninguno · Baltra LoLo · Baltra RoRo · Baltra multipropósito |
-| `ruta3` | actual paletizada · feeder desde el hub · feeder desde San Cristóbal (alternativa 6: exige atraque directo y CFS en San Cristóbal, regla R16 sin hub) |
+| `ruta3` | actual paletizada · feeder desde el hub · alternativa 6 (hub insular, sin Baltra, regla R16): feeder desde San Cristóbal, desde Itabaca o desde Puerto Ayora, con almacén en el hub y atraque directo del feeder en Puerto Villamil y Puerto Velasco Ibarra |
 | `origen_ruta3` | mismo terminal que el buque principal · Caraguay (StoreOcean eliminado el 11/12/2026). Con una terminal **solo RoRo** en PuertoGal (G1), la carga paletizada de la Ruta 3 no se atiende allí y sigue saliendo de Caraguay (regla R13); con G2 (multipropósito) puede salir de la terminal nueva. Los enlaces `maritimo_ruta3` resuelven `ORIGEN` con este muelle (`NetworkTables.ends`); sus parámetros de operación son los de la operación actual de ese muelle (`origin_option`: G0 en Caraguay) |
 | `flota_transbordo` | gabarras actuales (gabarras nuevas eliminadas el 11/12/2026) |
 

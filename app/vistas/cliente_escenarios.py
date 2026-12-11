@@ -83,6 +83,19 @@ if not viable:
     from gls.network.engine import evaluate
     ev = evaluate(tb, tb.preset(alt_new))
     c[1].markdown(f'<div class="gls-note"><b>No es viable.</b> {"; ".join(ev.violations[:2])}</div>', unsafe_allow_html=True)
+alt6 = {}
+if alt_sel == "6" and viable:      # alternativa 6: hub insular y nº de buques del troncal (Javi, 11/12/2026)
+    hubs = [o for o in tb.options("ruta3") if o.startswith("feeder_desde_") and o != "feeder_desde_hub"]
+    HUB_LABEL = {"feeder_desde_sc": "San Cristóbal (La Predial)", "feeder_desde_itabaca": "Santa Cruz (Itabaca)",
+                 "feeder_desde_ayora": "Santa Cruz (feeder desde Puerto Ayora)"}
+    c6 = st.columns(3)
+    cur_hub = sol.get("cfg", {}).get("ruta3") if sol.get("preset") == alt_new else None
+    alt6["ruta3"] = c6[0].selectbox("Hub del feeder", hubs, index=hubs.index(cur_hub) if cur_hub in hubs else 0,
+                                    format_func=lambda o: HUB_LABEL.get(o, o), key="cli:hub6")
+    nv0 = int(tests.get("ops.trunk.vessels", reg0.get("ops.trunk.vessels")))
+    alt6["ops.trunk.vessels"] = c6[1].radio("Buques del troncal", [1, 2], index=[1, 2].index(nv0) if nv0 in (1, 2) else 1,
+                                            horizontal=True, key="cli:nv6",
+                                            help="Con 1 buque y salida semanal hacen falta ≥14 kn sobre ~1.400 mn")
 c2 = st.columns(3)
 e2e_max = c[2].number_input("Plazo máximo de entrega (días)", 5.0, 60.0, float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))),
                             1.0, key="cli:e2e", help="Desde la entrega en PuertoGal hasta el patio de la isla")
@@ -93,6 +106,9 @@ c2[1].selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disab
 if st.button("Aplicar supuestos", type="primary", disabled=not viable):
     tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max})
     cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
+    if alt6:
+        cfg = {**cfg, "ruta3": alt6["ruta3"]}
+        tests["ops.trunk.vessels"] = float(alt6["ops.trunk.vessels"])
     st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
                                     "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
                                     "name": tb.preset_label(alt_new)}

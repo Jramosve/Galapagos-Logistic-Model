@@ -307,6 +307,15 @@ def same_origin_port(nid: str, tables: "NetworkTables | None" = None) -> list[st
     return [o for o, r in nodes.iterrows() if o != nid and r["kind"] == "puerto_origen" and r["island"] == isl]
 
 
+ROUTE_FACTOR_ID = "net.dist.route_factor"
+
+
+def straight_ids(a: str, b: str) -> list[str]:
+    """Ids de distancia en línea recta (`.nm_straight`): se usan solo si no hay derrota, multiplicadas por el
+    factor de ruta `net.dist.route_factor` (alternativa 6, Javi 11/12/2026; a verificar con el derrotero del INOCAR)."""
+    return [f"net.dist.{a}.{b}.nm_straight", f"net.dist.{b}.{a}.nm_straight"]
+
+
 def dist_ids(a: str, b: str) -> list[str]:
     """Ids del registro con los que se puede leer la distancia a–b: directa, inversa y, si faltan, desde el otro
     punto de la misma bahía (muelle ↔ fondeo) o desde otro muelle de origen de la misma ría (Guayaquil)."""

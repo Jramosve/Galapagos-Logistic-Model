@@ -42,10 +42,13 @@ class Lookup:
         return NAN
 
     def dist(self, a: str, b: str, purpose: str) -> float:
-        from gls.config.network_tables import dist_ids
+        from gls.config.network_tables import ROUTE_FACTOR_ID, dist_ids, straight_ids
         for pid in dist_ids(a, b):                 # directa, inversa o desde el otro punto de la bahía
             if pid in self.reg:
                 return self(pid, purpose)
+        for pid in straight_ids(a, b):             # sin derrota: línea recta × factor de ruta
+            if pid in self.reg:
+                return self(pid, purpose) * self(ROUTE_FACTOR_ID, "Factor de ruta sobre la distancia en línea recta")
         return self(f"net.dist.{a}.{b}.nm", purpose)
 
 

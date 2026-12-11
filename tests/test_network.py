@@ -274,9 +274,9 @@ def test_drayage_to_origin_carries_all_cargo():
 
 @pytest.mark.parametrize("cid", ["6-MP", "6-RORO", "6-LOLO"])
 def test_alt6_ships_isabela_and_floreana_through_san_cristobal(tables, cid):
-    """Alternativa 6 (Javi, 11/12/2026): sin Ruta 3; la carga de Isabela y Floreana se descarga en San Cristóbal y sigue en buques pequeños."""
+    """Alternativa 6 (Javi, 11/12/2026): sin Ruta 3; la carga de Isabela y Floreana se descarga en San Cristóbal y sigue en feeder con atraque directo."""
     ev = evaluate(tables, tables.preset(cid))
-    for isl, leg in (("isabela", "L_scm_isf"), ("floreana", "L_scm_flf")):
+    for isl, leg in (("isabela", "L_scm_pv"), ("floreana", "L_scm_pvi")):
         assert ev.routes[isl][:2] == ["L_or_scm", leg]
     assert "almacen@sc_muelle" in ev.required
     assert not any(tables.link(l)["mode"] == "maritimo_ruta3" for p in ev.routes.values() for l in p)

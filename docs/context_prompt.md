@@ -103,7 +103,7 @@ incierto): los percentiles subestiman la incertidumbre.
   misma bahía (alias de bahía). Lo desconocido da NaN y va a `data_requests.csv`.
 - **Alternativas (ALG 11/12/2026):** 6 alternativas de inversión × 3 buques = 18 casos en `alternatives.csv`
   (`1-MP` … `6-LOLO`), 12 viables: 1 operativa actual, 2 hub en Baltra con Guayaquil como hoy y 3 mejora en PuertoGal
-  solo con multipropósito; 4 PuertoGal + muelles de San Cristóbal y Santa Cruz y 5 Baltra + PuertoGal y 6 (como la 4 sin Ruta 3: Isabela y Floreana desde San Cristóbal en buques pequeños) con los tres buques.
+  solo con multipropósito; 4 PuertoGal + muelles de San Cristóbal y Santa Cruz y 5 Baltra + PuertoGal y 6 (troncal directo con hub insular: Isabela y Floreana por feeder desde San Cristóbal, Itabaca o Puerto Ayora; 1 o 2 buques en el troncal, `ops.trunk.vessels`) con los tres buques.
   Multipropósito = tipo de la flota actual (el «convencional» se fusiona con él).
 - **Decisiones que quedan en B2:** `guayaquil` (G0 actual, G1 RoRo y G2 multipropósito/LoLo en PuertoGal),
   `buque_principal` (multipropósito, LoLo, RoRo), `itinerario` (multiescala), `op_sc`/`op_sz` (offshore actual, atraque

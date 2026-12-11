@@ -242,6 +242,12 @@ class Drivers:
                 return z, "", False
             j = self.islands.index("santa_cruz")
             return self.D_isl[:, :, j] * self.op, "", False
+        if key == "plan.t_feeder":                 # alternativa 6: carga de Isabela y Floreana que pasa por el hub insular
+            if not any(lg["mode"] == "maritimo_feeder" for lg in self.plan.legs) or self.plan.config.get("hub", "ninguno") != "ninguno":
+                return z, "", False
+            feeder_links = {lg["link"] for lg in self.plan.legs if lg["mode"] == "maritimo_feeder"}
+            fj = [j for j, i in enumerate(self.islands) if feeder_links & set(self.plan.routes.get(i, []))]
+            return self.D_isl[:, :, fj].sum(axis=2) * self.op, "", False
         if key == "plan.n_barges":
             opt = self.plan.config.get("flota_transbordo", "")
             vals = [p.base for p in self.reg.select(f"net.barge.{opt}.") if p.id.endswith(".count") and p.base is not None]

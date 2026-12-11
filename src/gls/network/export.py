@@ -34,6 +34,23 @@ REQUEST_KINDS = [
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
+    # Alternativa 6 (Javi, 11/12/2026): troncal directo con hub en San Cristóbal o Santa Cruz
+    ("ops.hub.abg_check_days", "days", "Tiempo de verificación de la ABG en el hub (cross-dock precintado, sin abrir la carga)", "ABG", "alta"),
+    ("ops.feeder.deratting_days", "days", "Tiempo de preparación del feeder con desratización certificada", "ABG / armadores", "alta"),
+    ("net.dist.route_factor", "ratio", "Factor de ruta sobre la distancia en línea recta (feeder desde Puerto Ayora)", "ALG / derrotero del INOCAR", "media"),
+    ("ops.yard.capacity_t_year.sc_muelle", "t/year", "Capacidad del patio de San Cristóbal (carga propia + Isabela + Floreana en la alternativa 6)",
+     "ALG / GAD San Cristóbal", "alta"),
+    ("ops.yard.capacity_t_year.itabaca_muelle", "t/year", "Capacidad del patio de Itabaca como hub (alternativa 6 con hub en Santa Cruz)", "ALG", "media"),
+    ("net.node.puerto_villamil.draft_m", "m", "Calado en el muelle de Puerto Villamil para el feeder", "Batimetría Bloque 2 / INOCAR", "alta"),
+    ("net.node.puerto_velasco_ibarra.draft_m", "m", "Calado en el muelle de Puerto Velasco Ibarra para el feeder", "Batimetría Bloque 2 / INOCAR", "alta"),
+    ("net.vessel.feeder.draft_m", "m", "Calado del feeder (referencia OIM «Zafer»: 4,5 m)", "ALG / armadores", "alta"),
+    ("net.dist.puerto_ayora.puerto_velasco_ibarra.nm_straight", "nm", "Distancia Puerto Ayora – Puerto Velasco Ibarra (feeder desde Puerto Ayora)",
+     "ALG / derrotero del INOCAR", "media"),
+    ("ops.resilience.safety_stock_days", "days", "Stock de seguridad en días por isla (redundancia de la alternativa 6)", "ALG / ABG", "media"),
+    ("ops.resilience.replacement_vessel_days", "days", "Días hasta tener un buque de sustitución si para uno del troncal", "ALG / armadores", "media"),
+    ("fin.penalty.usd_per_day_unsupplied", "USD/day", "Penalización por día sin suministro (placeholder para B5)", "D&O / ALG", "baja"),
+    ("mercado.roro_conro_80_120_teu", "—", "Disponibilidad en el mercado de RoRo o Con-Ro de 80–120 TEU con calado ≤4,5 m", "ALG / brokers", "alta"),
+    ("abg.protocolo_cross_dock", "—", "Protocolo de cross-dock precintado aprobado por la ABG (preconsolidación por isla en PuertoGal)", "ABG", "alta"),
     ("tiempos.prensa", "days", "Estancia en islas 7,25 d (5 + 2,25, vacíos en paralelo) frente a 12–15 d de prensa: ¿esperas de inspección, "
      "clima o libre plática?", "ALG / visita de campo", "media"),
     ("gabarras.numero", "count", "Número de gabarras del OPC en San Cristóbal y en Santa Cruz", "Seporgalsa", "alta"),
