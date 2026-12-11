@@ -45,7 +45,7 @@ def calibration_table(reg: Registry, ops, targets=None) -> list[dict]:
 
 def check_calibration(reg: Registry, ops_by_alt: dict, plans: dict) -> CheckResult:
     name = "B3.calibracion_itinerario"
-    ref = next((a for a, p in plans.items() if p.family == "A" and not p.infra_needs and not p.stub), None)
+    ref = next((a for a, p in plans.items() if p.family == "1" and not p.infra_needs and not p.stub), None)
     if ref is None or ref not in ops_by_alt or not ops_by_alt[ref].calibration:
         return CheckResult(name, Status.SKIP, "Sin comparador simulado")
     tol = 0.15
@@ -60,7 +60,7 @@ def check_calibration(reg: Registry, ops_by_alt: dict, plans: dict) -> CheckResu
 def check_load_variability(reg: Registry, ops_by_alt: dict, plans: dict, history_loaded: bool) -> CheckResult:
     """Variabilidad de la carga por escala frente a la aproximación SPTMF por buque y mes: sin calibrar."""
     name = "B3.variabilidad_por_escala"
-    ref = next((a for a, p in plans.items() if p.family == "A" and not p.infra_needs and not p.stub), None)
+    ref = next((a for a, p in plans.items() if p.family == "1" and not p.infra_needs and not p.stub), None)
     if ref is None or ref not in ops_by_alt or not ops_by_alt[ref].calibration:
         return CheckResult(name, Status.SKIP, "Sin comparador simulado")
     rows = calibration_table(reg, ops_by_alt[ref], PROXY_TARGETS)
@@ -90,7 +90,7 @@ def itinerary_ops(reg: Registry, run_result, n_sims: int = 200):
     contra ese itinerario aunque la base del modelo use la configuración actual de ALG."""
     from gls import operations
 
-    ref = next((a for a, p in run_result.plans.items() if p.family == "A" and not p.infra_needs and not p.stub), None)
+    ref = next((a for a, p in run_result.plans.items() if p.family == "1" and not p.infra_needs and not p.stub), None)
     ov = {k: reg.get(v) for k, v in ITINERARY_SETUP.items() if v in reg and k in reg}
     if ref is None or not ov:
         return run_result.ops

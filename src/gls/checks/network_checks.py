@@ -18,7 +18,7 @@ def check_calibration(reg: Registry, plans: dict) -> CheckResult:
     """La configuración comparador (familia A sin inversiones) debe reproducir las escalas de 2025."""
     name = "B2.calibracion_escalas_2025"
     tol = reg.get("chk.tol.calibration")
-    ref = next((p for p in plans.values() if p.family == "A" and not p.infra_needs and not p.stub), None)
+    ref = next((p for p in plans.values() if p.family == "1" and not p.infra_needs and not p.stub), None)
     if ref is None:
         return CheckResult(name, Status.SKIP, "Ninguna configuración comparador sin inversiones en el escenario")
     items = []
@@ -67,8 +67,66 @@ def check_plans(plans: dict) -> CheckResult:
     return from_issues("B2.configuraciones", warns, level=Status.WARN, ok_message=msg)
 
 
+HUB_YARD_ID = "ops.yard.capacity_t_year.{node}"
+
+
+def hub_yard_load(plan, tables) -> dict | None:
+    """Alternativa 6: carga anual que pasa por el patio del hub insular (la propia de la isla del hub más la que sigue
+    en feeder a Isabela y Floreana), con la demanda base y la de diseño. None si el plan no tiene hub insular."""
+    if plan.config.get("hub", "ninguno") != "ninguno":
+        return None
+    t = {l["link"]: (l["t_year_base"], l["t_year_design"]) for l in plan.legs}
+    feeder, own, hub = [0.0, 0.0], [0.0, 0.0], None
+    for isl, path in plan.routes.items():
+        if isl.startswith("retorno"):
+            continue
+        main = [lid for lid in path if tables.link(lid)["mode"] == "maritimo_principal"]
+        if any(tables.link(lid)["mode"] == "maritimo_feeder" for lid in path):
+            hub = tables.link(main[-1])["to"] if main else hub
+            lid = next(l for l in path if tables.link(l)["mode"] == "maritimo_feeder")
+            feeder = [feeder[k] + t.get(lid, (0.0, 0.0))[k] for k in (0, 1)]
+    if hub is None:
+        return None
+    for isl, path in plan.routes.items():
+        main = [lid for lid in path if tables.link(lid)["mode"] == "maritimo_principal"]
+        if isl.startswith("retorno") or not main or tables.link(main[-1])["to"] != hub:
+            continue
+        if any(tables.link(lid)["mode"] == "maritimo_feeder" for lid in path):
+            continue
+        own = [own[k] + t.get(path[-1], (0.0, 0.0))[k] for k in (0, 1)]
+    return {"hub": hub, "own_base": own[0], "feeder_base": feeder[0], "own_design": own[1], "feeder_design": feeder[1],
+            "total_design": own[1] + feeder[1]}
+
+
+def check_hub_yard(reg: Registry, tables, plans: dict) -> CheckResult:
+    """Aviso si la carga del patio del hub insular (alternativa 6) supera su capacidad; la capacidad es un input pendiente."""
+    name, items, warn = "B2.patio_hub_insular", [], False
+    for a, p in plans.items():
+        h = hub_yard_load(p, tables)
+        if h is None:
+            continue
+        inc = h["feeder_base"] / h["own_base"] if h["own_base"] else float("nan")
+        cid = HUB_YARD_ID.format(node=h["hub"])
+        cap = reg.param(cid).base if cid in reg else None
+        line = (f"{a}: patio de {h['hub']} {h['own_base']:,.0f} t propias + {h['feeder_base']:,.0f} t de Isabela y Floreana "
+                f"(+{inc:.0%}, base 2025); diseño {h['total_design']:,.0f} t/año").replace(",", ".")
+        if cap is None:
+            items.append(line + f"; capacidad pendiente ({cid})")
+            warn = True
+        elif h["total_design"] > float(cap):
+            items.append(line + f" > capacidad {float(cap):,.0f} t/año".replace(",", "."))
+            warn = True
+        else:
+            items.append(line + " dentro de la capacidad")
+    if not items:
+        return CheckResult(name, Status.SKIP, "Ninguna alternativa con hub insular en el escenario")
+    return CheckResult(name, Status.WARN if warn else Status.PASS,
+                       "Patio del hub insular: capacidad pendiente o superada" if warn else "Patio del hub insular dentro de su capacidad", items)
+
+
 def run(reg: Registry, tables, run_result=None) -> list[CheckResult]:
     out = [check_tables(tables), check_port_times(reg)]
     if run_result is not None:
-        out += [check_plans(run_result.plans), check_calibration(reg, run_result.plans)]
+        out += [check_plans(run_result.plans), check_calibration(reg, run_result.plans),
+                check_hub_yard(reg, tables, run_result.plans)]
     return out

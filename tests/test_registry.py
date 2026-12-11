@@ -105,9 +105,7 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "dem.cargo.in.2019.total_sptmf", 
                 "dem.growth.residents", "dem.growth.visitors", "dem.int.gdp.slope", "dem.int.gdp.intercept", "dem.int.gdp.sigma", "dem.int.gdp.sigma_level", "dem.int.sigma_level", "dem.mc.noise_rho", "dem.mc.noise_ramp_years",
                 "dem.vis.noise_sd", "dem.vis.target_growth", "dem.vis.target_until",
-                "ops.offshore.work_hours_per_day", "net.unit.t_per_teu", "net.unit.t_per_container", "net.itinerary.multistop_share",
-                # datos de diseño de las gabarras nuevas: llegan con la hoja docs/datos_diseno_opciones.xlsx (design_data)
-                "net.barge.gabarras_nuevas.capacity_containers", "ops.barge.gabarras_nuevas.cycle_hours",
+                "ops.offshore.work_hours_per_day", "net.unit.t_per_teu", "net.unit.t_per_container",
                 # B4: parámetros pedidos en docs/b4_costes_unitarios.xlsx (NaN y línea pendiente mientras falten)
                 "ops.fuel.port_t_per_day", "ops.fuel.sea_t_per_day", "ops.yard.density_t_per_m2", "ops.yard.dwell_days",
                 "ops.yard.gross_net", "ops.yard.max_utilization", "ops.yard.peak_factor",
@@ -116,6 +114,9 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "ops.transshipments", "ops.vessels"}  # B2: pendiente; se lee con Lookup y da NaN (data_requests)  # alternativas: senda/dem.vis.* o tasa constante
     from gls.config.sources.cost_inputs import DESIGN, PRIORITY
     optional |= {d[0] for d in DESIGN} | PRIORITY         # B4: pedidos en docs/b4_costes_unitarios.xlsx
+    # Alternativa 6: pendientes, en data_requests.csv (NaN mientras falten)
+    from gls.network.export import EXTRA_REQUESTS
+    optional |= {r[0] for r in EXTRA_REQUESTS}             # datos pedidos (data_requests.csv), NaN mientras falten
     optional |= {"ops.equip.rs.moves_per_unit", "ops.equip.hours_per_year", "ops.equip.max_utilization", "ops.origin_berth_m_days"}
     pattern = re.compile(r"""["']((?:dem|net|ops|cost|fin|imp|chk|gov)\.[a-z0-9_.]+)["']""")
     used = {m for f in SRC.rglob("*.py") for m in pattern.findall(f.read_text(encoding="utf-8"))}

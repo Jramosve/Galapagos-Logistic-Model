@@ -30,7 +30,7 @@ def test_comparator_reproduces_itinerary(setup):
 
     reg, d, go = setup
     reg = reg.with_overrides({k: reg.get(v) for k, v in ITINERARY_SETUP.items()})
-    plan, ops = go("A", reg)
+    plan, ops = go("1-MP", reg)
     assert ops.validate() == [] and not ops.stub
     c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
     assert c.loc["principal", "departures"] == pytest.approx(365 / reg.get("ops.sched.principal.caraguay.G0.headway_days"), abs=1.5)
@@ -49,7 +49,7 @@ def test_load_variability_with_history(setup):
     from gls.checks.operations_checks import ITINERARY_SETUP
 
     reg = reg.with_overrides({k: reg.get(v) for k, v in ITINERARY_SETUP.items()})
-    _, ops = go("A", reg)
+    _, ops = go("1-MP", reg)
     c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
     assert c.loc["principal", "cv_t_per_call"] == pytest.approx(reg.get("ops.sptmf.r12.payload_cv"), abs=0.08)
 
@@ -58,7 +58,7 @@ def test_base_rotation_is_gye_sc_sz_gye(setup):
     """Base del modelo (ALG, 24/11/2026): Fusión e Isla de la Plata, Guayaquil – San Cristóbal – Santa Cruz – Guayaquil,
     sin escala de vacíos en San Cristóbal: rotación más corta que la del itinerario y menos espera."""
     reg, _, go = setup
-    _, ops = go("A")
+    _, ops = go("1-MP")
     main = next(ln for ln in ops.lines if ln["role"] == "principal")
     assert main["fleet"] == 2
     assert reg.get("ops.return_call.principal.sc_fondeo.offshore_actual.days") == 0
@@ -69,14 +69,14 @@ def test_base_rotation_is_gye_sc_sz_gye(setup):
 
 def test_ruta3_order_follows_itinerary(setup):
     _, _, go = setup
-    _, ops = go("A")
+    _, ops = go("1-MP")
     r3 = next(ln for ln in ops.lines if ln["role"] == "ruta3")
     assert r3["patterns"][0]["stops"] == ["floreana_fondeo", "isabela_fondeo"]
 
 
 def test_outputs_and_unknowns(setup):
     _, d, go = setup
-    _, ops = go("A")
+    _, ops = go("1-MP")
     F = ops.fields
     assert np.isfinite(F["e2e_days"].values).all() and (F["e2e_days"].values > 0).all()
     assert (ops.extras["e2e_max_days"] >= F["e2e_days"].values).all()
@@ -87,7 +87,7 @@ def test_outputs_and_unknowns(setup):
 
 def test_pending_alternative_is_nan(setup):
     _, _, go = setup
-    _, ops = go("B")
+    _, ops = go("4-RORO")
     assert ops.validate() == []
     e2e = ops.fields["e2e_days"]
     isl = list(e2e.coords["island"])
@@ -101,9 +101,9 @@ def test_pending_alternative_is_nan(setup):
 def test_more_frequency_less_e2e(setup):
     """Con un intervalo menor (más zarpes), el extremo a extremo medio baja."""
     reg, d, go = setup
-    plan, ops13 = go("A3")
+    plan, ops13 = go("1-MP")
     reg2 = reg.with_overrides({"ops.sched.principal.caraguay.G0.headway_days": 10.0, "ops.sched.principal.caraguay.G0.fleet": 3})
-    des = size_design(reg2, d, "A3", 90)
+    des = size_design(reg2, d, "1-MP", 90)
     ops10 = operations.run(reg2, plan, des, d)
     assert np.nanmean(ops10.fields["e2e_days"].values[:, :2]) < np.nanmean(ops13.fields["e2e_days"].values[:, :2])
 
@@ -119,21 +119,21 @@ def line_a3(setup):
     reg, d, go = setup
     isl = d.fields["t"].coords["island"]
     base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
-    plan = network.run(reg, "A3", 0, base, base)
+    plan = network.run(reg, "1-MP", 0, base, base)
     lines, _ = build_lines(reg, load_network_tables(), plan, base)
     return reg, base, next(ln for ln in lines if ln.role == "principal")
 
 
 def test_vessel_fixed_gives_calls_and_fleet(line_a3):
     reg, dem, line = line_a3
-    fus = fo.VesselSpec("f", "Fusión", "convencional", 4924.0, 9.12)
+    fus = fo.VesselSpec("f", "Fusión", "multiproposito", 4924.0, 9.12)
     peak = 1 + reg.get("ops.design.peak_z") * reg.get("ops.sptmf.r12.payload_cv")
     d = fo.solve_for_vessel(line, dem, fus, reg.get("ops.loadprod.principal.caraguay.G0.t_per_day"), 0.85, peak, 13.0)
     assert d.calls_year == math.ceil(365 / 13)                  # hoy manda el intervalo, no la capacidad
     assert d.binding.startswith("intervalo")
     assert d.fleet == 2                                         # sin la espera en Guayaquil bastan 2 buques
     assert d.rotation_days == pytest.approx(d.load_days + d.sea_days + d.stop_days)
-    small = fo.solve_for_vessel(line, dem, fo.VesselSpec("s", "1.000 t", "convencional", 1000.0, 9.12),
+    small = fo.solve_for_vessel(line, dem, fo.VesselSpec("s", "1.000 t", "multiproposito", 1000.0, 9.12),
                                 545.0, 0.85, peak, 13.0)
     assert small.binding.startswith("capacidad") and small.calls_year > d.calls_year
 
@@ -183,21 +183,20 @@ def test_ruta3_origin_follows_decision():
     from gls.config.network_tables import load_network_tables
     from gls.network.engine import evaluate
     tb = load_network_tables()
-    cfg = tb.preset("B")
-    assert evaluate(tb, cfg).origin_r3 == "caraguay"
+    cfg = tb.preset("4-RORO")
+    ev = evaluate(tb, cfg)
+    assert ev.origin_r3 == "caraguay" and "L_pg_cg" in ev.active_links
     assert not evaluate(tb, {**cfg, "origen_ruta3": "mismo_terminal"}).feasible         # RoRo en PuertoGal: sin paletizada
-    ev = evaluate(tb, {**cfg, "origen_ruta3": "storeocean"})
-    assert ev.feasible and "L_pg_so" in ev.active_links
-    assert tb.ends("L_or_flf", ev.origin, ev.origin_r3)[0] == "storeocean"
+    assert tb.ends("L_or_flf", ev.origin, ev.origin_r3)[0] == "caraguay"
     assert tb.ends("L_or_scm", ev.origin, ev.origin_r3)[0] == "gye_terminal_nueva"
-    ev2 = evaluate(tb, tb.preset("B2"))                                                  # multipropósito: misma terminal
+    ev2 = evaluate(tb, tb.preset("3-MP"))                                                # multipropósito: misma terminal
     assert ev2.origin_r3 is None and tb.ends("L_or_flf", ev2.origin, ev2.origin_r3)[0] == "gye_terminal_nueva"
 
 
 def test_min_wait_mode_reduces_idle_time(line_a3):
     """Modo mínima espera: no usa más buques que el modo buque fijado y deja menos días de buque parado."""
     reg, dem, line = line_a3
-    fus = fo.VesselSpec("f", "Fusión", "convencional", 4924.0, 9.12)
+    fus = fo.VesselSpec("f", "Fusión", "multiproposito", 4924.0, 9.12)
     peak = 1 + reg.get("ops.design.peak_z") * reg.get("ops.sptmf.r12.payload_cv")
     lp = reg.get("ops.loadprod.principal.caraguay.G0.t_per_day")
     a = fo.solve_for_vessel(line, dem, fus, lp, 0.85, peak, 13.0)
@@ -211,7 +210,7 @@ def test_min_wait_mode_reduces_idle_time(line_a3):
 def test_current_fleet_mode(line_a3):
     """Flota actual: buques y calendario fijados; la espera es buques × intervalo − rotación."""
     reg, dem, line = line_a3
-    v = fo.VesselSpec("f", "Fusión + Isla de la Plata", "convencional", float("nan"), 9.12)
+    v = fo.VesselSpec("f", "Fusión + Isla de la Plata", "multiproposito", float("nan"), 9.12)
     d = fo.evaluate_fleet(line, dem, v, 365 / 13, 2.0, reg.get("ops.loadprod.principal.caraguay.G0.t_per_day"), 0.85, 1.2, 13.0)
     assert d.fleet == 2 and d.feasible_capacity                 # capacidad desconocida: no se juzga
     assert d.wait_origin_days == pytest.approx(max(0.0, 2 * 13 - d.rotation_days))
@@ -223,8 +222,8 @@ def test_loading_time_follows_cargo_per_voyage(setup):
     """Con productividad de carga, cada viaje carga lo acumulado ÷ productividad: más productividad, menos días cargando."""
     reg, _, go = setup
     lp = "ops.loadprod.principal.caraguay.G0.t_per_day"
-    _, base = go("A")
-    _, fast = go("A", reg.with_overrides({lp: 4 * reg.get(lp)}))
+    _, base = go("1-MP")
+    _, fast = go("1-MP", reg.with_overrides({lp: 4 * reg.get(lp)}))
     cb = pd.DataFrame(base.calibration).groupby("line").mean(numeric_only=True)
     cf = pd.DataFrame(fast.calibration).groupby("line").mean(numeric_only=True)
     assert cf.loc["principal", "load_days"] == pytest.approx(cb.loc["principal", "load_days"] / 4, rel=0.15)
@@ -244,15 +243,14 @@ def test_hub_feeders_are_simulated(setup):
           "ops.reception.principal.gye_terminal_nueva.G2.days": 8.0, f"ops.prod.principal.{hub}.t_per_day": 2000.0,
           "net.vessel.feeder.capacity_t": 2500.0, "net.vessel.feeder.payload_t": 900.0, "net.vessel.feeder.speed_kn": 10.0,
           f"ops.loadprod.feeder.{hub}.t_per_day": 800.0, f"ops.sched.feeder.{hub}.headway_days": 7.0}
-    for node, opt in (("sc_fondeo", "offshore_optimizado"), ("isabela_fondeo", "feeder_desde_hub"), ("floreana_fondeo", "feeder_desde_hub")):
+    for node, opt in (("sc_fondeo", "offshore_actual"), ("isabela_fondeo", "feeder_desde_hub"), ("floreana_fondeo", "feeder_desde_hub")):
         ov[f"ops.prod.feeder.{node}.{opt}.t_per_day"] = 500.0
     r = Registry(list(reg.params) + [Param(id=k, base=v) for k, v in ov.items()])
     isl = d.fields["t"].coords["island"]
     base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
-    des = size_design(r, d, "C", 90)
-    cfg = {**load_network_tables().preset("C1"), "guayaquil": "G2", "buque_principal": "multiproposito", "op_sc": "offshore_optimizado",
-           "flota_transbordo": "gabarras_nuevas", "family": "C"}                         # hub multipropósito con buque multipropósito
-    plan = network.run(r, "C", 0, base, des.design_demand_t_year, config=cfg)
+    des = size_design(r, d, "2-MP", 90)
+    cfg = {**load_network_tables().preset("2-MP"), "guayaquil": "G2", "family": "2"}   # hub multipropósito, terminal de PuertoGal
+    plan = network.run(r, "2-MP", 0, base, des.design_demand_t_year, config=cfg)
     ops = operations.run(r, plan, des, d)
     roles = {ln["role"] for ln in ops.lines}
     assert roles == {"principal", "feeder"}
@@ -278,11 +276,11 @@ def test_feeder_routes_have_all_distances(setup):
     isl = d.fields["t"].coords["island"]
     base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
     for hub in ("baltra_lolo", "baltra_roro", "baltra_multiproposito"):
-        for op_sc in ("offshore_actual", "offshore_optimizado", "directo_muelle"):
-            cfg = {**tb.preset("C1"), "buque_principal": "multiproposito", "guayaquil": "G2", "hub": hub, "op_sc": op_sc}
+        for op_sc in ("offshore_actual", "directo_muelle"):
+            cfg = {**tb.preset("2-MP"), "guayaquil": "G2", "hub": hub, "op_sc": op_sc}
             if not evaluate(tb, cfg).feasible:
                 continue
-            plan = network.run(reg, "x", 0, base, base, config={**cfg, "family": "C"})
+            plan = network.run(reg, "x", 0, base, base, config={**cfg, "family": "2"})
             lines, _ = build_lines(reg, tb, plan, base)
             fd = next(ln for ln in lines if ln.role == "feeder")
             assert not any(math.isnan(s.nm_from_prev) for s in fd.patterns[0].stops), (hub, op_sc)

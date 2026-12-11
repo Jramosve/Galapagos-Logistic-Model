@@ -45,7 +45,7 @@ NODE_XY = {
     "itabaca_fondeo": (4.0, 4.4), "itabaca_muelle": (3.0, 4.4), "puerto_ayora": (3.0, 3.2),
     "baltra_hub": (3.6, 5.6), "isabela_fondeo": (1.0, 2.0), "puerto_villamil": (0.0, 2.0),
     "floreana_fondeo": (2.6, 0.4), "puerto_velasco_ibarra": (1.6, 0.4),
-    "storeocean": (10.0, 2.7), "baltra_canal": (3.0, 5.4),
+    "baltra_canal": (3.0, 5.4),
 }
 NODE_SHORT = {
     "puertogal": "PuertoGal", "caraguay": "Caraguay", "gye_terminal_nueva": "Terminal nueva GYE",
@@ -53,7 +53,7 @@ NODE_SHORT = {
     "itabaca_fondeo": "Fondeo Itabaca", "itabaca_muelle": "Muelle Itabaca", "puerto_ayora": "Desconsolidación P. Ayora",
     "baltra_hub": "Hub Baltra", "isabela_fondeo": "Fondeo Isabela", "puerto_villamil": "Pto. Villamil",
     "floreana_fondeo": "Fondeo Floreana", "puerto_velasco_ibarra": "Pto. Velasco Ibarra",
-    "storeocean": "StoreOcean", "baltra_canal": "Muelle canal Baltra (M6)",
+    "baltra_canal": "Muelle canal Baltra (M6)",
 }
 
 
@@ -61,8 +61,7 @@ NODE_TEXTPOS = {"sc_fondeo": "bottom right", "sc_muelle": "bottom left", "sc_des
                 "itabaca_fondeo": "top right", "itabaca_muelle": "top left", "puerto_ayora": "bottom center",
                 "isabela_fondeo": "bottom right", "puerto_villamil": "top center", "floreana_fondeo": "bottom right",
                 "puerto_velasco_ibarra": "bottom left", "baltra_hub": "top center", "puertogal": "top center",
-                "caraguay": "middle right", "gye_terminal_nueva": "middle right", "baltra_canal": "top left",
-                "storeocean": "middle right"}
+                "caraguay": "middle right", "gye_terminal_nueva": "middle right", "baltra_canal": "top left"}
 
 
 PILL = {  # estados con color (texto + fondo suave)
@@ -533,7 +532,7 @@ def ops_run(scenario: str, alternative: str, year: int, n_sims: int, overrides: 
     d = run_demand(sc, reg)
     base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
     des = size_design(reg, d, alternative, sc.percentiles.capacity)
-    plan = network.run(reg, alternative, 0, base, des.design_demand_t_year, config=sc.network_config(alternative, tables()), tables=tables())
+    plan = network.run(reg, alternative, 0, base, des.design_demand_t_year, tables=tables())
     o = operations.run(reg, plan, des, d, year=year)
     F = o.fields
     return {"islands": F["e2e_days"].coords["island"], "e2e": F["e2e_days"].values.copy(),
@@ -583,13 +582,13 @@ def sticky(fn, label, key, **kw):
 
 
 def solution() -> dict:
-    """Solución definida en B2 (configuración, familia, escenario y supuestos de prueba). Si no hay, la alternativa A."""
+    """Solución definida en B2 (configuración, familia, escenario y supuestos de prueba). Si no hay, la operativa actual (1-MP)."""
     sol = st.session_state.get("solucion")
     if sol:
         return sol
     tb = tables()
-    return {"preset": "A", "cfg": tb.preset("A"), "family": tb.preset_family("A"), "tests": {}, "changed": [], "sc": "base",
-            "name": "Alternativa A · " + tb.alternatives.set_index("config_id").loc["A", "label"], "default": True}
+    return {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": tb.preset_family("1-MP"), "tests": {}, "changed": [], "sc": "base",
+            "name": tb.preset_label("1-MP"), "default": True}
 
 
 def solution_banner(sol: dict) -> None:
@@ -676,8 +675,8 @@ def section(n: int, title: str, expanded: bool = False):
 
 CAP_TEXT = {"atraque_directo": "un muelle de atraque directo", "rampa_roro": "una rampa RoRo", "grua_lolo": "grúas de muelle",
             "almacen": "almacén", "paletizado": "zona de paletizado", "atraque": "atraque"}
-VESSEL_TEXT = {"convencional": "El buque de carga general", "lolo": "El portacontenedores sin grúas", "roro": "El buque RoRo",
-               "multiproposito": "El buque multipropósito", "feeder": "El feeder", "ruta3": "El buque de la Ruta 3"}
+VESSEL_TEXT = {"lolo": "El portacontenedores sin grúas", "roro": "El buque RoRo",
+               "multiproposito": "El buque multipropósito (como la flota actual)", "feeder": "El feeder", "ruta3": "El buque de la Ruta 3"}
 
 
 def node_name(n: str) -> str:
@@ -774,7 +773,7 @@ def chain_html(plan, reg, demand_t: dict) -> str:
     origin, r3 = plan.origin, getattr(plan, "origin_r3", None)
 
     def gye(o):
-        if o in ("caraguay", "storeocean"):
+        if o == "caraguay":
             return ["PuertoGal (8–9 días de recepción)", f"Porteo en camión a {node_name(o)}", f"{node_name(o)}, con las grúas del buque"]
         return ["PuertoGal", "Sin porteo: muelle en el mismo recinto", node_name(o)]
 

@@ -40,7 +40,7 @@ st.markdown("""
 """)
 
 import gestion
-from gls.config.variables import classify, load_groups
+from gls.config.variables import CATEGORIES, classify, load_groups
 
 lib.label("Editar los datos")
 st.markdown("Todos los valores se pueden cambiar aquí. Al pulsar **Aplicar cambios**, el modelo entero (demanda, red, operación, "
@@ -51,9 +51,9 @@ edits = dict(st.session_state.get(lib.EDITS_KEY, {}))
 groups = load_groups()
 rows = []
 for p_ in raw.params:
-    c_ = classify(p_.id, groups) or {"block": "?", "group": "Sin clasificar", "order": 999}
+    c_ = classify(p_.id, groups) or {"block": "?", "group": "Sin clasificar", "order": 999, "categoria": ""}
     e = edits.get(p_.id, {})
-    rows.append({"Bloque": c_["block"], "Grupo": c_["group"], "Variable": p_.name or p_.id,
+    rows.append({"Categoría": c_.get("categoria", ""), "Bloque": c_["block"], "Grupo": c_["group"], "Variable": p_.name or p_.id,
                  "Valor": e.get("base", p_.base), "Bajo": e.get("low", p_.low), "Alto": e.get("high", p_.high),
                  "Unidad": lib.UNIT_LABEL.get(p_.unit, p_.unit), "Estado": e.get("status", p_.status),
                  "Fuente": e.get("source", p_.source), "Notas": e.get("notes", p_.notes),
@@ -61,15 +61,23 @@ for p_ in raw.params:
 full = pd.DataFrame(rows)
 full[["Valor", "Bajo", "Alto"]] = full[["Valor", "Bajo", "Alto"]].apply(pd.to_numeric, errors="coerce")    # vacío, no «None»
 
-c = st.columns([3, 2, 2, 1])
+cat_n = d["categoria"].value_counts()
+st.markdown("Los datos se agrupan en cuatro categorías visibles (**Demanda, Operación, CapEx y OpEx**) y una de "
+            "**Calibración y ajustes**, que reproduce la operación actual y no se toca al comparar alternativas: "
+            + " · ".join(f"{k} {int(cat_n.get(k, 0))}" for k in CATEGORIES) + " (una serie anual cuenta como una).")
+c = st.columns([3, 2, 2, 2, 1])
 q = c[0].text_input("Buscar variable", placeholder="p. ej. turistas, gabarra, distancia, San Cristóbal…")
-blk = c[1].multiselect("Bloque", sorted(full["Bloque"].unique()), placeholder="Todos")
-est = c[2].multiselect("Estado", ["verificado", "estimado", "supuesto"], default=[], placeholder="Todos")
-only_changed = c[3].checkbox("Solo cambiados")
+cat = c[1].multiselect("Categoría", list(CATEGORIES), default=[k for k in CATEGORIES if k != "Calibración y ajustes"],
+                       placeholder="Todas")
+blk = c[2].multiselect("Bloque", sorted(full["Bloque"].unique()), placeholder="Todos")
+est = c[3].multiselect("Estado", ["verificado", "estimado", "supuesto"], default=[], placeholder="Todos")
+only_changed = c[4].checkbox("Solo cambiados")
 f = full
 if q:
     f = f[f["Variable"].str.contains(q, case=False, na=False) | f["Id"].str.contains(q, case=False, na=False)
           | f["Grupo"].str.contains(q, case=False, na=False)]
+if cat:
+    f = f[f["Categoría"].isin(cat)]
 if blk:
     f = f[f["Bloque"].isin(blk)]
 if est:
@@ -83,8 +91,8 @@ for col, s_ in zip(m[1:], ["verificado", "estimado", "supuesto"]):
     col.metric(s_.capitalize(), lib.fmt(int((f["Estado"] == s_).sum())))
 
 ed = st.data_editor(
-    f.sort_values(["Bloque", "Grupo", "Variable"]), key="ed:registro", hide_index=True, width="stretch", height=560,
-    disabled=["Bloque", "Grupo", "Variable", "Unidad", "Lo fija", "Cambiado", "Id"],
+    f.assign(_c=f["Categoría"].map({k: i for i, k in enumerate(CATEGORIES)})).sort_values(["_c", "Bloque", "Grupo", "Variable"]).drop(columns="_c"), key="ed:registro", hide_index=True, width="stretch", height=560,
+    disabled=["Categoría", "Bloque", "Grupo", "Variable", "Unidad", "Lo fija", "Cambiado", "Id"],
     column_config={"Valor": st.column_config.NumberColumn(format="%.4g"), "Bajo": st.column_config.NumberColumn(format="%.4g"),
                    "Alto": st.column_config.NumberColumn(format="%.4g"),
                    "Estado": st.column_config.SelectboxColumn(options=["verificado", "estimado", "supuesto"]),

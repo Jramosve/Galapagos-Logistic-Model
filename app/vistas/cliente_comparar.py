@@ -22,7 +22,7 @@ if what == "Alternativas predefinidas":
                                                           "sc": sc_d, "name": a}, None))
 else:
     for s in gestion.list_scenarios():
-        sol = s.get("solucion") or {"preset": "A", "cfg": tb.preset("A"), "family": "A", "tests": {}, "sc": s.get("sc", "base"), "name": s["nombre"]}
+        sol = s.get("solucion") or {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": "1", "tests": {}, "sc": s.get("sc", "base"), "name": s["nombre"]}
         f = s.get("flota")
         if f:
             f = dict(f, key=tuple(tuple(x) for x in f["key"]))

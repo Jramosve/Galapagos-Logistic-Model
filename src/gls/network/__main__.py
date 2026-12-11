@@ -32,7 +32,7 @@ def build(scenario: str = "base", explore: bool = False, n_sims: int = 200):
     plans = {}
     for a in ids:
         design = size_design(reg, dem, a, sc.percentiles.capacity)
-        plans[a] = run(reg, a, 0, base, design.design_demand_t_year, config=sc.network_config(a, tables), tables=tables)
+        plans[a] = run(reg, a, 0, base, design.design_demand_t_year, tables=tables)
     req = export.data_requests(tables, plans)
     sheets = {
         "Alternativas (D3)": export.alternatives_matrix(tables, plans),

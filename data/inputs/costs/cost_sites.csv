@@ -1,13 +1,12 @@
 site,tramo,node,label,label_en,activa_si,notes
 puertogal,continente,puertogal,Centro de consolidación de PuertoGal,PuertoGal consolidation centre,por_decidir,Instalación existente; el motor de red no tiene decisión de inversión en ella (inspección ABG y consolidación)
-gye_nueva,continente,gye_terminal_nueva,Terminal nueva en PuertoGal,New terminal at PuertoGal,guayaquil=G1|G2,G1 solo RoRo; G2 multipropósito
-caraguay,continente,caraguay,Caraguay optimizado,Upgraded Caraguay,guayaquil=G3,Optimización de las instalaciones actuales
-storeocean,continente,storeocean,Muelle de StoreOcean,StoreOcean pier,nunca,Muelle privado de un tercero: se paga por tarifa (OpEx) y no lleva CapEx de la APP
-sc,islas,sc_muelle,San Cristóbal (Puerto Baquerizo Moreno),San Cristóbal (Puerto Baquerizo Moreno),infra_sc=mejora_muelle|rampa_roro|multiproposito,
-sz,islas,itabaca_muelle,Santa Cruz (Itabaca y Puerto Ayora),Santa Cruz (Itabaca and Puerto Ayora),infra_sz=mejora_muelle|rampa_roro|multiproposito,
-sc_off,islas,sc_fondeo,San Cristóbal: operación offshore con gabarras nuevas,San Cristóbal offshore transfer,op_sc=offshore_optimizado,Pantalán y boyas para el transbordo en fondeo
-sz_off,islas,itabaca_fondeo,Santa Cruz: operación offshore con gabarras nuevas,Santa Cruz offshore transfer,op_sz=offshore_optimizado,Pantalán y boyas para el transbordo en fondeo
+gye_nueva,continente,gye_terminal_nueva,Terminal nueva en PuertoGal,New terminal at PuertoGal,guayaquil=G1|G2,G1 solo RoRo; G2 multipropósito (también LoLo)
+sc,islas,sc_muelle,San Cristóbal (Puerto Baquerizo Moreno),San Cristóbal (Puerto Baquerizo Moreno),infra_sc=mejora_muelle|rampa_roro|muelle_grua,
+sz,islas,itabaca_muelle,Santa Cruz (Itabaca y Puerto Ayora),Santa Cruz (Itabaca and Puerto Ayora),infra_sz=mejora_muelle|rampa_roro|muelle_grua,
 hub,islas,baltra_hub,Hub de Baltra,Baltra hub,hub=baltra_lolo|baltra_roro|baltra_multiproposito,
 canal,islas,baltra_canal,Cruce del canal de Itabaca (muelle M6 de Baltra),Itabaca channel crossing (Baltra M6 pier),hub=baltra_lolo|baltra_roro|baltra_multiproposito,
 isa,islas,puerto_villamil,Isabela (Puerto Villamil),Isabela (Puerto Villamil),nunca,"Sin inversión (ALG 26/11/2026): carga mínima, calados reducidos y atraque directo muy complicado"
 flo,islas,puerto_velasco_ibarra,Floreana (Puerto Velasco Ibarra),Floreana (Puerto Velasco Ibarra),nunca,"Sin inversión (ALG 26/11/2026): carga mínima, calados reducidos y atraque directo muy complicado"
+isabela,islas,puerto_villamil,Isabela (Puerto Villamil),Isabela (Puerto Villamil),ruta3=feeder_desde_sc|feeder_desde_itabaca|feeder_desde_ayora,"Solo alternativa 6: muelle para el feeder (excepción a «sin inversión en Isabela ni Floreana», a validar)"
+floreana,islas,puerto_velasco_ibarra,Floreana (Puerto Velasco Ibarra),Floreana (Puerto Velasco Ibarra),ruta3=feeder_desde_sc|feeder_desde_itabaca|feeder_desde_ayora,"Solo alternativa 6: muelle para el feeder (excepción a «sin inversión en Isabela ni Floreana», a validar)"
+ayora,islas,puerto_ayora,Puerto Ayora (muelle del feeder),Puerto Ayora (feeder berth),ruta3=feeder_desde_ayora,Alternativa 6 con hub en Santa Cruz y feeder desde Puerto Ayora: hoy no hay muelle de carga

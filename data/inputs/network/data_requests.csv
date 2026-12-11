@@ -1,47 +1,42 @@
 id,unit,purpose,needed_by,pending_source,priority,status
+abg.protocolo_cross_dock,—,Protocolo de cross-dock precintado aprobado por la ABG (preconsolidación por isla en PuertoGal),todas,ABG,alta,pendiente
 buques.rs_pioneer,na,"Papel de RS Pioneer (32.200 t y 11 escalas en 2025; 7 escalas en 2026) y Vertom Thea (9 escalas en 2025), ausentes de la lámina y de la lista de ALG",todas,ALG / SPTMF,alta,pendiente
-dem.out_coef.*,ratio,"Coeficientes de salida por categoría de B1 (vacíos, residuos, retorno): flujos de retorno",A;A1;A2;A3;B1;B;C;D,"SPTMF / ABG: carga de retorno, vacíos y residuos por categoría",alta,pendiente
 gabarras.numero,count,Número de gabarras del OPC en San Cristóbal y en Santa Cruz,todas,Seporgalsa,alta,pendiente
 gye.terminal.ubicacion,na,Ubicación candidata de la terminal nueva en Guayaquil (estuario o Posorja): fija distancias y calados,todas,MIT / ALG,alta,pendiente
-itinerario.multiescala,fraction,Itinerario mixto: fracción de la carga (o de los viajes) de la ruta 1/2 que hace las dos islas en el mismo viaje (net.itinerary.multistop_share). Lista de escalas de 2025 con la isla de descarga,todas,Seporgalsa / SPTMF / armadores,alta,pendiente
-net.barge.gabarras_actuales.count,t/trip,Número de gabarras disponibles (gabarras_actuales),A;A2;A3;B,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
-net.barge.gabarras_nuevas.capacity_t,t/trip,Capacidad de carga por viaje de la gabarra (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
-net.barge.gabarras_nuevas.count,t/trip,Número de gabarras disponibles (gabarras_nuevas),A1;B1;C;D,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
-net.node.caraguay.capacity_t_year,t/year,Capacidad actual de caraguay (t/año),A;A1;A2;A3;B,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.floreana_fondeo.capacity_t_year,t/year,Capacidad actual de floreana_fondeo (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.isabela_fondeo.capacity_t_year,t/year,Capacidad actual de isabela_fondeo (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.itabaca_fondeo.capacity_t_year,t/year,Capacidad actual de itabaca_fondeo (t/año),A;A1;A2;A3;B1;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.itabaca_muelle.capacity_t_year,t/year,Capacidad actual de itabaca_muelle (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.puerto_ayora.capacity_t_year,t/year,Capacidad actual de puerto_ayora (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.puerto_velasco_ibarra.capacity_t_year,t/year,Capacidad actual de puerto_velasco_ibarra (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.puerto_villamil.capacity_t_year,t/year,Capacidad actual de puerto_villamil (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.sc_desconsolidacion.capacity_t_year,t/year,Capacidad actual de sc_desconsolidacion (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.sc_fondeo.capacity_t_year,t/year,Capacidad actual de sc_fondeo (t/año),A;A1;A2;A3;B1;C,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.node.sc_muelle.capacity_t_year,t/year,Capacidad actual de sc_muelle (t/año),A;A1;A2;A3;B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",alta,pendiente
-net.vessel.feeder.payload_t,t/call,Carga media por escala del feeder,C,"ALG / armadores: fichas técnicas (TPM, TEU, m de carril) y ocupación media",alta,pendiente
-net.vessel.feeder.speed_kn,knots,Velocidad del feeder,C,ALG / armadores: velocidad de servicio,alta,pendiente
-net.vessel.multiproposito.payload_t,t/call,Carga media por escala del buque multiproposito (t/escala),B1;C;D,"ALG / armadores: fichas técnicas (TPM, TEU, m de carril) y ocupación media",alta,pendiente
-net.vessel.multiproposito.speed_kn,knots,Velocidad de servicio del buque multiproposito,B1;C;D,ALG / armadores: velocidad de servicio,alta,pendiente
-net.vessel.roro.payload_t,t/call,Carga media por escala del buque roro (t/escala),B,"ALG / armadores: fichas técnicas (TPM, TEU, m de carril) y ocupación media",alta,pendiente
-net.vessel.roro.speed_kn,knots,Velocidad de servicio del buque roro,B,ALG / armadores: velocidad de servicio,alta,pendiente
-ops.barge.floreana_fondeo.cycle_hours,hours,"Ciclo de la gabarra floreana_fondeo–puerto_velasco_ibarra (carga, travesía, descarga, regreso)",A;A1;A2;A3;B1;B;C;D,"OPG / ALG: ciclo de la gabarra (carga, travesía, descarga, regreso)",alta,pendiente
-ops.barge.isabela_fondeo.cycle_hours,hours,"Ciclo de la gabarra isabela_fondeo–puerto_villamil (carga, travesía, descarga, regreso)",A;A1;A2;A3;B1;B;C;D,"OPG / ALG: ciclo de la gabarra (carga, travesía, descarga, regreso)",alta,pendiente
-ops.offshore.work_hours_per_day,hours,Horas de trabajo al día en el transbordo offshore,A;A1;A2;A3;B1;B;C;D,OPG / ALG: jornada de trabajo en el transbordo,alta,pendiente
-ops.time.port.feeder.baltra_hub.baltra_multiproposito,days,Estancia del buque feeder en baltra_hub con hub=baltra_multiproposito (rotación),C,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.feeder.floreana_fondeo.feeder_desde_hub,days,Estancia del buque feeder en floreana_fondeo con ruta3=feeder_desde_hub (rotación),C,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.feeder.isabela_fondeo.feeder_desde_hub,days,Estancia del buque feeder en isabela_fondeo con ruta3=feeder_desde_hub (rotación),C,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.feeder.sc_fondeo.offshore_optimizado,days,Estancia del buque feeder en sc_fondeo con op_sc=offshore_optimizado (rotación),C,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.baltra_hub.baltra_multiproposito,days,Estancia del buque principal en baltra_hub con hub=baltra_multiproposito (rotación),C,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.caraguay.G3,days,Estancia del buque principal en caraguay con guayaquil=G3 (rotación),A1,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.gye_terminal_nueva.G1,days,Estancia del buque principal en gye_terminal_nueva con guayaquil=G1 (rotación),B,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.gye_terminal_nueva.G2,days,Estancia del buque principal en gye_terminal_nueva con guayaquil=G2 (rotación),B1;C;D,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.itabaca_fondeo.offshore_optimizado,days,Estancia del buque principal en itabaca_fondeo con op_sz=offshore_optimizado (rotación),A1;B1;D,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.itabaca_muelle.roro_rampa,days,Estancia del buque principal en itabaca_muelle con op_sz=roro_rampa (rotación),B,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.sc_fondeo.offshore_optimizado,days,Estancia del buque principal en sc_fondeo con op_sc=offshore_optimizado (rotación),A1;B1,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.sc_muelle.directo_muelle,days,Estancia del buque principal en sc_muelle con op_sc=directo_muelle (rotación),D,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.principal.sc_muelle.roro_rampa,days,Estancia del buque principal en sc_muelle con op_sc=roro_rampa (rotación),B,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.ruta3.caraguay.G3,days,Estancia del buque ruta3 en caraguay con guayaquil=G3 (rotación),A1,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
-ops.time.port.ruta3.gye_terminal_nueva.G2,days,Estancia del buque ruta3 en gye_terminal_nueva con guayaquil=G2 (rotación),B1;D,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+mercado.roro_conro_80_120_teu,—,"Disponibilidad en el mercado de RoRo o Con-Ro de 80–120 TEU con calado ≤4,5 m",todas,ALG / brokers,alta,pendiente
+net.barge.gabarras_actuales.count,t/trip,Número de gabarras disponibles (gabarras_actuales),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO,"OPG / operadores de gabarras: flota, capacidad y estado",alta,pendiente
+net.node.puerto_velasco_ibarra.draft_m,m,Calado en el muelle de Puerto Velasco Ibarra para el feeder,todas,Batimetría Bloque 2 / INOCAR,alta,pendiente
+net.node.puerto_villamil.draft_m,m,Calado en el muelle de Puerto Villamil para el feeder,todas,Batimetría Bloque 2 / INOCAR,alta,pendiente
+net.vessel.feeder.draft_m,m,"Calado del feeder (referencia OIM «Zafer»: 4,5 m)",todas,ALG / armadores,alta,pendiente
+net.vessel.feeder.speed_kn,knots,Velocidad del feeder,2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,ALG / armadores: velocidad de servicio,alta,pendiente
+net.vessel.lolo.speed_kn,knots,Velocidad de servicio del buque lolo,1-LOLO;2-LOLO;3-LOLO;4-LOLO;5-LOLO;6-LOLO,ALG / armadores: velocidad de servicio,alta,pendiente
+net.vessel.roro.speed_kn,knots,Velocidad de servicio del buque roro,1-RORO;2-RORO;3-RORO;4-RORO;5-RORO;6-RORO,ALG / armadores: velocidad de servicio,alta,pendiente
+ops.barge.floreana_fondeo.cycle_hours,hours,"Ciclo de la gabarra floreana_fondeo–puerto_velasco_ibarra (carga, travesía, descarga, regreso)",1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO,"OPG / ALG: ciclo de la gabarra (carga, travesía, descarga, regreso)",alta,pendiente
+ops.barge.isabela_fondeo.cycle_hours,hours,"Ciclo de la gabarra isabela_fondeo–puerto_villamil (carga, travesía, descarga, regreso)",1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO,"OPG / ALG: ciclo de la gabarra (carga, travesía, descarga, regreso)",alta,pendiente
+ops.feeder.deratting_days,days,Tiempo de preparación del feeder con desratización certificada,todas,ABG / armadores,alta,pendiente
+ops.hub.abg_check_days,days,"Tiempo de verificación de la ABG en el hub (cross-dock precintado, sin abrir la carga)",todas,ABG,alta,pendiente
+ops.offshore.work_hours_per_day,hours,Horas de trabajo al día en el transbordo offshore,1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,OPG / ALG: jornada de trabajo en el transbordo,alta,pendiente
+ops.time.port.feeder.baltra_hub.baltra_lolo,days,Estancia del buque feeder en baltra_hub con hub=baltra_lolo (rotación),2-LOLO;5-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.baltra_hub.baltra_multiproposito,days,Estancia del buque feeder en baltra_hub con hub=baltra_multiproposito (rotación),2-MP;5-MP,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.baltra_hub.baltra_roro,days,Estancia del buque feeder en baltra_hub con hub=baltra_roro (rotación),2-RORO;5-RORO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.floreana_fondeo.feeder_desde_hub,days,Estancia del buque feeder en floreana_fondeo con ruta3=feeder_desde_hub (rotación),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.isabela_fondeo.feeder_desde_hub,days,Estancia del buque feeder en isabela_fondeo con ruta3=feeder_desde_hub (rotación),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.puerto_velasco_ibarra.feeder_desde_sc,days,Estancia del buque feeder en puerto_velasco_ibarra con ruta3=feeder_desde_sc (rotación),6-MP;6-RORO;6-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.puerto_villamil.feeder_desde_sc,days,Estancia del buque feeder en puerto_villamil con ruta3=feeder_desde_sc (rotación),6-MP;6-RORO;6-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.sc_fondeo.offshore_actual,days,Estancia del buque feeder en sc_fondeo con op_sc=offshore_actual (rotación),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.sc_muelle.directo_muelle,days,Estancia del buque feeder en sc_muelle con op_sc=directo_muelle (rotación),6-MP;6-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.feeder.sc_muelle.roro_rampa,days,Estancia del buque feeder en sc_muelle con op_sc=roro_rampa (rotación),6-RORO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.baltra_hub.baltra_lolo,days,Estancia del buque principal en baltra_hub con hub=baltra_lolo (rotación),2-LOLO;5-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.baltra_hub.baltra_multiproposito,days,Estancia del buque principal en baltra_hub con hub=baltra_multiproposito (rotación),2-MP;5-MP,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.baltra_hub.baltra_roro,days,Estancia del buque principal en baltra_hub con hub=baltra_roro (rotación),2-RORO;5-RORO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.gye_terminal_nueva.G1,days,Estancia del buque principal en gye_terminal_nueva con guayaquil=G1 (rotación),3-RORO;4-RORO;5-RORO;6-RORO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.gye_terminal_nueva.G2,days,Estancia del buque principal en gye_terminal_nueva con guayaquil=G2 (rotación),3-MP;3-LOLO;4-MP;4-LOLO;5-MP;5-LOLO;6-MP;6-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.itabaca_muelle.directo_muelle,days,Estancia del buque principal en itabaca_muelle con op_sz=directo_muelle (rotación),4-MP;4-LOLO;6-MP;6-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.itabaca_muelle.roro_rampa,days,Estancia del buque principal en itabaca_muelle con op_sz=roro_rampa (rotación),4-RORO;6-RORO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.sc_muelle.directo_muelle,days,Estancia del buque principal en sc_muelle con op_sc=directo_muelle (rotación),4-MP;4-LOLO;6-MP;6-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.principal.sc_muelle.roro_rampa,days,Estancia del buque principal en sc_muelle con op_sc=roro_rampa (rotación),4-RORO;6-RORO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.time.port.ruta3.gye_terminal_nueva.G2,days,Estancia del buque ruta3 en gye_terminal_nueva con guayaquil=G2 (rotación),3-MP;3-LOLO;4-MP;4-LOLO,OPG (Seporgalsa) / ALG: registro de tiempos por escala,alta,pendiente
+ops.yard.capacity_t_year.sc_muelle,t/year,Capacidad del patio de San Cristóbal (carga propia + Isabela + Floreana en la alternativa 6),todas,ALG / GAD San Cristóbal,alta,pendiente
 rotacion.atraque_guayaquil,days,Días del buque atracado en Caraguay o StoreOcean (el calendario de recepción es de 8–9 d),todas,Seporgalsa / armadores,alta,pendiente
 rotacion.retorno,nm,Distancia de regreso Itabaca–Guayaquil y de Guayaquil a Itabaca directo (cierra la rotación),todas,ALG,alta,pendiente
 ruta3.carga,t/year,Ruta 3 (Isabella y Paola): ¿cómo llega a Isabela el 8 % de la carga (≈7.000 t) si en 2025 el Isabella llevó ≈4.460 t y Paola no tuvo escalas?,todas,ALG / SPTMF,alta,pendiente
@@ -52,32 +47,44 @@ baltra.uso_suelo,na,"Suelo disponible en Baltra (FAE, aeropuerto, puerto de comb
 clima.san_cristobal,days,Días de parada de la grúa por viento y oleaje en el fondeo de Tijeretas,todas,Seporgalsa / INOCAR,media,pendiente
 contenedores.reparto,count,185 / 65 contenedores por buque (74 / 26 %) frente a 60 / 32 % en toneladas: peso por contenedor por isla,todas,Seporgalsa / armadores,media,pendiente
 cruceros.aprovisionamiento,t/year,Puerto de aprovisionamiento de los cruceros (asignación de su carga),todas,DPNG / armadores,media,pendiente
-net.node.baltra_canal.capacity_t_year,t/year,Capacidad actual de baltra_canal (t/año),C,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
-net.node.baltra_hub.capacity_t_year,t/year,Capacidad actual de baltra_hub (t/año),C,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
-net.node.gye_terminal_nueva.capacity_t_year,t/year,Capacidad actual de gye_terminal_nueva (t/año),B1;B;C;D,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
-net.vessel.feeder.availability,fraction,Disponibilidad anual del feeder,C,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
-net.vessel.multiproposito.availability,fraction,Disponibilidad anual del buque multiproposito (fracción del año operativa),B1;C;D,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
-net.vessel.roro.availability,fraction,Disponibilidad anual del buque roro (fracción del año operativa),B,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
-ops.crossing.baltra_canal.itabaca_muelle.capacity_t_day,t/day,Capacidad del cruce baltra_canal–itabaca_muelle (t/día),C,ALG / GAD Santa Cruz: capacidad del cruce del canal de Itabaca,media,pendiente
+dem.out_coef.*,ratio,"Coeficientes de salida por categoría de B1 (vacíos, residuos, retorno): flujos de retorno",1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"SPTMF / ABG: carga de retorno, vacíos y residuos por categoría",media,pendiente
+net.dist.puerto_ayora.puerto_velasco_ibarra.nm_straight,nm,Distancia Puerto Ayora – Puerto Velasco Ibarra (feeder desde Puerto Ayora),todas,ALG / derrotero del INOCAR,media,pendiente
+net.dist.route_factor,ratio,Factor de ruta sobre la distancia en línea recta (feeder desde Puerto Ayora),todas,ALG / derrotero del INOCAR,media,pendiente
+net.node.baltra_canal.capacity_t_year,t/year,Capacidad actual de baltra_canal (t/año),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.baltra_hub.capacity_t_year,t/year,Capacidad actual de baltra_hub (t/año),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.caraguay.capacity_t_year,t/year,Capacidad actual de caraguay (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-RORO;4-RORO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.floreana_fondeo.capacity_t_year,t/year,Capacidad actual de floreana_fondeo (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.gye_terminal_nueva.capacity_t_year,t/year,Capacidad actual de gye_terminal_nueva (t/año),3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.isabela_fondeo.capacity_t_year,t/year,Capacidad actual de isabela_fondeo (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.itabaca_fondeo.capacity_t_year,t/year,Capacidad actual de itabaca_fondeo (t/año),1-MP;1-RORO;1-LOLO;3-MP;3-RORO;3-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.itabaca_muelle.capacity_t_year,t/year,Capacidad actual de itabaca_muelle (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.puerto_ayora.capacity_t_year,t/year,Capacidad actual de puerto_ayora (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.puerto_velasco_ibarra.capacity_t_year,t/year,Capacidad actual de puerto_velasco_ibarra (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.puerto_villamil.capacity_t_year,t/year,Capacidad actual de puerto_villamil (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.sc_desconsolidacion.capacity_t_year,t/year,Capacidad actual de sc_desconsolidacion (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.sc_fondeo.capacity_t_year,t/year,Capacidad actual de sc_fondeo (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;5-MP;5-RORO;5-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.node.sc_muelle.capacity_t_year,t/year,Capacidad actual de sc_muelle (t/año),1-MP;1-RORO;1-LOLO;2-MP;2-RORO;2-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"OPG / ALG: capacidad actual de muelle, patio y desconsolidación",media,pendiente
+net.vessel.feeder.availability,fraction,Disponibilidad anual del feeder,2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
+net.vessel.feeder.capacity_t,,Capacidad de carga por escala del buque feeder,2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,Por identificar,media,pendiente
+net.vessel.lolo.availability,fraction,Disponibilidad anual del buque lolo (fracción del año operativa),1-LOLO;2-LOLO;3-LOLO;4-LOLO;5-LOLO;6-LOLO,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
+net.vessel.lolo.capacity_t,,Capacidad de carga por escala del buque lolo,1-LOLO;2-LOLO;3-LOLO;4-LOLO;5-LOLO;6-LOLO,Por identificar,media,pendiente
+net.vessel.roro.availability,fraction,Disponibilidad anual del buque roro (fracción del año operativa),1-RORO;2-RORO;3-RORO;4-RORO;5-RORO;6-RORO,"ALG / armadores: días operativos al año (varada, mantenimiento)",media,pendiente
+net.vessel.roro.capacity_t,,Capacidad de carga por escala del buque roro,1-RORO;2-RORO;3-RORO;4-RORO;5-RORO;6-RORO,Por identificar,media,pendiente
+ops.crossing.baltra_canal.itabaca_muelle.capacity_t_day,t/day,Capacidad del cruce baltra_canal–itabaca_muelle (t/día),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO,ALG / GAD Santa Cruz: capacidad del cruce del canal de Itabaca,media,pendiente
+ops.resilience.replacement_vessel_days,days,Días hasta tener un buque de sustitución si para uno del troncal,todas,ALG / armadores,media,pendiente
+ops.resilience.safety_stock_days,days,Stock de seguridad en días por isla (redundancia de la alternativa 6),todas,ALG / ABG,media,pendiente
+ops.yard.capacity_t_year.itabaca_muelle,t/year,Capacidad del patio de Itabaca como hub (alternativa 6 con hub en Santa Cruz),todas,ALG,media,pendiente
 reparto.isla.sptmf,fraction,Cifras SPTMF sin redondear y año (hoy 60 / 32 / 8 / <1 %),todas,SPTMF,media,pendiente
 retorno.volumen,t/year,Volumen y composición de la carga de retorno por buque y ruta; quién paga vacíos y residuos,todas,Armadores / OPC / ABG,media,pendiente
 teu.t,t/TEU,Toneladas por TEU y por palé por categoría (conversión t → unidades),todas,Armadores / OPG,media,pendiente
 tiempos.prensa,days,"Estancia en islas 7,25 d (5 + 2,25, vacíos en paralelo) frente a 12–15 d de prensa: ¿esperas de inspección, clima o libre plática?",todas,ALG / visita de campo,media,pendiente
 carretera.santa_cruz,km,"Itabaca–Puerto Ayora: 48 km (lámina p. 6) o 39,7 km hasta los patios del CGREG (p. 1)",todas,ALG,baja,pendiente
-net.node.baltra_hub.draft_m,m,Calado disponible en baltra_hub (batimetría Bloque 2),C,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.caraguay.draft_m,m,Calado disponible en caraguay (batimetría Bloque 2),A;A1;A2;A3;B,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.floreana.draft_m,m,Calado disponible en floreana (batimetría Bloque 2),C,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.floreana_fondeo.draft_m,m,Calado disponible en floreana_fondeo (batimetría Bloque 2),A;A1;A2;A3;B1;B;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.gye_terminal_nueva.draft_m,m,Calado disponible en gye_terminal_nueva (batimetría Bloque 2),B1;B;C;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.isabela.draft_m,m,Calado disponible en isabela (batimetría Bloque 2),C,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.isabela_fondeo.draft_m,m,Calado disponible en isabela_fondeo (batimetría Bloque 2),A;A1;A2;A3;B1;B;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.itabaca_fondeo.draft_m,m,Calado disponible en itabaca_fondeo (batimetría Bloque 2),A;A1;A2;A3;B1;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.itabaca_muelle.draft_m,m,Calado disponible en itabaca_muelle (batimetría Bloque 2),B,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.san_cristobal.draft_m,m,Calado disponible en san_cristobal (batimetría Bloque 2),C,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.sc_fondeo.draft_m,m,Calado disponible en sc_fondeo (batimetría Bloque 2),A;A1;A2;A3;B1,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.node.sc_muelle.draft_m,m,Calado disponible en sc_muelle (batimetría Bloque 2),B;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.vessel.convencional.draft_m,m,Calado del buque convencional,A;A1;A2;A3,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.vessel.feeder.draft_m,m,Calado del buque feeder,C,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.vessel.multiproposito.draft_m,m,Calado del buque multiproposito,B1;C;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.vessel.roro.draft_m,m,Calado del buque roro,B,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
-net.vessel.ruta3.draft_m,m,Calado del buque ruta3,A;A1;A2;A3;B1;B;D,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+fin.penalty.usd_per_day_unsupplied,USD/day,Penalización por día sin suministro (placeholder para B5),todas,D&O / ALG,baja,pendiente
+net.node.floreana.draft_m,m,Calado disponible en floreana (batimetría Bloque 2),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.node.isabela.draft_m,m,Calado disponible en isabela (batimetría Bloque 2),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.node.san_cristobal.draft_m,m,Calado disponible en san_cristobal (batimetría Bloque 2),2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.vessel.feeder.draft_m,m,Calado del buque feeder,2-MP;2-RORO;2-LOLO;5-MP;5-RORO;5-LOLO;6-MP;6-RORO;6-LOLO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.vessel.lolo.draft_m,m,Calado del buque lolo,1-LOLO;2-LOLO;3-LOLO;4-LOLO;5-LOLO;6-LOLO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.vessel.multiproposito.draft_m,m,Calado del buque multiproposito,1-MP;2-MP;3-MP;4-MP;5-MP;6-MP,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.vessel.roro.draft_m,m,Calado del buque roro,1-RORO;2-RORO;3-RORO;4-RORO;5-RORO;6-RORO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+net.vessel.ruta3.draft_m,m,Calado del buque ruta3,1-MP;1-RORO;1-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente

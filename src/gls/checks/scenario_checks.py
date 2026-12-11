@@ -38,8 +38,8 @@ def check_percentiles(sc: Scenario, reg: Registry) -> CheckResult:
 
 
 def check_alternatives(sc: Scenario) -> CheckResult:
-    """Cada alternativa es una configuración predefinida (alternatives.csv) o propia del escenario,
-    completa, con familia A–D y compatible."""
+    """Cada alternativa del escenario es un caso de alternatives.csv (alternativa de inversión 1–4 × tipo de buque),
+    completo y compatible."""
     from gls.config.network_tables import load_network_tables
     from gls.network.engine import complete, evaluate
 
@@ -51,18 +51,13 @@ def check_alternatives(sc: Scenario) -> CheckResult:
     if not sc.alternatives or len(set(sc.alternatives)) != len(sc.alternatives):
         issues.append(f"Lista de alternativas vacía o con duplicados: {sc.alternatives}")
     for a in sc.alternatives:
-        if a not in tables.preset_ids and a not in sc.network_configs:
-            issues.append(f"{a}: no está en alternatives.csv ni en network_configs del escenario")
+        if a not in tables.preset_ids:
+            issues.append(f"{a}: no está en alternatives.csv")
             continue
-        try:
-            cfg = sc.network_config(a, tables)
-        except KeyError as e:
-            issues.append(f"{a}: {e}")
-            continue
-        fam = (cfg or {}).get("family", tables.preset_family(a) if cfg is None else None)
+        fam = tables.preset_family(a)
         if fam not in ALTERNATIVES:
-            issues.append(f"{a}: familia '{fam}' no válida (A–D)")
-        cfg = {k: v for k, v in (cfg or tables.preset(a)).items() if k != "family"}
+            issues.append(f"{a}: alternativa '{fam}' no válida ({', '.join(ALTERNATIVES)})")
+        cfg = tables.preset(a)
         _, miss = complete(tables, cfg)
         if miss:
             issues += [f"{a}: {m}" for m in miss]

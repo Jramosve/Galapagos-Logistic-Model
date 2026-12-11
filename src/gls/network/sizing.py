@@ -42,10 +42,13 @@ class Lookup:
         return NAN
 
     def dist(self, a: str, b: str, purpose: str) -> float:
-        from gls.config.network_tables import dist_ids
+        from gls.config.network_tables import ROUTE_FACTOR_ID, dist_ids, straight_ids
         for pid in dist_ids(a, b):                 # directa, inversa o desde el otro punto de la bahía
             if pid in self.reg:
                 return self(pid, purpose)
+        for pid in straight_ids(a, b):             # sin derrota: línea recta × factor de ruta
+            if pid in self.reg:
+                return self(pid, purpose) * self(ROUTE_FACTOR_ID, "Factor de ruta sobre la distancia en línea recta")
         return self(f"net.dist.{a}.{b}.nm", purpose)
 
 
@@ -90,41 +93,7 @@ def _port_time(look: Lookup, ev: Evaluation, role: str, node: str) -> float:
 
 
 def size(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[str, float]) -> Sizing:
-    if ev.variants:
-        return _size_mixed(reg, tables, ev, demand_t)
     return _size_pure(reg, tables, ev, demand_t)
-
-
-def _size_mixed(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[str, float]) -> Sizing:
-    """Itinerario mixto: una fracción f de la carga de la ruta principal va en viajes que hacen las dos
-    islas (multiescala) y el resto en viajes a una sola isla (punto a punto). Se dimensiona cada
-    itinerario con su parte de la carga y se suman flujos, escalas y buques-día.
-    Las escalas totales no dependen de f (misma carga por escala); la rotación y la flota sí."""
-    look = Lookup(reg)
-    f = look("net.itinerary.multistop_share", "Fracción de la carga de la ruta principal que va en viajes que hacen las dos islas (itinerario mixto)")
-    share = {"multiescala": f, "punto_a_punto": 1 - f}
-    parts = {}
-    for o, e in ev.variants.items():
-        # Solo la carga de la ruta principal se reparte; la Ruta 3 se dimensiona una vez (en el multiescala).
-        w = share.get(o, NAN)
-        d = {i: q * w if i in ("santa_cruz", "san_cristobal") else (q if o == "multiescala" else 0.0) for i, q in demand_t.items()}
-        parts[o] = _size_pure(reg, tables, e, d)
-    full = _size_pure(reg, tables, ev.variants["multiescala"], demand_t)     # escalas y calibración (independientes de f)
-    out = Sizing({}, {}, [], [], [], full.infra, full.calibration, [], [], {**full.pending, **look.pending})
-    for o, sz in parts.items():
-        for k, v in sz.link_flows_t.items():
-            out.link_flows_t[k] = out.link_flows_t.get(k, 0.0) + v
-        for k, v in sz.node_flows_t.items():
-            out.node_flows_t[k] = out.node_flows_t.get(k, 0.0) + v
-        out.vessels += [{**v, "itinerary": o if v["role"] == "principal" else ""} for v in sz.vessels if v["t_year"] != 0]
-        out.barges += [{**b, "itinerary": o} for b in sz.barges]
-        out.crossings += sz.crossings
-        out.violations += sz.violations
-        out.notes += sz.notes
-        out.pending.update(sz.pending)
-    out.notes.append("Itinerario mixto: escalas totales = carga / carga por escala; rotación y flota ponderadas por f "
-                     "(net.itinerary.multistop_share)")
-    return out
 
 
 def _size_pure(reg: Registry, tables: NetworkTables, ev: Evaluation, demand_t: dict[str, float]) -> Sizing:

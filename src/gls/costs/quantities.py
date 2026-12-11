@@ -65,7 +65,7 @@ class Sizing:
         from gls.costs.structure import yard_type
         return self._yard_m2(f"yard_m2.{yard_type(self.plan.config)}", site, node)
 
-    SITE_KIND = {"gye_nueva": "origen", "caraguay": "origen", "hub": "hub", "sc": "isla", "sz": "isla", "canal": "isla"}
+    SITE_KIND = {"gye_nueva": "origen", "hub": "hub", "sc": "isla", "sz": "isla", "canal": "isla"}
 
     def _berths(self, key, site, node):
         for pid in (f"cost.design.{site}.berths", f"cost.design.berths.{self.SITE_KIND.get(site, 'isla')}"):
@@ -221,9 +221,9 @@ class Drivers:
             tpt = rget(self.reg, "net.unit.t_per_teu")
             if math.isnan(tpt):
                 return None, "net.unit.t_per_teu", False
-            origins = {"caraguay", "storeocean", "gye_terminal_nueva"}
+            origins = {"caraguay", "gye_terminal_nueva"}
             dray = sum(lg["t_year_base"] for lg in self.plan.legs
-                       if lg["mode"] == "terrestre" and lg["from"] == "puertogal" and lg["to"] in ("caraguay", "storeocean"))
+                       if lg["mode"] == "terrestre" and lg["from"] == "puertogal" and lg["to"] == "caraguay")
             total = sum(lg["t_year_base"] for lg in self.plan.legs if lg["mode"] != "terrestre" and lg["from"] in origins)
             share = dray / total if total else NAN
             return self.D * share / tpt * self.op, "" if total else "flujos de salida por mar (B2)", False
@@ -231,7 +231,7 @@ class Drivers:
             c = self.plan.config
             if c.get("guayaquil") == "G0":
                 share = 1.0
-            elif c.get("origen_ruta3") in ("caraguay", "storeocean") and c.get("guayaquil") in ("G1", "G2"):
+            elif c.get("origen_ruta3") == "caraguay" and c.get("guayaquil") in ("G1", "G2"):
                 r3 = [j for j, i in enumerate(self.islands) if i in ("isabela", "floreana")]
                 return self.D_isl[:, :, r3].sum(axis=2) * self.op, "", False
             else:
@@ -242,6 +242,12 @@ class Drivers:
                 return z, "", False
             j = self.islands.index("santa_cruz")
             return self.D_isl[:, :, j] * self.op, "", False
+        if key == "plan.t_feeder":                 # alternativa 6: carga de Isabela y Floreana que pasa por el hub insular
+            if not any(lg["mode"] == "maritimo_feeder" for lg in self.plan.legs) or self.plan.config.get("hub", "ninguno") != "ninguno":
+                return z, "", False
+            feeder_links = {lg["link"] for lg in self.plan.legs if lg["mode"] == "maritimo_feeder"}
+            fj = [j for j, i in enumerate(self.islands) if feeder_links & set(self.plan.routes.get(i, []))]
+            return self.D_isl[:, :, fj].sum(axis=2) * self.op, "", False
         if key == "plan.n_barges":
             opt = self.plan.config.get("flota_transbordo", "")
             vals = [p.base for p in self.reg.select(f"net.barge.{opt}.") if p.id.endswith(".count") and p.base is not None]
@@ -249,7 +255,7 @@ class Drivers:
         if key == "ops.origin_berth_m_days":
             c = self.plan.config
             third = {"principal": c.get("guayaquil") == "G0",
-                     "ruta3": c.get("guayaquil") == "G0" or c.get("origen_ruta3") in ("caraguay", "storeocean")}
+                     "ruta3": c.get("guayaquil") == "G0" or c.get("origen_ruta3") == "caraguay"}
             types = {ln["role"]: ln["type"] for ln in self.ops.lines}
             miss = []
             def f(rows):

@@ -101,18 +101,18 @@ incierto): los percentiles subestiman la incertidumbre.
 - Tablas en `data/inputs/network/` (nodos, enlaces, decisiones, rutas, reglas de inviabilidad, tipos de buque,
   alternativas). Coordenadas y distancias del KML de ALG (`PPP_CAF.kml`); un muelle usa la derrota de su fondeo en la
   misma bahía (alias de bahía). Lo desconocido da NaN y va a `data_requests.csv`.
-- **Decisiones:** `guayaquil` (G0 actual PuertoGal + Caraguay; G1 terminal RoRo nueva en PuertoGal; G2 multipropósito
-  en PuertoGal; G3 optimización de Caraguay), `buque_principal` (convencional, LoLo, RoRo, multipropósito),
-  `itinerario` (multiescala, punto a punto, mixto), `op_sc`/`op_sz` (offshore actual u optimizado, atraque directo, rampa
-  RoRo, cruce desde el hub), `infra_sc`/`infra_sz`, `hub` (ninguno o Baltra LoLo/RoRo/multipropósito), `ruta3`
-  (paletizada independiente, integrada, feeder desde el hub), **`origen_ruta3`** (mismo terminal, Caraguay o
-  StoreOcean; con G1 solo RoRo la Ruta 3 paletizada sigue saliendo de Caraguay o StoreOcean, regla R13), `flota_transbordo`.
-- **Escenarios predeterminados (ALG 30/11/2026):** 1 situación actual (A); 2 operativa actual optimizada (A1); 3 hub en
-  Baltra con Guayaquil igual y flota convencional actual (C1); 4 muelle RoRo en PuertoGal + hub en Baltra (C2); 5 muelle RoRo
-  en PuertoGal + inversión en Santa Cruz y San Cristóbal (B); 6 muelle multipropósito en PuertoGal, buque multipropósito
-  con grúas y transbordo como hoy (B2). Descartado «RoRo con Galápagos como hoy» (R15). Configuración propia en tres
-  decisiones: Guayaquil × transporte marítimo × Galápagos (`simple_choices.csv`).
-- La terminal nueva está en PuertoGal (sin porteo). Toda la carga que sale de Caraguay o StoreOcean se portea desde
+- **Alternativas (ALG 11/12/2026):** 6 alternativas de inversión × 3 buques = 18 casos en `alternatives.csv`
+  (`1-MP` … `6-LOLO`), 12 viables: 1 operativa actual, 2 hub en Baltra con Guayaquil como hoy y 3 mejora en PuertoGal
+  solo con multipropósito; 4 PuertoGal + muelles de San Cristóbal y Santa Cruz y 5 Baltra + PuertoGal y 6 (troncal directo con hub insular: Isabela y Floreana por feeder desde San Cristóbal, Itabaca o Puerto Ayora; 1 o 2 buques en el troncal, `ops.trunk.vessels`) con los tres buques.
+  Multipropósito = tipo de la flota actual (el «convencional» se fusiona con él).
+- **Decisiones que quedan en B2:** `guayaquil` (G0 actual, G1 RoRo y G2 multipropósito/LoLo en PuertoGal),
+  `buque_principal` (multipropósito, LoLo, RoRo), `itinerario` (multiescala), `op_sc`/`op_sz` (offshore actual, atraque
+  directo, rampa RoRo, cruce desde el hub), `infra_sc`/`infra_sz` (mejora de muelle, rampa RoRo, muelle con grúa), `hub`,
+  `ruta3` (paletizada o feeder desde el hub), `origen_ruta3` (mismo terminal o Caraguay, regla R13), `flota_transbordo`
+  (gabarras actuales). Eliminados G3, StoreOcean, gabarras nuevas, offshore optimizado, punto a punto, mixto y Ruta 3
+  integrada.
+- **Inputs:** categoría en `variable_groups.csv` (Demanda, Operación, CapEx, OpEx y Calibración y ajustes).
+- La terminal nueva está en PuertoGal (sin porteo). Toda la carga que sale de Caraguay se portea desde
   PuertoGal (flujo terrestre del enlace de acceso). La carga va a la zona de desconsolidación de cada isla (Puerto Ayora
   en Santa Cruz).
 - El feeder desde el hub es **un solo feeder que triangula** por las islas (vuelta más corta).

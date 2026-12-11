@@ -29,12 +29,10 @@ def test_template_has_every_requested_row(tmp_path):
     assert x["valor"].isna().all()                           # la plantilla no trae valores: nada se rellena por defecto
 
 
-def test_load_writes_registry_catalog_and_derived_barge_rate(sandbox):
+def test_load_writes_registry_and_catalog(sandbox):
     out = dd.template(sandbox / "t.xlsx")
     x = pd.read_excel(out, sheet_name="Datos de diseño", dtype=str)
-    put = {"ops.loadprod.principal.gye_terminal_nueva.G1.t_per_day": ("3000", "2500", "3500"),
-           "net.barge.gabarras_nuevas.capacity_containers": ("4", "", ""), "net.barge.gabarras_nuevas.sc_fondeo.count": ("2", "", ""),
-           "ops.barge.gabarras_nuevas.cycle_hours": ("0.75", "", "")}
+    put = {"ops.loadprod.principal.gye_terminal_nueva.G1.t_per_day": ("3000", "2500", "3500")}
     for pid, (v, lo, hi) in put.items():
         m = x["Id del registro"] == pid
         x.loc[m, ["valor", "rango bajo", "rango alto", "fuente del dato", "tipo de dato"]] = [v, lo, hi, "ALG (prueba)", "estimado"]
@@ -52,7 +50,4 @@ def test_load_writes_registry_catalog_and_derived_barge_rate(sandbox):
     cat = pd.read_csv(dd.CATALOG, dtype=str, keep_default_na=False).set_index("id")
     assert cat.loc["isla_de_la_plata", "capacity_t"] == "4100"
     assert cat.loc["roro_120_m", "type"] == "roro" and cat.loc["roro_120_m", "draft_m"] == "6.2"           # candidato nuevo
-    sc = "ops.prod.principal.sc_fondeo.offshore_optimizado.t_per_day"           # calculado con las gabarras nuevas
-    assert sc in reg.index and reg.loc[sc, "status"] == "estimado" and float(reg.loc[sc, "base"]) > 0
-    assert "ops.prod.principal.itabaca_fondeo.offshore_optimizado.t_per_day" not in reg.index   # sin nº de gabarras: no se inventa
-    assert any("calculado" in line for line in log)
+    assert any(lp in line for line in log)

@@ -130,12 +130,16 @@ def check_totals_vs_islands(reg: Registry) -> CheckResult:
 
 
 def check_variables_grouped(reg: Registry) -> CheckResult:
-    """Toda variable cae en un bloque y grupo del diccionario (data/inputs/variable_groups.csv)."""
-    from gls.config.variables import unclassified
+    """Toda variable cae en una categoría (Demanda, Operación, CapEx, OpEx, Calibración y ajustes), un bloque y un grupo
+    del diccionario (data/inputs/variable_groups.csv)."""
+    from gls.config.variables import bad_categories, by_category, unclassified
 
-    miss = unclassified(reg)
-    return from_issues("registro.variables_agrupadas", [f"{m}: sin bloque ni grupo en variable_groups.csv" for m in miss],
-                       ok_message="Todas las variables tienen bloque y grupo")
+    miss = [f"{m}: sin bloque ni grupo en variable_groups.csv" for m in unclassified(reg)]
+    miss += [f"variable_groups.csv {b}: categoría no válida" for b in bad_categories()]
+    n = by_category(reg) if not miss else None
+    return from_issues("registro.variables_agrupadas", miss,
+                       ok_message="Todas las variables tienen categoría, bloque y grupo"
+                       + (": " + ", ".join(f"{k} {v}" for k, v in n.items()) if n is not None else ""))
 
 
 ALL = (

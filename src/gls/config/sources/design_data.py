@@ -10,9 +10,7 @@ Uso:
   python -m gls.config.sources.design_data cargar <rellenado.xlsx>    → escribe en el registro y en el catálogo de buques
 
 Al cargar: solo las filas con valor numérico; con rango bajo y alto la distribución es triangular. Las filas de la flota
-actual (`catalogo:<buque>.capacity_t`) van a `data/inputs/operations/buques_tipo.csv`. Si el ritmo de descarga con las
-gabarras nuevas queda vacío pero están su capacidad, número y ciclo, se calcula con los camiones y las horas de trabajo
-de hoy (`operations.fleet_opt.discharge_rate`) y se marca como estimado. Nada se rellena por defecto.
+actual (`catalogo:<buque>.capacity_t`) van a `data/inputs/operations/buques_tipo.csv`. Nada se rellena por defecto.
 """
 from __future__ import annotations
 
@@ -34,8 +32,8 @@ TEMPLATE = PROJECT_ROOT / "docs" / "datos_diseno_opciones.xlsx"
 INPUT_COLS = ["valor", "rango bajo", "rango alto", "fuente del dato", "año del dato", "tipo de dato", "seguimiento", "comentario"]
 
 
-TYPES = {"roro": "RoRo", "multiproposito": "Multipropósito con grúas", "lolo": "Portacontenedores sin grúas (LoLo)",
-         "feeder": "Feeder interislas", "convencional": "Carga general con medios propios (flota actual)", "ruta3": "Ruta 3 (paletizada)"}
+TYPES = {"roro": "RoRo", "multiproposito": "Multipropósito con grúas (flota actual de las rutas 1-2)", "lolo": "Portacontenedores sin grúas (LoLo)",
+         "feeder": "Feeder interislas", "ruta3": "Ruta 3 (paletizada)"}
 CAND_COLS = ["Tipo", "Nombre", "Capacidad (t)", "Capacidad (TEU o unidades)", "Velocidad (nudos)", "Calado (m)", "Eslora (m)",
              "Fuente", "Año", "Tipo de dato", "Comentario", "Id"]
 
@@ -84,7 +82,7 @@ def template(out: Path | str = TEMPLATE) -> Path:
             "«Buques candidatos» de su tipo que la cubre y que cabe en los puertos de su ruta (calado y eslora). Si no hay ninguno, "
             "usa un buque a medida (teórico).",
             "Hoja «Buques candidatos»: los buques que existen y podrían operar (2 o 3 tamaños por tipo). Arriba, la flota actual con "
-            "lo que falta en blanco. Tipos: roro, multiproposito, lolo, feeder, convencional (flota actual rutas 1-2), ruta3.",
+            "lo que falta en blanco. Tipos: roro, multiproposito (flota actual rutas 1-2), lolo, feeder, ruta3.",
             "Para cargarlo: python -m gls.config.sources.design_data cargar <este archivo>"]}).to_excel(xw, sheet_name="Instrucciones", index=False)
         d.to_excel(xw, sheet_name="Datos de diseño", index=False)
         ws = xw.sheets["Datos de diseño"]
@@ -178,34 +176,6 @@ def load(path: Path | str, today: date | None = None) -> list[str]:
                     "editable_by": "ALG", "capex_method": "na", "updated": today.isoformat(), "notes": rr["comentario"]})
         by_id[pid] = [new[c] for c in head]
         log.append(f"registro · {pid} = {v:g} ({status})")
-    # ritmo con gabarras nuevas: calculado si falta y están sus datos (camiones y horas de hoy)
-    from gls.operations.fleet_opt import discharge_rate
-
-    def cur(pid):
-        r_ = by_id.get(pid)
-        return _num(r_[ix["base"]]) if r_ else math.nan
-
-    for node, isl in (("sc_fondeo", "san_cristobal"), ("itabaca_fondeo", "santa_cruz")):
-        pid = f"ops.prod.principal.{node}.offshore_optimizado.t_per_day"
-        if pid in values:
-            continue
-        nb, cpt = values.get(f"net.barge.gabarras_nuevas.{node}.count"), values.get("net.barge.gabarras_nuevas.capacity_containers")
-        cyc = values.get("ops.barge.gabarras_nuevas.cycle_hours")
-        if None in (nb, cpt, cyc):
-            continue
-        rate = discharge_rate(nb, cpt, cur("net.unit.t_per_container"), cyc * 60, cur(f"ops.truck.{isl}.count"),
-                              cur(f"ops.truck.{isl}.cycle_minutes"), cur(f"ops.work_hours.{node}.hours_per_day"))
-        if math.isnan(rate["t_per_day"]):
-            continue
-        new = dict(zip(head, [""] * len(head)))
-        new.update({"id": pid, "module": "operations", "name": f"Descarga con gabarras nuevas en {node}",
-                    "description": "Ritmo de descarga en fondeo con las gabarras nuevas", "unit": "t/day", "island": "all",
-                    "category": "all", "base": f"{rate['t_per_day']:.0f}", "distribution": "fixed",
-                    "source": "Calculado con los datos de las gabarras nuevas (ALG)", "year": str(today.year), "status": "estimado",
-                    "method": "mínimo entre gabarras (nº × contenedores × t/contenedor ÷ ciclo) y camiones de hoy, por las horas de trabajo de hoy",
-                    "editable_by": "ALG", "capex_method": "na", "updated": today.isoformat(), "notes": f"Limita: {rate['bottleneck']}"})
-        by_id[pid] = [new[c] for c in head]
-        log.append(f"registro · {pid} = {rate['t_per_day']:.0f} (calculado)")
     # buques candidatos → catálogo (por Id si es un buque del catálogo; si no, por nombre)
     try:
         cand = pd.read_excel(path, sheet_name="Buques candidatos", dtype=str).fillna("")

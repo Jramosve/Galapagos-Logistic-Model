@@ -63,10 +63,9 @@ DESIGN = [("ops.yard.dwell_days", "Permanencia media de la carga en patio", "dí
           ("ops.equip.island.l_per_t", "Litros de gasóleo de equipos y camiones por t en las islas", "l/t", "Combustible en las islas (OX059, USD/l)"),
           ("ops.truck.crossing.t_per_truck", "Toneladas por camión en el cruce del canal de Itabaca", "t/trip", "Cruce del canal (OX064, 50 USD por camión)"),
           ("ops.truck.island.trips_per_t", "Viajes de camión por t en las islas", "trips/t", "Transporte terrestre subcontratado (OX063, USD/viaje)"),
-          ("cost.vessel_value.convencional", "Valor del buque convencional (flota actual)", "USD/vessel", "Mantenimiento (OX030) y seguros (OX039) del buque"),
           ("cost.vessel_value.ruta3", "Valor del buque de la Ruta 3", "USD/vessel", "Mantenimiento y seguros del buque"),
           ("cost.vessel_value.roro", "Valor de un buque RoRo nuevo", "USD/vessel", "Mantenimiento y seguros; contraste del margen del armador"),
-          ("cost.vessel_value.multiproposito", "Valor de un buque multipropósito nuevo", "USD/vessel", "Mantenimiento y seguros; contraste del margen"),
+          ("cost.vessel_value.multiproposito", "Valor del buque multipropósito (flota actual o nuevo)", "USD/vessel", "Mantenimiento (OX030) y seguros (OX039) del buque"),
           ("cost.vessel_value.lolo", "Valor de un portacontenedores nuevo", "USD/vessel", "Mantenimiento y seguros; contraste del margen"),
           ("cost.vessel_value.feeder", "Valor del feeder interislas", "USD/vessel", "Mantenimiento y seguros"),
           ("cost.vessel_value.gabarra", "Valor de una gabarra", "USD/unit", "Mantenimiento de gabarras (OX033)")]
