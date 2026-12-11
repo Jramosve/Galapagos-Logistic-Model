@@ -12,7 +12,7 @@ tourism_scenario: organico   # organico (upside) | bajo (base) | limitado (downs
 intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
-alternatives: [1-MP, 2-MP, 3-MP, 4-MP, 4-RORO, 4-LOLO, 5-MP, 5-RORO, 5-LOLO]   # casos viables de alternatives.csv (alternativa × buque); 1-RORO, 1-LOLO, 2-RORO, 2-LOLO, 3-RORO y 3-LOLO son inviables
+alternatives: [1-MP, 2-MP, 3-MP, 4-MP, 4-RORO, 4-LOLO, 5-MP, 5-RORO, 5-LOLO, 6-MP, 6-RORO, 6-LOLO]   # casos viables de alternatives.csv (alternativa × buque); 1-RORO, 1-LOLO, 2-RORO, 2-LOLO, 3-RORO y 3-LOLO son inviables
 
 percentiles:             # validados contra gov.pct.* del registro
   base_case: 50

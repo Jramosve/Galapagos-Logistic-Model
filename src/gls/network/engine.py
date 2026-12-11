@@ -3,7 +3,7 @@ independientes, comprueba su compatibilidad física y regulatoria y resuelve las
 
 Una configuración es un diccionario {decisión: opción} (p. ej. `guayaquil: G2`,
 `buque_principal: multiproposito`, `op_sc: offshore_actual` …). Desde el 11/12/2026 el modelo solo
-evalúa los 15 casos de `alternatives.csv` (cinco alternativas de inversión × tres tipos de buque): las
+evalúa los 18 casos de `alternatives.csv` (seis alternativas de inversión × tres tipos de buque): las
 decisiones son la mecánica interna con la que cada caso activa nodos, enlaces y capacidades.
 
 Estados (de más a menos grave): inviable > requiere_estudio > condicionado_inversion > viable.

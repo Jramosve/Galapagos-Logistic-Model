@@ -47,16 +47,17 @@ def test_route_paths_are_contiguous(tables):
 # ------------------------------------------------- 5 alternativas × 3 buques
 VIABLE = {"1-MP": "viable", "2-MP": "requiere_estudio", "3-MP": "requiere_estudio",
           "4-MP": "requiere_estudio", "4-RORO": "requiere_estudio", "4-LOLO": "requiere_estudio",
-          "5-MP": "requiere_estudio", "5-RORO": "requiere_estudio", "5-LOLO": "requiere_estudio"}
+          "5-MP": "requiere_estudio", "5-RORO": "requiere_estudio", "5-LOLO": "requiere_estudio",
+          "6-MP": "requiere_estudio", "6-RORO": "requiere_estudio", "6-LOLO": "requiere_estudio"}
 INVIABLE = ("1-RORO", "1-LOLO", "2-RORO", "2-LOLO", "3-RORO", "3-LOLO")
 
 
-def test_fifteen_cases_five_alternatives_three_vessels(tables):
+def test_eighteen_cases_six_alternatives_three_vessels(tables):
     a = tables.alternatives
-    assert len(a) == 15 and sorted(set(a["alternativa"])) == ["1", "2", "3", "4", "5"]
+    assert len(a) == 18 and sorted(set(a["alternativa"])) == ["1", "2", "3", "4", "5", "6"]
     assert sorted(set(a["buque"])) == ["lolo", "multiproposito", "roro"]
     assert set(VIABLE) | set(INVIABLE) == set(a["config_id"])
-    assert tables.menu_ids == [c for c in a["config_id"] if c not in INVIABLE]   # menú: los 9 viables
+    assert tables.menu_ids == [c for c in a["config_id"] if c not in INVIABLE]   # menú: los 12 viables
     assert set(tables.options("buque_principal")) == {"multiproposito", "roro", "lolo"}
 
 
@@ -269,3 +270,18 @@ def test_drayage_to_origin_carries_all_cargo():
     assert legs["L_pg_cg"] == pytest.approx(sum(d.values()))
     legs = {l["link"]: l["t_year_base"] for l in run(reg, "4-RORO", 0, d, d).legs}  # RoRo en PuertoGal; Ruta 3 por Caraguay
     assert legs["L_pg_gn"] == pytest.approx(80000.0) and legs["L_pg_cg"] == pytest.approx(7680.0)
+
+
+@pytest.mark.parametrize("cid", ["6-MP", "6-RORO", "6-LOLO"])
+def test_alt6_ships_isabela_and_floreana_through_san_cristobal(tables, cid):
+    """Alternativa 6 (Javi, 11/12/2026): sin Ruta 3; la carga de Isabela y Floreana se descarga en San Cristóbal y sigue en buques pequeños."""
+    ev = evaluate(tables, tables.preset(cid))
+    for isl, leg in (("isabela", "L_scm_isf"), ("floreana", "L_scm_flf")):
+        assert ev.routes[isl][:2] == ["L_or_scm", leg]
+    assert "almacen@sc_muelle" in ev.required
+    assert not any(tables.link(l)["mode"] == "maritimo_ruta3" for p in ev.routes.values() for l in p)
+
+
+def test_alt6_needs_the_san_cristobal_berth(tables):
+    ev = evaluate(tables, cfg(tables, "1-MP", ruta3="feeder_desde_sc"))
+    assert ev.status == "inviable" and any("atraque_directo@sc_muelle" in v for v in ev.violations)

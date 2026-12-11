@@ -22,7 +22,7 @@ def rr(tmp_path_factory, base_scenario_path_module, neutral_wb):
 
 
 def test_chain_runs_all_alternatives(rr):
-    assert set(rr.plans) == set(rr.ops) == set(rr.fin) == set(rr.env) == {"1-MP", "2-MP", "3-MP", "4-MP", "4-RORO", "4-LOLO", "5-MP", "5-RORO", "5-LOLO"}
+    assert set(rr.plans) == set(rr.ops) == set(rr.fin) == set(rr.env) == {"1-MP", "2-MP", "3-MP", "4-MP", "4-RORO", "4-LOLO", "5-MP", "5-RORO", "5-LOLO", "6-MP", "6-RORO", "6-LOLO"}
     assert rr.decision is not None
     assert not rr.interface_issues
 
