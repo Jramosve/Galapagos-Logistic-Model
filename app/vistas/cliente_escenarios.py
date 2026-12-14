@@ -1,6 +1,7 @@
 """2 · Configurar escenario: los inputs del cliente, el gestor de escenarios y qué cambia frente al caso base."""
 import lib
 import gestion
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -14,7 +15,7 @@ advanced = st.session_state.get("modo") == "Avanzado"
 lib.step(1, "Escenarios guardados")
 scs = gestion.list_scenarios()
 names = {s["id"]: s["nombre"] + (" · protegido" if s.get("bloqueado") else "") for s in scs}
-c = st.columns([3, 1, 1, 1])
+c = st.columns([3, 1, 1, 1], vertical_alignment="bottom")     # botones en la misma línea que el selector
 pick = c[0].selectbox("Escenario", list(names), index=list(names).index(gestion.active()["id"]) if gestion.active()["id"] in names else 0,
                       format_func=names.get, key="esc:pick")
 if c[1].button("Cargar", width="stretch"):
@@ -56,53 +57,92 @@ with st.expander("Guardar el estado actual como escenario · renombrar"):
             st.toast(gestion.set_locked(pick, not sel.get("bloqueado"))[1])
             st.rerun()
 
-# ---------------------------------------------------------------- inputs del cliente
-lib.step(2, "Supuestos del cliente", "Los demás parámetros son de ALG: se ven con su fuente en «Datos y fuentes», pero no se editan aquí.")
+# ---------------------------------------------------------------- inputs del cliente, por bloques del modelo
+lib.step(2, "Supuestos del cliente", "Cada bloque resume un módulo del modelo técnico; el resto de parámetros son de ALG y se ven "
+         "con su fuente en «Datos y fuentes».")
+BLOCK_CSS = f"""<style>
+.gls-blk {{display:flex; align-items:baseline; gap:8px; margin:0 0 2px 0;}}
+.gls-blk b {{color:{lib.NAVY}; font-size:1.0rem; letter-spacing:.2px;}}
+.gls-blk span {{font-size:.72rem; font-weight:600; color:{lib.BLUE}; background:{lib.PALE}; padding:1px 8px; border-radius:10px;}}
+.gls-blk-t {{font-size:.8rem; color:#5A6B80; margin:0 0 8px 0; min-height:2.4em;}}
+</style>"""
+
+
+def block(title: str, module: str, text: str) -> None:
+    st.markdown(BLOCK_CSS + f'<div class="gls-blk"><b>{title}</b><span>{module}</span></div><div class="gls-blk-t">{text}</div>',
+                unsafe_allow_html=True)
+
+
 sol = lib.solution()
-c = st.columns(3)
 scens = lib.scenarios()
-sc_new = c[0].selectbox("Crecimiento turístico", scens, index=scens.index(sol.get("sc", "base")) if sol.get("sc", "base") in scens else 0,
-                        format_func=lambda x: lib.SCENARIO_LABEL.get(x, x), key="cli:sc")
 alts_t = tb.alternatives.set_index("config_id")
 ALT_LABEL = {str(r.alternativa): f"{r.alternativa} · {r.label.split(' · ')[0]}" for r in alts_t.itertuples()}   # alternatives.csv
 VESSEL_LABEL = {v: tb.vessel(v)["label"] for v in dict.fromkeys(alts_t["buque"])}
 cur_id = sol.get("preset") if sol.get("preset") in alts_t.index else "1-MP"
 alt_ids, ves_ids = list(ALT_LABEL), list(VESSEL_LABEL)
-alt_sel = c[1].selectbox("Alternativa de inversión", alt_ids, index=alt_ids.index(str(alts_t.loc[cur_id, "alternativa"])),
-                         format_func=ALT_LABEL.get, key="cli:alt")
-reg0 = lib.load_scenario(sc_new).resolved_registry()
 tests = dict(sol.get("tests", {}))
-hw = c[2].number_input("Intervalo máximo entre escalas (días)", 3.0, 30.0, float(tests.get("ops.contour.max_headway_days", reg0.get("ops.contour.max_headway_days"))),
-                       0.5, key="cli:hw", help="Requisito de servicio del cliente")
-c = st.columns(3)
-ves_sel = c[0].selectbox("Tipo de buque", ves_ids, index=ves_ids.index(str(alts_t.loc[cur_id, "buque"])),
-                         format_func=VESSEL_LABEL.get, key="cli:buque")
-alt_new = alts_t.index[(alts_t["alternativa"].astype(str) == alt_sel) & (alts_t["buque"] == ves_sel)][0]
-viable = alt_new in tb.menu_ids
-if not viable:
-    from gls.network.engine import evaluate
-    ev = evaluate(tb, tb.preset(alt_new))
-    c[1].markdown(f'<div class="gls-note"><b>No es viable.</b> {"; ".join(ev.violations[:2])}</div>', unsafe_allow_html=True)
-alt6 = {}
-if alt_sel == "6" and viable:      # alternativa 6: hub insular y nº de buques del troncal (Javi, 11/12/2026)
-    hubs = [o for o in tb.options("ruta3") if o.startswith("feeder_desde_") and o != "feeder_desde_hub"]
-    HUB_LABEL = {"feeder_desde_sc": "San Cristóbal (La Predial)", "feeder_desde_itabaca": "Santa Cruz (Itabaca)",
-                 "feeder_desde_ayora": "Santa Cruz (feeder desde Puerto Ayora)"}
-    c6 = st.columns(3)
-    cur_hub = sol.get("cfg", {}).get("ruta3") if sol.get("preset") == alt_new else None
-    alt6["ruta3"] = c6[0].selectbox("Hub del feeder", hubs, index=hubs.index(cur_hub) if cur_hub in hubs else 0,
-                                    format_func=lambda o: HUB_LABEL.get(o, o), key="cli:hub6")
-    nv0 = int(tests.get("ops.trunk.vessels", reg0.get("ops.trunk.vessels")))
-    alt6["ops.trunk.vessels"] = c6[1].radio("Buques del troncal", [1, 2], index=[1, 2].index(nv0) if nv0 in (1, 2) else 1,
-                                            horizontal=True, key="cli:nv6",
-                                            help="Con 1 buque y salida semanal hacen falta ≥14 kn sobre ~1.400 mn")
-c2 = st.columns(3)
-e2e_max = c[2].number_input("Plazo máximo de entrega (días)", 5.0, 60.0, float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))),
-                            1.0, key="cli:e2e", help="Desde la entrega en PuertoGal hasta el patio de la isla")
-c2[0].selectbox("Perímetro contractual", ["Sistema completo (hipótesis de partida)"], disabled=True, key="cli:per",
-               help="Se activará con el bloque financiero (B5), pendiente de cerrar con D&O y el MIT" if advanced else None)
-c2[1].selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disabled=True, key="cli:reg",
-               help="Los techos de visitantes se activarán cuando la DPNG fije un valor")
+H_BLK = 270          # misma altura en los bloques de cada fila (Javi cuida las alineaciones)
+
+alt_pre = st.session_state.get("cli:alt", str(alts_t.loc[cur_id, "alternativa"]))
+H1 = H_BLK + (85 if alt_pre == "6" else 0)
+r1 = st.columns(2)
+with r1[0].container(border=True, height=H1):
+    block("Escenario de demanda", "B1 · Demanda", "Carga = población equivalente (residentes y turistas) × consumo por habitante.")
+    sc_new = st.selectbox("Crecimiento turístico", scens, index=scens.index(sol.get("sc", "base")) if sol.get("sc", "base") in scens else 0,
+                          format_func=lambda x: lib.SCENARIO_LABEL.get(x, x), key="cli:sc")
+    s_d = lib.demand_summary(sc_new, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
+                                                          "dem.vis.noise_sd": 0.079}.items())))
+    y_end = s_d["years"][-1]
+    st.markdown(f'<div class="gls-note">Carga 2025: <b>{lib.fmt(float(np.percentile(s_d["total"][:, 0], 50)))} t</b> · '
+                f'{y_end}: <b>{lib.fmt(float(np.percentile(s_d["total"][:, -1], 50)))} t</b> (escenario central).</div>',
+                unsafe_allow_html=True)
+reg0 = lib.load_scenario(sc_new).resolved_registry()
+with r1[1].container(border=True, height=H1):
+    block("Red logística", "B2 · Red", "Qué infraestructura se construye y cómo llega la carga a cada isla.")
+    alt_sel = st.selectbox("Alternativa de inversión", alt_ids, index=alt_ids.index(str(alts_t.loc[cur_id, "alternativa"])),
+                           format_func=ALT_LABEL.get, key="cli:alt")
+    alt6 = {}
+    if alt_sel == "6":       # alternativa 6: hub insular (Javi, 11/12/2026)
+        hubs = [o for o in tb.options("ruta3") if o.startswith("feeder_desde_") and o != "feeder_desde_hub"]
+        HUB_LABEL = {"feeder_desde_sc": "San Cristóbal (La Predial)", "feeder_desde_itabaca": "Santa Cruz (Itabaca)",
+                     "feeder_desde_ayora": "Santa Cruz (feeder desde Puerto Ayora)"}
+        cur_hub = sol.get("cfg", {}).get("ruta3") if str(alts_t.loc[cur_id, "alternativa"]) == "6" else None
+        alt6["ruta3"] = st.selectbox("Hub del feeder a Isabela y Floreana", hubs, index=hubs.index(cur_hub) if cur_hub in hubs else 0,
+                                     format_func=lambda o: HUB_LABEL.get(o, o), key="cli:hub6")
+    desc = alts_t[alts_t["alternativa"].astype(str) == alt_sel]["description"].iloc[0]
+    st.markdown(f'<div class="gls-note">{desc}</div>', unsafe_allow_html=True)
+
+r2 = st.columns(2)
+H2 = 270 + (80 if alt_sel == "6" else 0)
+with r2[0].container(border=True, height=H2):
+    block("Operación", "B3 · Operación", "Con qué buque y qué nivel de servicio se abastece a las islas.")
+    ves_sel = st.selectbox("Tipo de buque", ves_ids, index=ves_ids.index(str(alts_t.loc[cur_id, "buque"])),
+                           format_func=VESSEL_LABEL.get, key="cli:buque")
+    alt_new = alts_t.index[(alts_t["alternativa"].astype(str) == alt_sel) & (alts_t["buque"] == ves_sel)][0]
+    viable = alt_new in tb.menu_ids
+    if not viable:
+        from gls.network.engine import evaluate
+        ev = evaluate(tb, tb.preset(alt_new))
+        st.markdown(f'<div class="gls-note"><b>No es viable con esta alternativa.</b> {"; ".join(ev.violations[:2])}</div>',
+                    unsafe_allow_html=True)
+    co = st.columns(2)
+    hw = co[0].number_input("Intervalo máximo (días)", 3.0, 30.0,
+                            float(tests.get("ops.contour.max_headway_days", reg0.get("ops.contour.max_headway_days"))), 0.5, format="%.1f", key="cli:hw",
+                            help="Intervalo máximo entre escalas: cada cuántos días, como mucho, llega un buque a cada isla (requisito de servicio)")
+    e2e_max = co[1].number_input("Plazo máximo de entrega (días)", 5.0, 60.0,
+                                 float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))), 1.0, format="%.0f", key="cli:e2e",
+                                 help="Desde la entrega en PuertoGal hasta el patio de la isla")
+    if alt_sel == "6" and viable:
+        nv0 = int(tests.get("ops.trunk.vessels", reg0.get("ops.trunk.vessels")))
+        alt6["ops.trunk.vessels"] = st.radio("Buques del troncal", [1, 2], index=[1, 2].index(nv0) if nv0 in (1, 2) else 1,
+                                             horizontal=True, key="cli:nv6",
+                                             help="Con 1 buque y salida semanal hacen falta ≥14 kn sobre ~1.400 mn")
+with r2[1].container(border=True, height=H2):
+    block("Finanzas", "B4–B5 · Costes y financiero", "Quién invierte, opera y cobra, y bajo qué régimen de visitantes.")
+    st.selectbox("Perímetro contractual", ["Sistema completo (hipótesis de partida)"], disabled=True, key="cli:per",
+                 help="Se activará con el bloque financiero (B5), pendiente de cerrar con D&O y el MIT" if advanced else None)
+    st.selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disabled=True, key="cli:reg",
+                 help="Los techos de visitantes se activarán cuando la DPNG fije un valor" if advanced else None)
 if st.button("Aplicar supuestos", type="primary", disabled=not viable):
     tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max})
     cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
@@ -112,47 +152,85 @@ if st.button("Aplicar supuestos", type="primary", disabled=not viable):
     st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
                                     "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
                                     "name": tb.preset_label(alt_new)}
+    st.session_state.pop("flota", None)       # la flota se vuelve a dimensionar con los nuevos supuestos
     st.rerun()
 if advanced:
     st.markdown('<div class="gls-note">Para combinar decisiones a medida o fijar la flota con detalle, usa B2 y B3 en el modo técnico: lo que '
                 "fijes allí queda en el escenario activo.</div>", unsafe_allow_html=True)
 
-# ---------------------------------------------------------------- flota y servicio
-lib.step(3, "Flota y servicio", "El modelo calcula el tamaño de buque y cuántos hacen falta con la carga proyectada.")
+# ---------------------------------------------------------------- flota y servicio (según la alternativa aplicada)
+lib.step(3, "Flota y servicio", "Cómo se sirve a cada isla con la alternativa aplicada y cuántos buques hacen falta. El modelo "
+         "dimensiona la flota con la carga del año; aquí puedes cambiar cada cuántos días sale cada línea.")
 sol = lib.solution()
-c = st.columns(2)
-buques = c[0].radio("Buques", ["actuales", "nuevos"], horizontal=True, key="fl:buques",
-                    format_func={"actuales": "Los mismos buques de hoy", "nuevos": "Buques nuevos (el modelo calcula el tamaño)"}.get)
-criterio = c[1].radio("Criterio", ["escalas", "servicio"], horizontal=True, key="fl:criterio",
-                      format_func={"escalas": "Fijo cada cuántos días sale el buque", "servicio": "Servicio mínimo (intervalo máximo)"}.get)
-c = st.columns(4)
-yr = int(c[0].selectbox("Año de diseño", [2025, 2030, 2035, 2045, 2055], index=3, key="fl:year"))
-qq = int(c[1].selectbox("Demanda de diseño", [50, 75, 90], index=0, format_func=lambda v: f"P{v}", key="fl:q"))
-x_days = c[2].number_input("Rutas 1-2 y feeder: sale cada (días)", 2.0, 60.0, 7.0, 1.0, key="fl:x", disabled=criterio != "escalas",
-                           help="El buque lleva la carga acumulada en esos días")
-x_r3 = c[3].number_input("Ruta 3: sale cada (días)", 2.0, 60.0, 14.0, 1.0, key="fl:x3", disabled=criterio != "escalas")
-v_new = st.number_input("Velocidad de los buques nuevos sin candidato en el catálogo (nudos)", 4.0, 25.0, 9.12, 0.25, key="fl:v",
-                        disabled=buques != "nuevos", help="Solo para buques a medida. Por defecto, la del Fusión hoy (9,12 nudos)")
-if st.button("Calcular la flota", type="primary"):
-    flota, rows = gestion.auto_fleet(sol, yr, qq, buques, criterio, x_days, x_r3, v_new)
-    st.session_state["flota"] = flota
-    st.session_state["fl:rows"] = rows
-fl = st.session_state.get("flota")
-if fl and fl.get("key") == tuple(sorted(sol["cfg"].items())) and st.session_state.get("fl:rows"):
-    lib.grid(lib.table(pd.DataFrame(st.session_state["fl:rows"]), {"Sale cada (d)": 1, "Carga por escala (t)": 0, "Capacidad necesaria (t)": 0,
-                                                                   "Rotación (d)": 1, "Buques": 0, "Espera por viaje (d)": 1}))
-    st.markdown('<div class="gls-note">Capacidad necesaria = carga por escala × margen de punta ÷ ocupación máxima. Esta flota es la del '
-                "escenario activo: el Resumen, la comparación y el simulador ya la usan. Guárdala con el escenario (paso 1).</div>",
-                unsafe_allow_html=True)
-elif fl:
-    st.markdown('<div class="gls-note">Hay una flota definida en B3 (modo avanzado) para esta solución.</div>', unsafe_allow_html=True)
+yr = int(lib.sticky(st.columns([1, 3])[0].selectbox, "Año de diseño", "fl:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
+fl_cur = gestion.fleet_for(sol, yr)
+sv = gestion.service(sol, fl_cur, yr)
+by_role = {ln.role: ln for ln in sv["lines"]}
+k_fl = gestion.key_results(sol, fl_cur, yr)
+fam = str(sol.get("family", ""))
+SERVICE_TXT = {
+    "1": "Hoy: dos rutas separadas desde Guayaquil. Las rutas 1-2 llevan la carga de San Cristóbal y Santa Cruz; la Ruta 3, la de "
+         "Floreana e Isabela, con su propio buque.",
+    "2": "Una ruta troncal única de Guayaquil al hub de Baltra; desde allí un feeder rota por las islas y Santa Cruz se sirve por "
+         "el canal de Itabaca.",
+    "3": "Las mismas dos rutas de hoy, saliendo de la terminal nueva de PuertoGal.",
+    "4": "Las dos rutas de hoy desde la terminal nueva de PuertoGal, con atraque directo en San Cristóbal y Santa Cruz.",
+    "5": "Ruta troncal única desde la terminal nueva de PuertoGal al hub de Baltra; un feeder rota por las islas.",
+    "6": "Troncal directo de PuertoGal a San Cristóbal y Santa Cruz; desde el hub insular un feeder lleva la carga precintada a "
+         "Isabela y Floreana.",
+}
+st.markdown(f'<div class="gls-status">{SERVICE_TXT.get(fam, "")}</div>', unsafe_allow_html=True)
+LINE_COLOR = {"principal": lib.LINE_COLOR["principal"], "ruta3": lib.LINE_COLOR["ruta3"], "feeder": lib.LINE_COLOR["feeder"]}
+roles = [r for r in ("principal", "ruta3", "feeder") if r in by_role]
+fleet_by = {l["role"]: l for l in k_fl["ops"]["lines"]}
+cols = st.columns(len(roles)) if roles else []
+every = {}
+for c_, role in zip(cols, roles):
+    ln = by_role[role]
+    with c_.container(border=True):
+        st.markdown(f'<div class="gls-blk"><b style="color:{LINE_COLOR[role]}">{gestion.line_label(role, sol["cfg"])}</b></div>'
+                    f'<div class="gls-blk-t">{gestion.route_text(ln)}<br>Islas: '
+                    f'{", ".join(lib.ISLAND_LABEL[i] for i in ln.islands)}</div>', unsafe_allow_html=True)
+        h0 = float(fleet_by.get(role, {}).get("headway_days", ln.headway_days))
+        h0 = h0 if h0 == h0 else 7.0
+        every[role] = st.number_input("Sale cada (días)", 2.0, 60.0, round(h0, 1), 0.5, format="%.1f", key=f"fl:x:{role}:{fam}")
+        nb = fleet_by.get(role, {}).get("fleet", float("nan"))
+        st.markdown(f'<div class="gls-note">Ahora: <b>{lib.fmt(nb)}</b> buque(s), sale cada <b>{lib.fmt(h0, 1)}</b> días.</div>',
+                    unsafe_allow_html=True)
+if st.button("Recalcular la flota con estos intervalos", type="primary"):
+    o = st.session_state
+    flota, rows = gestion.auto_fleet(sol, yr, int(o.get("fl:q", 50)), o.get(f"fl:buques:{fam}", "actuales" if fam == "1" else "nuevos"),
+                                     "escalas", every, every.get("ruta3", 14.0), float(o.get("fl:v", 9.12)))
+    o["flota"] = flota
+    o["fl:rows"] = rows
+    st.rerun()
+with st.expander("Detalle de la flota y opciones (buques de hoy o nuevos, demanda de diseño)"):
+    c = st.columns(3)
+    buques = c[0].radio("Buques", ["actuales", "nuevos"], index=0 if fam == "1" else 1, horizontal=True, key=f"fl:buques:{fam}",
+                        format_func={"actuales": "Los de hoy", "nuevos": "Nuevos (el modelo calcula el tamaño)"}.get)
+    qq = int(c[1].selectbox("Demanda de diseño", [50, 75, 90], index=0, format_func=lambda v: f"P{v}", key="fl:q"))
+    v_new = c[2].number_input("Velocidad de los buques nuevos a medida (nudos)", 4.0, 25.0, 9.12, 0.25, key="fl:v",
+                              help="Solo para buques sin candidato en el catálogo. Por defecto, la del Fusión hoy (9,12 nudos)")
+    fl = st.session_state.get("flota")
+    rows = st.session_state.get("fl:rows") if fl and fl.get("key") == tuple(sorted(sol["cfg"].items())) else gestion.default_fleet(sol, yr)[1]
+    if rows:
+        df_r = pd.DataFrame(rows)
+        if not advanced:
+            df_r = df_r.drop(columns=["Nota"], errors="ignore")
+        lib.grid(lib.table(df_r, {"Sale cada (d)": 1, "Carga por escala (t)": 0, "Capacidad necesaria (t)": 0, "Rotación (d)": 1,
+                                  "Buques": 0, "Espera por viaje (d)": 1}))
+        st.markdown('<div class="gls-note">Capacidad necesaria = carga por escala × margen de punta ÷ ocupación máxima. Esta flota es la '
+                    "del escenario activo: el Resumen y la comparación la usan. Guárdala con el escenario (paso 1).</div>",
+                    unsafe_allow_html=True)
+    elif fam == "1":
+        st.markdown('<div class="gls-note">La operativa actual usa los buques y el calendario de hoy.</div>', unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- explicación frente al caso base
 lib.step(4, "Qué cambia frente al caso base de ALG y por qué")
 year = int(lib.sticky(st.selectbox, "Año", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
 base_sol = {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": tb.preset_family("1-MP"), "tests": {}, "sc": "base", "name": gestion.BASE_NAME}
 cur = lib.solution()
-k_cur = gestion.key_results(cur, st.session_state.get("flota"), year)
+k_cur = gestion.key_results(cur, gestion.fleet_for(cur, year), year)
 k_base = gestion.key_results(base_sol, None, year)
 changes, metrics = gestion.explain(cur, base_sol, k_cur, k_base)
 if not changes:

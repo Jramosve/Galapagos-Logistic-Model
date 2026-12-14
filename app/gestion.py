@@ -231,7 +231,8 @@ def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> 
     simulated = set(r["calibration"]["line"]) if not r["calibration"].empty else set()
     cf = lib.cost_run(sc, key_cfg, sol["family"], year, 50, tuple(sorted({k: float(v) for k, v in ov.items()}.items())))
     costs = cost_summary(cf, year)
-    return {"sc": sc, "year": year, "costs": costs, "fleet_ok": fleet_ok, "plan": plan, "ops": r, "reg": reg,
+    return {"sc": sc, "year": year, "cfg": dict(sol["cfg"]), "costs": costs, "fleet_ok": fleet_ok,
+            "fleet_origin": (flota or {}).get("origen", "") if fleet_ok else "", "plan": plan, "ops": r, "reg": reg,
             "demand_2025": float(np.percentile(s["total"][:, 0], 50)),
             "demand_p50": float(np.percentile(s["total"][:, iy], 50)), "demand_p90": float(np.percentile(s["total"][:, iy], 90)),
             "e2e_by_island": dict(zip(isl, e2e)), "e2e_mean": float(np.average(e2e[ok_], weights=w[ok_])) if ok_.any() else np.nan,
@@ -255,7 +256,7 @@ def diagnostics(k: dict) -> list[tuple[str, str]]:
     out.append(("incompleto", "Costes (CapEx y OpEx), resultados financieros (TIR, DSCR) y emisiones aún no se calculan: "
                               "el modelo todavía no compara alternativas por coste."))
     if k["lines_missing"]:
-        names = ", ".join(lib.LINE_NAME.get(x, x) for x in k["lines_missing"])
+        names = ", ".join(line_label(x, k.get("cfg", {})) for x in k["lines_missing"])
         out.append(("incompleto", f"Sin simular por falta de datos de diseño: {names}. Sus islas no tienen días hasta el patio."))
     if plan.status == "inviable":
         out.append(("incompleto", "La combinación elegida no es viable: " + "; ".join(lib.humanize(plan))))
@@ -330,8 +331,11 @@ def explain(cur: dict, base: dict, k_cur: dict, k_base: dict) -> tuple[list[dict
             changes.append({"input": lib.DECISION_LABEL.get(d, d), "base": tb.option(d, a)["label"], "ahora": tb.option(d, b)["label"],
                             "por qué": WHY.get(d, ""), "bloques": BLOCKS[1:]})
     if k_cur["fleet_ok"]:
-        changes.append({"input": "Flota y valores operativos (modo avanzado)", "base": "registro (flota actual)",
-                        "ahora": "fijados en B3", "por qué": WHY["flota"], "bloques": AFFECTS["flota"]})
+        auto = k_cur.get("fleet_origin") == "modo estándar"
+        changes.append({"input": "Flota y servicio" if auto else "Flota y valores operativos (modo avanzado)",
+                        "base": "flota y calendario de hoy",
+                        "ahora": "dimensionada por el modelo para la carga del año" if auto else "fijados en B3",
+                        "por qué": WHY["flota"], "bloques": AFFECTS["flota"]})
     metrics = []
 
     def row(name, a, b, unit, dec=0, better="menos"):
@@ -342,7 +346,7 @@ def explain(cur: dict, base: dict, k_cur: dict, k_base: dict) -> tuple[list[dict
     row(f"Carga {k_cur['year']} (P50)", k_base["demand_p50"], k_cur["demand_p50"], "t/año")
     row("Días medios hasta el patio", k_base["e2e_mean"], k_cur["e2e_mean"], "d", 1)
     for role in sorted(set(k_base["fleet"]) | set(k_cur["fleet"])):
-        row(f"Buques · {lib.LINE_NAME.get(role, role)}", k_base["fleet"].get(role, np.nan), k_cur["fleet"].get(role, np.nan), "")
+        row(f"Buques · {line_label(role, cur['cfg'])}", k_base["fleet"].get(role, np.nan), k_cur["fleet"].get(role, np.nan), "")
     row("Carga dentro del plazo", 100 * k_base["comp"], 100 * k_cur["comp"], "%", 0, "más")
     row("Intervalos por encima de la autonomía", 100 * k_base["pgap"], 100 * k_cur["pgap"], "%")
     return changes, metrics
@@ -372,11 +376,12 @@ CURRENT_TYPE = {"principal": "multiproposito", "ruta3": "ruta3"}
 CV_ID = {"principal": "ops.sptmf.r12.payload_cv", "ruta3": "ops.sptmf.r3.payload_cv"}
 
 
-def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_days: float, every_days_r3: float,
-               speed_new: float) -> tuple[dict, list[dict]]:
+def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_days, every_days_r3: float = 14.0,
+               speed_new: float = 9.12) -> tuple[dict, list[dict]]:
     """Flota de cada línea sin pasar por B3: con los buques de hoy o con buques nuevos que el modelo dimensiona.
 
     - criterio «escalas»: el buque sale cada `every_days` (Ruta 3: `every_days_r3`) y lleva la carga acumulada en ese tiempo;
+      `every_days` puede ser un dict {línea: días} (troncal, Ruta 3, feeder), que manda sobre `every_days_r3`;
     - criterio «servicio»: las escalas mínimas que cumplen el intervalo máximo del requisito (registro).
     Buques nuevos: el menor candidato del catálogo de su tipo que cubre la carga de diseño y cabe en sus puertos; si no hay,
     un buque a medida con la velocidad `speed_new` (dato del usuario). Devuelve (estado de flota como el de B3, filas)."""
@@ -406,7 +411,11 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
         lp = ln.load_t_per_day if not _m.isnan(ln.load_t_per_day) else g(f"ops.loadprod.{base_id}.t_per_day")
         peak = 1 + z * g(CV_ID.get(role, "ops.sptmf.r12.payload_cv"))
         max_h = g("ops.contour.ruta3.max_headway_days", 18.0) if role == "ruta3" else g("ops.contour.max_headway_days")
-        H = (every_days_r3 if role == "ruta3" else every_days) if criterio == "escalas" else max_h
+        if isinstance(every_days, dict):
+            H = float(every_days.get(role, every_days_r3 if role == "ruta3" else every_days.get("principal", 7.0)))
+        else:
+            H = every_days_r3 if role == "ruta3" else every_days
+        H = H if criterio == "escalas" else max_h
         n_calls = 365 / H if criterio == "escalas" else _m.ceil(365 / max_h - 1e-9)
         nodes = [ln.origin] + [st_.node for p_ in ln.patterns for st_ in p_.stops]
         limits = {n: (g(f"net.node.{n}.draft_m"), g(f"net.node.{n}.max_loa_m")) for n in nodes}
@@ -436,14 +445,14 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
                 d = fo.evaluate(ln, dem_y, vessel, n_calls, lp, u, peak, max_h)
                 note = (note + "; " if note else "") + "sin buque candidato de su tipo en el catálogo: buque a medida (teórico)"
         ok = d.feasible_capacity and d.feasible_service and not _m.isnan(d.fleet)
-        rows.append({"Línea": lib.LINE_NAME.get(role, role), "Sale cada (d)": d.headway_days, "Carga por escala (t)": d.cargo_per_call_t,
+        rows.append({"Línea": line_label(role, sol["cfg"]), "Sale cada (d)": d.headway_days, "Carga por escala (t)": d.cargo_per_call_t,
                      "Capacidad necesaria (t)": d.design_cargo_t / u if u else float("nan"), "Buque": d.vessel,
                      "Rotación (d)": d.rotation_days, "Buques": d.fleet, "Espera por viaje (d)": d.wait_origin_days,
                      "Estado": "cumple" if ok else ("no cumple: " + (d.binding or "faltan datos")), "Nota": note})
         if not ok:
             continue
         ok_lines.append(role)
-        designs[lib.LINE_NAME.get(role, role)] = {"modo": f"{buques} · {criterio}", **d.as_dict()}
+        designs[line_label(role, sol["cfg"])] = {"modo": f"{buques} · {criterio}", **d.as_dict()}
         vt = ln.vessel_type
         for st_ in ln.patterns[0].stops:
             if st_.islands and not _m.isnan(st_.prod_t_per_day):
@@ -456,3 +465,77 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
     flota = {"key": tuple(sorted(sol["cfg"].items())), "sc": sc, "year": year, "q": q, "overrides": ov, "lines": ok_lines,
              "designs": designs, "origen": "modo estándar"}
     return flota, rows
+
+
+# ------------------------------------------------------------------ nombres de las líneas según la alternativa
+HUB_NAME = {"feeder_desde_sc": "San Cristóbal", "feeder_desde_itabaca": "Itabaca", "feeder_desde_ayora": "Puerto Ayora"}
+
+
+def line_label(role: str, cfg: dict | None = None) -> str:
+    """Nombre de la línea tal como la ve el cliente: depende de la alternativa (operativa actual: rutas separadas;
+    hub en Baltra: troncal a Baltra y feeder; alternativa 6: troncal directo y feeder desde el hub insular)."""
+    cfg = cfg or {}
+    hub = cfg.get("hub", "ninguno") not in ("", "ninguno", None)
+    r3 = str(cfg.get("ruta3", ""))
+    if role == "principal":
+        if hub:
+            return "Troncal a Baltra"
+        return "Troncal a San Cristóbal y Santa Cruz" if r3.startswith("feeder_desde_") else "Rutas 1-2"
+    if role == "feeder":
+        return "Feeder desde Baltra" if hub or r3 == "feeder_desde_hub" else f"Feeder desde {HUB_NAME.get(r3, 'el hub insular')}"
+    if role == "ruta3":
+        return "Ruta 3 (Isabela y Floreana)"
+    return role
+
+
+# ------------------------------------------------------------------ flota por defecto (dimensionada por el modelo)
+@st.cache_data(show_spinner="Dimensionando la flota de cada línea…", max_entries=64)
+def _default_fleet(sc: str, cfg_items: tuple, family: str, tests_items: tuple, preset: str, year: int):
+    sol = {"preset": preset, "cfg": dict(cfg_items), "family": family, "tests": dict(tests_items), "sc": sc, "name": preset}
+    flota, rows = auto_fleet(sol, year, 50, "nuevos", "servicio", 7.0)
+    return flota, rows
+
+
+def default_fleet(sol: dict, year: int) -> tuple[dict | None, list[dict]]:
+    """Flota con la que el cliente ve cada alternativa si no ha fijado otra: la operativa actual (alternativa 1) con los
+    buques y el calendario de hoy (registro); el resto, con buques nuevos que el modelo dimensiona para la carga P50 del
+    año y el intervalo máximo entre escalas del cliente (criterio «servicio»)."""
+    if str(sol.get("family", "")) == "1":
+        return None, []
+    tests = tuple(sorted((k, float(v)) for k, v in sol.get("tests", {}).items()))
+    return _default_fleet(sol.get("sc", "base"), tuple(sorted(sol["cfg"].items())), str(sol["family"]), tests,
+                          str(sol.get("preset", "")), int(year))
+
+
+def fleet_for(sol: dict, year: int) -> dict | None:
+    """La flota fijada por el usuario (paso 3 de «Configurar escenario» o B3) si es de esta solución; si no, la de por defecto."""
+    f = st.session_state.get("flota")
+    if f and tuple(tuple(x) for x in f.get("key", ())) == tuple(sorted(sol["cfg"].items())):
+        return f
+    return default_fleet(sol, year)[0]
+
+
+# ------------------------------------------------------------------ líneas de servicio (para la cadena y «Flota y servicio»)
+def service(sol: dict, flota: dict | None, year: int) -> dict:
+    """Plan de B2 y líneas de B3 de la solución con su flota (overrides) y la carga P50 del año por isla y categoría."""
+    key_cfg = tuple(sorted(sol["cfg"].items()))
+    fleet_ok = bool(flota) and tuple(tuple(x) for x in flota.get("key", ())) == key_cfg
+    ov = {**sol.get("tests", {}), **(flota["overrides"] if fleet_ok else {})}
+    sc = sol.get("sc", "base")
+    reg = lib.registry_with(lib.load_scenario(sc).resolved_registry(), ov)
+    s = lib.demand_summary(sc, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
+                                                    "dem.vis.noise_sd": 0.079}.items())))
+    iy = s["years"].index(year)
+    dem_base = dict(zip(s["islands"], s["island"][:, 0, :].mean(axis=0)))
+    dem_y = dict(zip(s["islands"], np.percentile(s["island"][:, iy, :], 50, axis=0)))
+    plan, lines, _ = lib.plan_and_lines(reg, sol["cfg"], sol["family"], dem_base, dem_y)
+    cat_y = s["cat"][iy] if np.ndim(s["cat"]) == 2 else s["cat"]
+    cat_share = dict(zip(s["cats"], np.asarray(cat_y) / np.nansum(cat_y)))
+    return {"plan": plan, "lines": lines, "reg": reg, "dem_y": dem_y, "cat_share": cat_share}
+
+
+def route_text(ln) -> str:
+    """Recorrido de una línea: origen → escalas → origen."""
+    stops = [lib.NODE_SHORT.get(s.node, lib.node_name(s.node)) for s in ln.patterns[0].stops]
+    o = lib.NODE_SHORT.get(ln.origin, lib.node_name(ln.origin))
+    return " → ".join([o, *stops, o])
