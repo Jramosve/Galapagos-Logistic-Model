@@ -98,7 +98,9 @@ for k in order:
     if isl[-1, k] / isl[-1].sum() > 0.05:
         lib.end_label(f3, years[-1], cum + isl[-1, k] / 2, f"{lib.ISLAND_LABEL[i]} {isl[-1, k] / isl[-1].sum():.0%}", "#4A5A6E")
     cum += isl[-1, k]
-f3.update_layout(yaxis_title="t/año (P50)", hovermode="x")
+f3.update_layout(yaxis_title="t/año (P50)", hovermode="x", xaxis_title="año")
+PAIR = dict(t=64, b=64)            # mismas márgenes fijos: los ejes X de las dos gráficas quedan a la misma altura
+f3.update_layout(margin=dict(PAIR, l=64, r=110), margin_autoexpand=False)
 c1.plotly_chart(f3, width="stretch")
 cat = pd.Series(s["cat"][0], index=s["cats"]).sort_values()
 f4 = go.Figure(go.Bar(x=cat.values, y=[c.replace("_", " ").capitalize() for c in cat.index], orientation="h",
@@ -106,7 +108,7 @@ f4 = go.Figure(go.Bar(x=cat.values, y=[c.replace("_", " ").capitalize() for c in
                       text=[f"{v / cat.sum():.0%}" for v in cat.values], textposition="outside", cliponaxis=False,
                       hovertemplate="%{y}<br>%{x:,.0f} t en 2025<extra></extra>"))
 lib.style_fig(f4, 340)
-f4.update_layout(margin=dict(l=110, r=40, t=36, b=36), bargap=0.35, xaxis_title="t en 2025")
+f4.update_layout(margin=dict(PAIR, l=110, r=40), margin_autoexpand=False, bargap=0.35, xaxis_title="t en 2025")
 f4.update_xaxes(showgrid=True, gridcolor="#EEF2F6", tickformat=",.0f")
 f4.update_yaxes(showgrid=False, tickformat="")
 c2.plotly_chart(f4, width="stretch")
