@@ -1,73 +1,94 @@
-prefix,categoria,block,group,order,series_label
-dem.base_year,Demanda,B1,Año base y carga de partida,10,
-dem.cargo.in.2025,Demanda,B1,Año base y carga de partida,10,
-dem.pop.res,Demanda,B1,Población residente,20,
-dem.path.residents,Demanda,B1,Población residente,20,Senda de residentes (INEC y extensión)
-dem.visitors,Demanda,B1,"Turistas: llegadas, estancia y alojamiento",30,
-dem.vis,Demanda,B1,Turistas: escenarios de crecimiento,40,
-dem.path.gdp_growth,Demanda,B1,Economía (PIB de Ecuador),45,Crecimiento del PIB (Oxford Economics)
-dem.int,Demanda,B1,Consumo por habitante,50,
-dem.growth,Demanda,B1,Consumo por habitante,50,
-dem.cargo.island,Demanda,B1,Reparto de la carga por isla,60,
-dem.cargo.mix2019,Demanda,B1,Reparto por tipo de carga (2019),70,
-dem.season,Demanda,B1,Estacionalidad mensual,80,Perfil mensual por tipo de carga
-dem.mc,Calibración y ajustes,B1,Incertidumbre (Monte Carlo),90,
-dem.regime,Calibración y ajustes,B1,Incertidumbre (Monte Carlo),90,
-dem.cargo.in,Calibración y ajustes,B1,Referencias de contraste (OIM y SPTMF),95,
-dem.pop.float,Calibración y ajustes,B1,Referencias de contraste (OIM y SPTMF),95,
-dem.pop.eq,Calibración y ajustes,B1,Referencias de contraste (OIM y SPTMF),95,
-net.dist,Operación,B2,Distancias marítimas (derrotas),20,
-ops.time.port,Calibración y ajustes,B2,Tiempos de escala observados en la red actual,25,
-ops.time.sea,Calibración y ajustes,B2,Tiempos de escala observados en la red actual,25,
-ops.port.discharge,Calibración y ajustes,B2,Tiempos de escala observados en la red actual,25,
-net.vessel,Operación,B2,Buques,30,
-net.barge,Operación,B2,Transbordo en gabarra,40,
-ops.barge,Operación,B2,Transbordo en gabarra,40,
-net.unit,Operación,B2,Conversión de unidades,50,
-net.node,Operación,B2,Transporte terrestre y patios,60,
-ops.road,Operación,B2,Transporte terrestre y patios,60,
-ops.truck,Operación,B2,Transporte terrestre y patios,60,
-ops.drayage,Operación,B2,Transporte terrestre y patios,60,
-net.baseline,Calibración y ajustes,B2,Calibración con 2025 (SPTMF),90,
-net.fleet,Calibración y ajustes,B2,Ajustes del modelo,99,
-ops.sched,Operación,B3,Calendario y flota,10,
-ops.load,Operación,B3,Carga en Guayaquil,20,
-ops.loadprod,Operación,B3,Carga en Guayaquil,20,
-ops.reception,Operación,B3,Carga en Guayaquil,20,
-ops.prod,Operación,B3,Descarga en las islas,30,
-ops.dwell,Operación,B3,Descarga en las islas,30,
-ops.return_call,Operación,B3,Descarga en las islas,30,
-ops.min_stay,Operación,B3,Descarga en las islas,30,
-ops.contour,Operación,B3,Requisitos de servicio (los fija el cliente),40,
-ops.design,Operación,B3,Criterios de diseño de la flota,45,
-ops.res,Operación,B3,Resiliencia: autonomía y disrupciones,50,
-ops.abg,Calibración y ajustes,B3,Referencias de la cadena actual,60,
-ops.e2e,Calibración y ajustes,B3,Referencias de la cadena actual,60,
-ops.itin,Calibración y ajustes,B3,Calibración: itinerarios SPTMF,90,
-ops.sptmf,Calibración y ajustes,B3,Calibración: serie SPTMF por buque y mes,92,
-ops.sim,Calibración y ajustes,B3,Ajustes de la simulación,99,
-cost,CapEx,B4,Costes unitarios,10,
-ops.berth,CapEx,B4,Dimensionamiento de muelle,20,
-fin.horizon,Calibración y ajustes,B5,Horizonte de la concesión,10,
-gov.pct,Calibración y ajustes,B7,Percentiles de decisión,10,
-chk.tol,Calibración y ajustes,CHK,Tolerancias de los checks,10,
-ops.work_hours,Operación,B3,Descarga en las islas,30,
-ops.crossing,Operación,B3,Cruce del canal de Itabaca (hub),36,
-cost.capex,CapEx,B4,CapEx: costes unitarios y recargos,11,
-cost.opex,OpEx,B4,OpEx: costes unitarios,12,
-cost.drayage,OpEx,B4,OpEx: costes unitarios,12,
-cost.maritime,OpEx,B4,Margen del armador (tramo marítimo),13,
-cost.qty,OpEx,B4,Cantidades de ingeniería y plantillas de personal,14,
-cost.design,CapEx,B4,Dimensionamiento de muelle,20,
-ops.yard,CapEx,B4,Dimensionamiento de patios,21,
-ops.fuel,OpEx,B4,Consumos de combustible,22,
-net.life,CapEx,B4,Vida útil y reposición,30,
-cost.mc,Calibración y ajustes,B4,Ajustes del modelo,99,
-ops.equip,CapEx,B4,Equipos: productividad,23,
-cost.mr,OpEx,B4,Equipos: mantenimiento,24,
-cost.vessel_value,OpEx,B4,Valor de los buques (mantenimiento y seguros),25,
-cost.wage,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,
-ops.trunk,Operación,B3,Troncal de la alternativa 6,11,
-ops.hub,Operación,B3,"Hub de la alternativa 6 (cross-dock, ABG)",12,
-ops.feeder,Operación,B3,Feeder de la alternativa 6,13,
-ops.resilience,Operación,B3,"Redundancia (stock de seguridad, sustitución)",14,
+prefix,categoria,block,group,order,series_label,tipo
+dem.base_year,Demanda,B1,Año base y carga de partida,10,,Assumption ALG
+dem.cargo.in.2025,Demanda,B1,Año base y carga de partida,10,,Input
+dem.pop.res,Demanda,B1,Población residente,20,,Input
+dem.path.residents,Demanda,B1,Población residente,20,Senda de residentes (INEC y extensión),Input
+dem.visitors,Demanda,B1,"Turistas: llegadas, estancia y alojamiento",30,,Input
+dem.vis,Demanda,B1,Turistas: escenarios de crecimiento,40,,Assumption ALG
+dem.path.gdp_growth,Demanda,B1,Economía (PIB de Ecuador),45,Crecimiento del PIB (Oxford Economics),Input
+dem.int,Demanda,B1,Consumo por habitante,50,,Assumption ALG
+dem.growth,Demanda,B1,Consumo por habitante,50,,Assumption ALG
+dem.cargo.island,Demanda,B1,Reparto de la carga por isla,60,,Input
+dem.cargo.mix2019,Demanda,B1,Reparto por tipo de carga (2019),70,,Input
+dem.season,Demanda,B1,Estacionalidad mensual,80,Perfil mensual por tipo de carga,Input
+dem.mc,Calibración y ajustes,B1,Incertidumbre (Monte Carlo),90,,Assumption ALG
+dem.regime,Calibración y ajustes,B1,Incertidumbre (Monte Carlo),90,,Assumption ALG
+dem.cargo.in,Calibración y ajustes,B1,Referencias de contraste (OIM y SPTMF),95,,Input
+dem.pop.float,Calibración y ajustes,B1,Referencias de contraste (OIM y SPTMF),95,,Input
+dem.pop.eq,Calibración y ajustes,B1,Referencias de contraste (OIM y SPTMF),95,,Input
+net.dist,Operación,B2,Distancias marítimas (derrotas),20,,Input
+ops.time.port,Calibración y ajustes,B2,Tiempos de escala observados en la red actual,25,,Input
+ops.time.sea,Calibración y ajustes,B2,Tiempos de escala observados en la red actual,25,,Input
+ops.port.discharge,Calibración y ajustes,B2,Tiempos de escala observados en la red actual,25,,Input
+net.vessel,Operación,B2,Buques,30,,Input
+net.barge,Operación,B2,Transbordo en gabarra,40,,Input
+ops.barge,Operación,B2,Transbordo en gabarra,40,,Input
+net.unit,Operación,B2,Conversión de unidades,50,,Input
+net.node,Operación,B2,Transporte terrestre y patios,60,,Assumption ALG
+ops.road,Operación,B2,Transporte terrestre y patios,60,,Input
+ops.truck,Operación,B2,Transporte terrestre y patios,60,,Input
+ops.drayage,Operación,B2,Transporte terrestre y patios,60,,Input
+net.baseline,Calibración y ajustes,B2,Calibración con 2025 (SPTMF),90,,Input
+net.fleet,Calibración y ajustes,B2,Ajustes del modelo,99,,Assumption ALG
+ops.sched,Operación,B3,Calendario y flota,10,,Input
+ops.load,Operación,B3,Carga en Guayaquil,20,,Input
+ops.loadprod,Operación,B3,Carga en Guayaquil,20,,Input
+ops.reception,Operación,B3,Carga en Guayaquil,20,,Input
+ops.prod,Operación,B3,Descarga en las islas,30,,Input
+ops.dwell,Operación,B3,Descarga en las islas,30,,Input
+ops.return_call,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.min_stay,Operación,B3,Descarga en las islas,30,,Input
+ops.contour,Operación,B3,Requisitos de servicio (los fija el cliente),40,,Input
+ops.design,Operación,B3,Criterios de diseño de la flota,45,,Assumption ALG
+ops.res,Operación,B3,Resiliencia: autonomía y disrupciones,50,,Assumption ALG
+ops.abg,Calibración y ajustes,B3,Referencias de la cadena actual,60,,Input
+ops.e2e,Calibración y ajustes,B3,Referencias de la cadena actual,60,,Input
+ops.itin,Calibración y ajustes,B3,Calibración: itinerarios SPTMF,90,,Input
+ops.sptmf,Calibración y ajustes,B3,Calibración: serie SPTMF por buque y mes,92,,Input
+ops.sim,Calibración y ajustes,B3,Ajustes de la simulación,99,,Assumption ALG
+cost,CapEx,B4,Costes unitarios,10,,Assumption ALG
+ops.berth,CapEx,B4,Dimensionamiento de muelle,20,,Assumption ALG
+fin.horizon,Calibración y ajustes,B5,Horizonte de la concesión,10,,Assumption ALG
+gov.pct,Calibración y ajustes,B7,Percentiles de decisión,10,,Assumption ALG
+chk.tol,Calibración y ajustes,CHK,Tolerancias de los checks,10,,Assumption ALG
+ops.work_hours,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.crossing,Operación,B3,Cruce del canal de Itabaca (hub),36,,Assumption ALG
+cost.capex,CapEx,B4,CapEx: costes unitarios y recargos,11,,Assumption ALG
+cost.opex,OpEx,B4,OpEx: costes unitarios,12,,Assumption ALG
+cost.drayage,OpEx,B4,OpEx: costes unitarios,12,,Input
+cost.maritime,OpEx,B4,Margen del armador (tramo marítimo),13,,Assumption ALG
+cost.qty,OpEx,B4,Cantidades de ingeniería y plantillas de personal,14,,Assumption ALG
+cost.design,CapEx,B4,Dimensionamiento de muelle,20,,Assumption ALG
+ops.yard,CapEx,B4,Dimensionamiento de patios,21,,Assumption ALG
+ops.fuel,OpEx,B4,Consumos de combustible,22,,Assumption ALG
+net.life,CapEx,B4,Vida útil y reposición,30,,Assumption ALG
+cost.mc,Calibración y ajustes,B4,Ajustes del modelo,99,,Assumption ALG
+ops.equip,CapEx,B4,Equipos: productividad,23,,Assumption ALG
+cost.mr,OpEx,B4,Equipos: mantenimiento,24,,Assumption ALG
+cost.vessel_value,OpEx,B4,Valor de los buques (mantenimiento y seguros),25,,Assumption ALG
+cost.wage,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Input
+ops.trunk,Operación,B3,Troncal de la alternativa 6,11,,Assumption ALG
+ops.hub,Operación,B3,"Hub de la alternativa 6 (cross-dock, ABG)",12,,Assumption ALG
+ops.feeder,Operación,B3,Feeder de la alternativa 6,13,,Assumption ALG
+ops.resilience,Operación,B3,"Redundancia (stock de seguridad, sustitución)",14,,Assumption ALG
+dem.visitors.stay_nights,Demanda,B1,"Turistas: llegadas, estancia y alojamiento",30,,Assumption ALG
+dem.pop.res.floreana,Demanda,B1,Población residente,20,,Assumption ALG
+dem.season.peak_factor,Demanda,B1,Estacionalidad mensual,80,,Assumption ALG
+net.vessel.multiproposito.availability,Operación,B2,Buques,30,,Assumption ALG
+net.vessel.ruta3.availability,Operación,B2,Buques,30,,Assumption ALG
+net.node.puertogal.area_m2,Operación,B2,Transporte terrestre y patios,60,,Input
+net.unit.t_per_teu,Operación,B2,Conversión de unidades,50,,Assumption ALG
+ops.loadprod.principal.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
+ops.loadprod.ruta3.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
+ops.loadprod.feeder,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
+ops.reception.principal.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
+ops.reception.ruta3.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
+ops.prod.principal.sc_muelle,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.prod.principal.itabaca_muelle,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.prod.principal.baltra_hub,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.prod.feeder,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.prod.ruta3.floreana_fondeo,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.truck.crossing,Operación,B2,Transporte terrestre y patios,60,,Assumption ALG
+ops.sched.principal.caraguay.G0.fleet,Operación,B3,Calendario y flota,10,,Input
+cost.wage.island_premium,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Assumption ALG
+cost.wage.level,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Assumption ALG

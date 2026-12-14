@@ -16,7 +16,7 @@ def check_overrides(sc: Scenario, base: Registry) -> CheckResult:
             continue
         p = base.param(pid)
         if p.editable_by != "cliente":
-            warns.append(f"{pid}: input ALG bloqueado (editable_by={p.editable_by}); override solo para sensibilidad interna")
+            warns.append(f"{pid}: input ALG bloqueado (editable_by={p.editable_by}); override solo para uso interno de ALG")
         if p.low is not None and p.high is not None and not (p.low <= v <= p.high):
             warns.append(f"{pid}: override {v} fuera del rango [{p.low}; {p.high}]")
     if issues:

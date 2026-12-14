@@ -89,16 +89,6 @@ with lib.section(4, "Galápagos · operación y obras por isla", expanded=True):
     row[0].markdown('<div class="gls-label" style="margin-top:10px">Archipiélago</div>', unsafe_allow_html=True)
     pick(row[1], "hub", "Hub logístico")
     pick(row[2], "flota_transbordo", "Flota de transbordo (gabarras)")
-    with st.expander("Supuestos de prueba · no se guardan; sin marcar = dato pendiente"):
-        cols = st.columns(3)
-
-        def opt_num(col, label, pid, lo, hi, step, fmt="%.2f"):
-            if col.checkbox(label, key=f"chk:{pid}"):
-                tests[pid] = col.number_input(pid, lo, hi, (lo + hi) / 2, step, format=fmt, key=f"num:{pid}",
-                                              label_visibility="collapsed")
-
-        opt_num(cols[0], "Disponibilidad anual del buque", "net.vessel.multiproposito.availability", 0.5, 1.0, 0.01)
-        opt_num(cols[1], "Horas de trabajo offshore al día", "ops.offshore.work_hours_per_day", 6.0, 24.0, 1.0, "%.0f")
 
 changed = [d for d in cfg if cfg[d] != cfg0[d]]
 

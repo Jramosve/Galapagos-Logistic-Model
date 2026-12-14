@@ -144,7 +144,7 @@ Actualizar el PIB: `python -m gls.config.sources.oxford_economics data/raw/<desc
 
 **Especificación vigente (Javi, 12/11/2026, últimos 10 años):** x = crecimiento del PIB oficial (Oxford Economics/BCE), y = crecimiento del consumo por habitante (población estática con 1,1), 2016–2025 sin 2024: **y = 1,6163x − 0,0085, n = 9, R² = 0,62**. Sin 2023: 1,6277x − 0,0247, R² 0,77 (sensibilidad). Versiones anteriores (2013–2025, PIB de la hoja de ALG) descartadas.
 
-**Auditoría de la regresión:** `python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv` genera `outputs/regresion_consumo_pib.xlsx` con fórmulas nativas de Excel y gráficos con línea de tendencia:
+**Auditoría de la regresión (retirada del modelo el 14/12/2026: sin sensibilidades; queda como referencia histórica):** `python -m gls.demand.intensity_regression data/raw/Demand_Forecast.xlsx data/raw/<oxford>.csv` genera `outputs/regresion_consumo_pib.xlsx` con fórmulas nativas de Excel y gráficos con línea de tendencia:
 | Regresión | Y | X | Pendiente | Constante | R² |
 |---|---|---|---|---|---|
 | 1. Gráfico de la hoja de ALG | PIB hoja | Crec. consumo | 0,431 | 0,0164 | 0,855 |

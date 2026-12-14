@@ -34,7 +34,7 @@ class Scenario(BaseModel):
     percentiles: Percentiles
     demand_workbook: str | None = "data/inputs/demand_parameters.xlsx"
     demand_history: str | None = None      # data/raw/... (no versionado); None = sin bootstrap
-    intensity_driver: Literal["fixed", "gdp"] = "fixed"  # tendencia de la intensidad: tasa fija o ligada al PIB
+    intensity_driver: Literal["fixed"] = "fixed"  # consumo por habitante constante (2025); sin sensibilidades al PIB (ALG 14/12/2026)
     tourism_scenario: str = "limitado"                     # turismo: organico (High case) | limitado (Base) | restringido (Restringido)
     driver_mode: Literal["total", "por_categoria"] = "por_categoria"  # total: todas las categorías con el consumo
     overrides: dict[str, float] = Field(default_factory=dict)

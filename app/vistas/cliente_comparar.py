@@ -5,7 +5,8 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-lib.header("Comparar alternativas", "Las mismas cifras para cada alternativa o escenario guardado; lo que falta se indica, nunca se rellena")
+advanced = st.session_state.get("modo") == "Avanzado"
+lib.header("Comparar alternativas", "Las mismas cifras para cada alternativa o escenario guardado")
 gestion.banner()
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
@@ -38,7 +39,7 @@ with st.spinner("Simulando cada alternativa…"):
         pct = lambda x: f"{x:.0%}".replace(".", ",") if complete and x == x else "—"     # solo con cobertura completa
         rows.append({"Alternativa": name, "Estado": lib.STATUS_LABEL[k["plan"].status],
                      "Cobertura de la simulación": "completa" if complete else
-                     (f"parcial: {cov:.0%} de la carga simulada".replace(".", ",") if cov == cov and cov > 0 else "sin simular (faltan datos de diseño)"),
+                     (f"parcial: {cov:.0%} de la carga simulada".replace(".", ",") if cov == cov and cov > 0 else "sin simular" + (" (faltan datos de diseño)" if advanced else "")),
                      f"Carga {year} (t)": k["demand_p50"], "Buques": sum(k["fleet"].values()) if complete and k["fleet"] else np.nan,
                      "Días hasta el patio": k["e2e_mean"] if complete else np.nan, "Carga en plazo": pct(k["comp"]),
                      "Intervalos > autonomía": pct(k["pgap"]),
@@ -47,12 +48,16 @@ with st.spinner("Simulando cada alternativa…"):
                      "Coste por tonelada": "pendiente (B5)", "TIR / DSCR": "pendiente (B5)",
                      "Emisiones": "pendiente (B6)"})
 df = pd.DataFrame(rows)
+if not advanced:                                    # de cara al cliente no se muestra qué datos faltan (Javi 14/12/2026)
+    df = df.drop(columns=["Costes con dato"])
 lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1, "CapEx inicial (M USD)": 1, f"OpEx {year} (M USD)": 2}))
 st.markdown('<div class="gls-note"><b>No es un ranking.</b> Solo se pueden comparar las alternativas con cobertura completa y, para '
             'decidir, hacen falta costes (B4), resultados financieros (B5) y emisiones (B6). Las alternativas con cobertura parcial tienen '
-            'islas sin simular por falta de datos de diseño (terminal nueva, buque nuevo, hub, feeder): sus cifras de sistema quedan en blanco '
-            'para no compararlas con las completas. CapEx y OpEx (lente de sistema, sin transferencias) quedan en blanco mientras falte '
-            'algún coste unitario o cantidad: ver «B4 · Costes». Valores medios del año con la '
+            + ('islas sin simular por falta de datos de diseño (terminal nueva, buque nuevo, hub, feeder): sus cifras de sistema quedan en blanco '
+               'para no compararlas con las completas. CapEx y OpEx (lente de sistema, sin transferencias) quedan en blanco mientras falte '
+               'algún coste unitario o cantidad: ver «B4 · Costes». ' if advanced else
+               'islas que se simularán en la siguiente versión del modelo: sus cifras de sistema quedan en blanco para no compararlas con las '
+               'completas. ') + 'Valores medios del año con la '
             'demanda P50; flota y calendario del registro salvo en los escenarios guardados con flota de B3.</div>', unsafe_allow_html=True)
 
 lib.label("Detalle por isla")

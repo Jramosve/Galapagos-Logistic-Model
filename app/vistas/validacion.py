@@ -10,7 +10,11 @@ import streamlit as st
 
 import lib
 
-lib.header("Validación", "Checks automáticos del modelo, conciliación con el Excel del equipo y datos pendientes.")
+advanced = st.session_state.get("modo") == "Avanzado"
+if advanced:
+    lib.header("Validación", "Checks automáticos del modelo, conciliación con el Excel del equipo y datos pendientes.")
+else:
+    lib.header("Exportar resultados", "Todos los resultados del escenario activo en un Excel.")
 
 sc = st.columns([2, 3])[0].selectbox("Escenario", lib.scenarios(), format_func=lambda s: lib.SCENARIO_LABEL.get(s, s))
 
@@ -31,15 +35,19 @@ if c[2].button("Preparar el Excel", type="primary"):
     lvl = {k: v[0] for k, v in gestion.LEVEL.items()}
     st.session_state["xl:bytes"] = lib.results_workbook(sol, flota, sc, x_year, x_q,
                                                         meta={"escenario": esc["nombre"], "version": gestion.model_version()},
-                                                        warnings=[(lvl[t], x) for t, x in gestion.diagnostics(k_)])
+                                                        warnings=[(lvl[t], x) for t, x in gestion.diagnostics(k_)], internal=advanced)
     st.session_state["xl:name"] = f"galapagos_{esc['id']}_{sc}_{x_year}.xlsx"
 if st.session_state.get("xl:bytes"):
     c[3].download_button("Descargar", st.session_state["xl:bytes"], file_name=st.session_state["xl:name"],
                          mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-st.markdown('<div class="gls-note">Una hoja por resultado: portada (con escenario, fecha y versión del modelo), avisos, solución, demanda por año e isla (B1), cadena, enlaces, buques y estado '
-            '(B2), flota de cada línea, líneas, islas, indicadores del sistema y traza de una simulación (B3), checks, todos los inputs del '
-            "registro (marcando los cambiados en el dashboard) y datos pendientes. Usa la solución definida en B2 y la flota de B3"
+st.markdown('<div class="gls-note">Una hoja por resultado: portada (con escenario, fecha y versión del modelo), solución, demanda por año e isla (B1), cadena, enlaces, buques y estado '
+            '(B2), flota de cada línea, líneas, islas, indicadores del sistema y traza de una simulación (B3) y todos los inputs con su fuente'
+            + (" (además, en el modo avanzado: avisos, checks y datos pendientes)" if advanced else "")
+            + ". Usa la solución definida en B2 y la flota de B3"
             + ("." if f_ok else "; como no has definido la flota en B3, usa los valores del registro.") + "</div>", unsafe_allow_html=True)
+
+if not advanced:        # de cara al cliente: solo la exportación (Javi 14/12/2026)
+    st.stop()
 
 st.subheader("Limitaciones conocidas")
 st.markdown("""

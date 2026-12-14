@@ -100,23 +100,10 @@ def check_regime(sc: Scenario, reg: Registry) -> CheckResult:
 
 def check_intensity_driver(sc: Scenario, reg: Registry) -> CheckResult:
     name = "demanda.intensidad"
-    if sc.intensity_driver == "fixed":
-        g = reg.get("dem.growth.intensity") if "dem.growth.intensity" in reg else None
-        sd = f"; ruido de nivel σ {reg.get('dem.int.sigma_level'):.1%}" if "dem.int.sigma_level" in reg else ""
-        return from_issues(name, [], ok_message=(f"Consumo por habitante con tendencia fija de {g:.1%}/año{sd}" if g is not None
-                                                 else "Sin tendencia de intensidad"))
-    issues = [f"falta {k}" for k in ("dem.int.gdp.slope", "dem.int.gdp.intercept") if k not in reg]
-    base = int(reg.get("dem.base_year"))
-    end = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
-    miss = [y for y in range(base + 1, end + 1) if f"dem.path.gdp_growth.{y}" not in reg]
-    if miss:
-        issues.append(f"senda dem.path.gdp_growth incompleta: faltan {len(miss)} años ({miss[0]}–{miss[-1]}); fuente: BCE/FMI")
-    if issues:
-        return CheckResult(name, Status.FAIL, "Escenario con intensidad ligada al PIB sin inputs completos", issues)
-    return CheckResult(name, Status.WARN, "Consumo por habitante ligado al PIB (regresión ALG 2016–2025 sin 2024; n = 9; R² 0,62)",
-                       ["R² muy dependiente de 2020 (0,18 sin la COVID); pendiente ± 0,48",
-                        f"Constante {reg.get('dem.int.gdp.intercept'):+.2%}: el consumo por habitante cae si el PIB crece menos del "
-                        f"{-reg.get('dem.int.gdp.intercept') / reg.get('dem.int.gdp.slope'):.2%}"])
+    g = reg.get("dem.growth.intensity") if "dem.growth.intensity" in reg else None
+    sd = f"; ruido de nivel σ {reg.get('dem.int.sigma_level'):.1%}" if "dem.int.sigma_level" in reg else ""
+    return from_issues(name, [], ok_message=(f"Consumo por habitante con tendencia fija de {g:.1%}/año{sd}" if g is not None
+                                             else "Sin tendencia de intensidad"))
 
 
 def check_layers(reg: Registry, has_history: bool) -> CheckResult:
