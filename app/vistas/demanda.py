@@ -60,7 +60,7 @@ pop_stat = np.median(res, axis=0) + np.median(vis, axis=0) * stay * 1.1 / 365
 cpc = P50 / pop_stat
 df = pd.DataFrame({"Año": years, "Residentes": np.median(res, axis=0), "Turistas P50": np.median(vis, axis=0),
                    "Población estática P50": pop_stat, "t por hab. eq. (P50 / pob.)": cpc, "Carga P50 (t)": P50})
-c1, c2 = st.columns([3, 2])
+c1, c2 = st.columns([3, 2], vertical_alignment="center")
 tur_eq = pop_stat - np.median(res, axis=0)
 f2 = go.Figure()
 f2.add_trace(go.Scatter(x=years, y=np.median(res, axis=0), name="Residentes", stackgroup="p", line=dict(width=0.5, color="white"),

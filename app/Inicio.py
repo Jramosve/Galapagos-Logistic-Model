@@ -20,13 +20,17 @@ st.session_state.setdefault("modo", "Estándar")
 st.sidebar.radio("Vista", ["Estándar", "Avanzado"], key="modo",
                  help="Estándar: lo que necesita el cliente para decidir. Avanzado: además, los parámetros y el detalle de cada bloque.")
 pages = {
-    "Para decidir": [
-        st.Page(str(V / "cliente_resumen.py"), title="1 · Resumen", default=True),
+    "Presentación": [
+        st.Page(str(V / "portada.py"), title="Portada", default=True),
+        st.Page(str(V / "contexto.py"), title="Objetivo y contexto"),
+    ],
+    "Resultados": [
+        st.Page(str(V / "cliente_resumen.py"), title="1 · Resumen"),
         st.Page(str(V / "cliente_escenarios.py"), title="2 · Configurar escenario"),
         st.Page(str(V / "cliente_comparar.py"), title="3 · Comparar alternativas"),
-        st.Page(str(V / "resumen.py"), title="4 · Simulador"),
     ],
-    "Transparencia": [
+    "El modelo en detalle": [
+        st.Page(str(V / "resumen.py"), title="4 · Simulador"),
         st.Page(str(V / "variables.py"), title="5 · Datos y fuentes"),
         st.Page(str(V / "validacion.py"), title="6 · Validación y exportación" if st.session_state["modo"] == "Avanzado" else "6 · Exportar resultados"),
     ],

@@ -100,7 +100,7 @@ c2 = st.columns(3)
 e2e_max = c[2].number_input("Plazo máximo de entrega (días)", 5.0, 60.0, float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))),
                             1.0, key="cli:e2e", help="Desde la entrega en PuertoGal hasta el patio de la isla")
 c2[0].selectbox("Perímetro contractual", ["Sistema completo (hipótesis de partida)"], disabled=True, key="cli:per",
-               help="Se activará con el bloque financiero (B5), pendiente de cerrar con D&O y el MIT")
+               help="Se activará con el bloque financiero (B5), pendiente de cerrar con D&O y el MIT" if advanced else None)
 c2[1].selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disabled=True, key="cli:reg",
                help="Los techos de visitantes se activarán cuando la DPNG fije un valor")
 if st.button("Aplicar supuestos", type="primary", disabled=not viable):
@@ -165,5 +165,6 @@ for ch in changes:
 if metrics:
     lib.label(f"Cifras clave · {year}")
     lib.grid(pd.DataFrame(metrics).drop(columns=["_d", "_better"]))
-    st.markdown('<div class="gls-note">Cuando estén los costes (B4), aquí aparecerán también inversión, coste por tonelada y TIR.</div>',
+    if advanced:
+        st.markdown('<div class="gls-note">Cuando estén los costes (B4), aquí aparecerán también inversión, coste por tonelada y TIR.</div>',
                 unsafe_allow_html=True)

@@ -14,14 +14,14 @@ lib.header("Datos y fuentes",
 d, blocks = lib.variables_dictionary()
 
 st.markdown("""
-El modelo encadena siete bloques. Cada uno responde a una pregunta y pasa sus resultados al siguiente; ninguno
+El modelo encadena sus bloques en orden. Cada uno responde a una pregunta y pasa sus resultados al siguiente; ninguno
 modifica los datos de otro. Todas las cifras viven en un registro único, con su fuente y su estado.
 """)
 
 chips = []
 for b in blocks.itertuples():
-    if b.block == "CHK":
-        continue
+    if b.block == "CHK" or (b.status != "Operativo" and st.session_state.get("modo") != "Avanzado"):
+        continue                         # de cara al cliente solo los bloques operativos (Javi 14/12/2026)
     on = b.status == "Operativo"
     chips.append(f'<div style="flex:1;border-top:3px solid {lib.NAVY if on else "#C9D3DE"};padding:6px 8px 4px 0">'
                  f'<div style="font-weight:700;color:{lib.NAVY}">{b.block} · {b.name}</div>'

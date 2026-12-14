@@ -161,8 +161,10 @@ SCENARIO_ORDER = ("base", "high_case", "restringido")       # base primero (tres
 
 
 def scenarios() -> list[str]:
-    names = sorted(p.stem for p in (PROJECT_ROOT / "data" / "scenarios").glob("*.yaml"))
-    return [n for n in SCENARIO_ORDER if n in names] + [n for n in names if n not in SCENARIO_ORDER]
+    """Solo los tres escenarios de demanda acordados (Javi 11/12/2026): un YAML antiguo que quede en disco
+    (p. ej. sensibilidades o turismo upside/downside de versiones anteriores) no aparece nunca (Javi 14/12/2026)."""
+    names = {p.stem for p in (PROJECT_ROOT / "data" / "scenarios").glob("*.yaml")}
+    return [n for n in SCENARIO_ORDER if n in names]
 
 
 _CAVEAT = re.compile(r"[;,]\s*[^;,()]*(por confirmar|provisional|sin metodología|orden de magnitud|pendiente|a confirmar)[^;,()]*", re.I)
@@ -338,7 +340,8 @@ def header(title: str, subtitle: str = "") -> None:
     st.markdown(f'<div class="gls-header"><div class="gls-logos">{logos}</div>'
                 f'<div class="gls-sub"><b>APP · Sistema logístico de abastecimiento de Galápagos</b><br>'
                 f'Modelo de alternativas · versión preliminar · resultados en revisión</div></div>', unsafe_allow_html=True)
-    st.title(title)
+    if title:
+        st.title(title)
     if subtitle:
         st.markdown(f'<div class="gls-note">{subtitle}</div>', unsafe_allow_html=True)
 
