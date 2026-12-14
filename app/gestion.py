@@ -46,7 +46,7 @@ def _slug(name: str) -> str:
 
 def base_scenario() -> dict:
     return {"id": BASE_ID, "nombre": BASE_NAME, "descripcion": "Situación actual con los valores del registro aprobados por ALG: "
-            "alternativa A, flota actual, escenario de turistas orgánico.", "bloqueado": True, "integrado": True,
+            "alternativa 1 (operativa actual), flota actual y escenario de demanda Base.", "bloqueado": True, "integrado": True,
             "creado": "", "actualizado": "", "version_modelo": model_version(), "widgets": {}, "reset_n": 0,
             "solucion": None, "flota": None, "sc": "base"}
 
@@ -281,7 +281,7 @@ def show_diagnostics(items: list[tuple[str, str]]) -> None:
     order = {"incompleto": 0, "aviso": 1, "dato": 2}
     if st.session_state.get("modo") != "Avanzado":
         items = [(lvl, txt.replace("Sin simular por falta de datos de diseño", "Sin simular en esta versión del modelo"))
-                 for lvl, txt in items if lvl != "dato"]
+                 for lvl, txt in items if lvl != "dato" and not txt.startswith("Costes (CapEx y OpEx)")]
     html = ""
     for lvl, txt in sorted(items, key=lambda x: order[x[0]]):
         lab, col = LEVEL[lvl]

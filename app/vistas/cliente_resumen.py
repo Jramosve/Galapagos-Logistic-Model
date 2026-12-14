@@ -4,7 +4,7 @@ import gestion
 import numpy as np
 import streamlit as st
 
-lib.header("Resumen", "Cuánta carga, con qué solución, con qué flota, con qué plazos y qué falta por calcular")
+lib.header("Resumen", "Cuánta carga, con qué solución, con qué flota y con qué plazos")
 gestion.banner()
 sol = lib.solution()
 c = st.columns([1, 3])
@@ -26,11 +26,13 @@ cards = [
     lib.card("¿Qué plazos tendrá la carga?", lib.fmt(k["e2e_mean"], 1), "días hasta el patio",
              [("Carga dentro del plazo", f"{k['comp']:.0%}".replace(".", ",") if k["comp"] == k["comp"] else "—"),
               ("Islas cubiertas", f"{k['coverage']:.0%} de la carga".replace(".", ",") if k["coverage"] == k["coverage"] else "—")]),
-    lib.card("¿Cuánto cuesta?", "pendiente", "", [("CapEx y OpEx", "B4, en preparación"), ("TIR y DSCR", "B5, pendiente")], lib.GREY),
 ]
-st.markdown(lib.cards(cards, 5), unsafe_allow_html=True)
+advanced = st.session_state.get("modo") == "Avanzado"
+if advanced:          # de cara al cliente no se enseñan los bloques en preparación (Javi 14/12/2026)
+    cards.append(lib.card("¿Cuánto cuesta?", "pendiente", "", [("CapEx y OpEx", "B4, en preparación"), ("TIR y DSCR", "B5, pendiente")], lib.GREY))
+st.markdown(lib.cards(cards, len(cards)), unsafe_allow_html=True)
 
-c1, c2 = st.columns([3, 2])
+c1, c2 = st.columns([3, 2], vertical_alignment="center")
 with c1:
     lib.label("La red de esta solución")
     fig, _ = lib.satellite_map(plan, "ruta", height=470, feeder_stops=lib.feeder_tour(plan, k["reg"]))

@@ -48,11 +48,12 @@ with st.spinner("Simulando cada alternativa…"):
                      "Coste por tonelada": "pendiente (B5)", "TIR / DSCR": "pendiente (B5)",
                      "Emisiones": "pendiente (B6)"})
 df = pd.DataFrame(rows)
-if not advanced:                                    # de cara al cliente no se muestra qué datos faltan (Javi 14/12/2026)
-    df = df.drop(columns=["Costes con dato"])
+if not advanced:      # de cara al cliente: sin datos que faltan ni bloques en preparación (Javi 14/12/2026)
+    df = df.drop(columns=["Costes con dato", "CapEx inicial (M USD)", f"OpEx {year} (M USD)", "Coste por tonelada", "TIR / DSCR", "Emisiones"])
 lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1, "CapEx inicial (M USD)": 1, f"OpEx {year} (M USD)": 2}))
-st.markdown('<div class="gls-note"><b>No es un ranking.</b> Solo se pueden comparar las alternativas con cobertura completa y, para '
-            'decidir, hacen falta costes (B4), resultados financieros (B5) y emisiones (B6). Las alternativas con cobertura parcial tienen '
+st.markdown('<div class="gls-note"><b>No es un ranking.</b> Solo se pueden comparar las alternativas con cobertura completa'
+            + ('; para decidir, hacen falta costes (B4), resultados financieros (B5) y emisiones (B6)' if advanced else
+               '; la comparación económica y ambiental se presentará en la siguiente fase') + '. Las alternativas con cobertura parcial tienen '
             + ('islas sin simular por falta de datos de diseño (terminal nueva, buque nuevo, hub, feeder): sus cifras de sistema quedan en blanco '
                'para no compararlas con las completas. CapEx y OpEx (lente de sistema, sin transferencias) quedan en blanco mientras falte '
                'algún coste unitario o cantidad: ver «B4 · Costes». ' if advanced else
