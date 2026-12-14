@@ -121,18 +121,31 @@ def photo_slides() -> list[tuple[str, str]]:
 
 
 # ------------------------------------------------------------------ diapositivas
-slides = []
-for src, credit in photo_slides():
-    slides.append((f'<div class="bg photo" style="background-image:url({src})"></div>',
-                   "Galápagos", "Islas habitadas que dependen del mar para abastecerse", credit))
-slides += [
-    (as_bg(svg_archipelago()), "Cuatro islas habitadas",
-     f"Santa Cruz, San Cristóbal, Isabela y Floreana: {lib.fmt(res)} residentes y {lib.fmt(vis)} visitantes en 2025", ""),
-    (as_bg(svg_route()), f"{lib.fmt(dist)} millas desde Guayaquil",
-     "Toda la carga llega por mar: recepción en PuertoGal, buque, fondeo y gabarras", ""),
-    (as_bg(svg_figures()), f"{lib.fmt(cargo)} toneladas en 2025",
-     f"{n_alt} alternativas de inversión para abastecer las islas hasta {end_year}", ""),
+def photo_bg(src: str) -> str:
+    return f'<div class="bg photo" style="background-image:url({src})"></div>'
+
+
+# Fotos de app/assets/portada/ (orden alfabético): la 1.ª sustituye a la ilustración del archipiélago y la 2.ª a la
+# de las cifras; la ruta Guayaquil–Galápagos se mantiene siempre. Las fotos adicionales se añaden al final.
+photos = photo_slides()
+texts = [
+    ("Cuatro islas habitadas",
+     f"Santa Cruz, San Cristóbal, Isabela y Floreana: {lib.fmt(res)} residentes y {lib.fmt(vis)} visitantes en 2025"),
+    (f"{lib.fmt(dist)} millas desde Guayaquil",
+     "Toda la carga llega por mar: recepción en PuertoGal, buque, fondeo y gabarras"),
+    (f"{lib.fmt(cargo)} toneladas en 2025",
+     f"{n_alt} alternativas de inversión para abastecer las islas hasta {end_year}"),
 ]
+drawn = [svg_archipelago, svg_route, svg_figures]
+slides = []
+for i, (title, sub) in enumerate(texts):
+    if i != 1 and photos:
+        src, credit = photos.pop(0)
+        slides.append((photo_bg(src), title, sub, credit))
+    else:
+        slides.append((as_bg(drawn[i]()), title, sub, ""))
+for src, credit in photos:
+    slides.append((photo_bg(src), "Galápagos", "Islas habitadas que dependen del mar para abastecerse", credit))
 N = len(slides)
 T = 7                                    # segundos por diapositiva
 dur = N * T
@@ -141,9 +154,11 @@ fade = vis_pct * 0.18
 
 css = f"""
 <style>
-  [data-testid="stMainBlockContainer"], .block-container {{padding-top: 1.2rem !important; padding-bottom: 0 !important; max-width: 100% !important;}}
-  [data-testid="stHeader"] {{background: transparent;}}
-  .land {{position: relative; height: calc(100vh - 7.5rem); min-height: 520px; border-radius: 16px; overflow: hidden;
+  [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stHeader"],
+  [data-testid="stToolbar"], [data-testid="stDecoration"] {{display: none !important;}}
+  [data-testid="stMainBlockContainer"], .block-container {{padding: 0 !important; max-width: 100% !important;}}
+  [data-testid="stMain"], [data-testid="stAppViewContainer"] {{padding: 0 !important; margin: 0 !important;}}
+  .land {{position: relative; height: 100vh; min-height: 560px; overflow: hidden;
           background: {lib.NAVY}; font-family: {lib.FONT};}}
   .slide {{position: absolute; inset: 0; opacity: 0; animation: show {dur}s infinite;}}
   .slide .bg {{position: absolute; inset: 0; animation: drift {dur}s infinite; animation-delay: inherit;}}
@@ -151,17 +166,17 @@ css = f"""
   .slide .lbl {{font: 600 30px {lib.FONT}; fill: #FFFFFF; paint-order: stroke; stroke: rgba(6,40,74,.55); stroke-width: 6px;}}
   .slide .route {{animation: dash 2.5s linear infinite;}}
   .slide .shade {{position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,30,56,.78) 0%, rgba(6,30,56,.35) 42%, rgba(6,30,56,0) 62%);}}
-  .slide .cap {{position: absolute; left: 6%; bottom: 30%; color: #FFFFFF; max-width: 46%; animation: capin {dur}s infinite; animation-delay: inherit;}}
+  .slide .cap {{position: absolute; left: 6%; bottom: calc(26% + 56px); color: #FFFFFF; max-width: 46%; animation: capin {dur}s infinite; animation-delay: inherit;}}
   .slide .cap h2 {{color: #FFFFFF; font-size: 2.2rem; font-weight: 700; margin: 0 0 8px 0; padding: 0; line-height: 1.15;}}
   .slide .cap p {{color: rgba(255,255,255,.88); font-size: 1.05rem; margin: 0;}}
-  .slide .credit {{position: absolute; right: 16px; bottom: 10px; color: rgba(255,255,255,.7); font-size: .7rem;}}
+  .slide .credit {{position: absolute; right: 16px; bottom: 66px; color: rgba(255,255,255,.7); font-size: .7rem;}}
   @keyframes show {{0% {{opacity: 0}} {fade:.2f}% {{opacity: 1}} {vis_pct:.2f}% {{opacity: 1}} {vis_pct + fade:.2f}% {{opacity: 0}} 100% {{opacity: 0}}}}
   @keyframes drift {{0% {{transform: scale(1.0)}} {vis_pct + fade:.2f}% {{transform: scale(1.08)}} 100% {{transform: scale(1.08)}}}}
   @keyframes capin {{0% {{opacity: 0}} {fade * 1.6:.2f}% {{opacity: 1}} {vis_pct - fade * 0.3:.2f}% {{opacity: 1}} {vis_pct:.2f}% {{opacity: 0}} 100% {{opacity: 0}}}}
   .top {{position: absolute; left: 6%; top: 9%; z-index: 5; color: #FFFFFF; max-width: 60%;}}
   .top .k {{font-size: .78rem; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(255,255,255,.85);}}
   .top h1 {{color: #FFFFFF; font-size: 3rem; font-weight: 800; line-height: 1.05; margin: 12px 0 0 0; padding: 0;}}
-  .go {{position: absolute; left: 6%; bottom: 9%; z-index: 6; display: flex; gap: 14px; width: min(640px, 60%);}}
+  .go {{position: absolute; left: 6%; bottom: calc(9% + 56px); z-index: 6; display: flex; gap: 14px; width: min(640px, 60%);}}
   .go a {{flex: 1;}}
   .go a {{display: block; text-decoration: none !important; background: rgba(255,255,255,.95); color: {lib.NAVY} !important;
           border-radius: 12px; padding: 18px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: transform .15s, background .15s;}}
@@ -169,10 +184,11 @@ css = f"""
   .go a b {{display: block; font-size: 1.25rem; color: {lib.NAVY};}}
   .go a span {{display: block; font-size: .86rem; color: #4A5A6E; margin-top: 2px;}}
   .go a.alt {{background: {lib.TEAL}; }} .go a.alt b, .go a.alt span {{color: #FFFFFF;}}
-  .dots {{position: absolute; right: 5%; bottom: 9%; z-index: 5; display: flex; gap: 8px;}}
+  .dots {{position: absolute; right: 5%; bottom: calc(9% + 56px); z-index: 5; display: flex; gap: 8px;}}
   .dots i {{width: 26px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); position: relative; overflow: hidden;}}
   .dots i::after {{content: ""; position: absolute; inset: 0; background: #FFFFFF; opacity: 0; animation: show {dur}s infinite; animation-delay: inherit;}}
-  .foot {{display: flex; align-items: center; justify-content: space-between; padding: 12px 6px 6px 6px;}}
+  .foot {{position: absolute; left: 0; right: 0; bottom: 0; height: 56px; z-index: 7; display: flex; align-items: center;
+          justify-content: space-between; padding: 0 6%; background: rgba(255,255,255,.94);}}
   .foot img {{height: 30px; margin-right: 22px;}} .foot img.tall {{height: 42px;}} .foot img.wide {{height: 22px;}}
   .foot span {{font-size: .74rem; color: #6B7B8F;}}
   @media (max-width: 900px) {{ .go {{left: 6%; right: 6%; width: auto; bottom: 22%;}} .slide .cap {{max-width: 88%; bottom: 46%;}}
@@ -191,8 +207,7 @@ html += ('<div class="top"><div class="k">APP · Sistema logístico de abastecim
          '<a href="contexto" target="_self"><b>El proyecto →</b><span>Objetivo, contexto, demanda y alternativas</span></a>'
          '<a class="alt" href="cliente_resumen" target="_self"><b>El modelo →</b><span>Resultados, comparación y simulador</span></a>'
          "</div>"
-         '<div class="dots">' + "".join(f'<i style="animation-delay:{i * T}s"></i>' for i in range(N)) + "</div></div>")
+         '<div class="dots">' + "".join(f'<i style="animation-delay:{i * T}s"></i>' for i in range(N)) + "</div>")
 logos = lib._logo("alg", "ALG") + lib._logo("caf", "CAF", "tall") + lib._logo("galapagos", "Galápagos", "wide")
-html += (f'<div class="foot"><div>{logos}</div><span>Modelo de alternativas · versión preliminar · '
-         "costas: Natural Earth</span></div>")
+html += (f'<div class="foot"><div>{logos}</div><span>Modelo de alternativas · versión preliminar</span></div></div>')
 st.html(css + html)
