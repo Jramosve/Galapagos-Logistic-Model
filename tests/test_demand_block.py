@@ -301,57 +301,10 @@ def test_driver_mode_total(tmp_path):
     assert cem[10] / cem[0] == pytest.approx(viv[10] / viv[0])                  # misma senda
 
 
-def test_intensity_linked_to_gdp(tmp_path):
-    years = list(range(2025, 2062))
-
-    def sendas(df):
-        return pd.DataFrame({"year": years, "gdp_growth": [None] + [0.02] * (len(years) - 1)})
-
-    def meta(df):
-        return pd.DataFrame([{"driver": "gdp_growth", "unit": "1/year", **META}])
-    p = chain(set_param("dem.int.gdp.slope", base=1.985), set_param("dem.int.gdp.intercept", base=-0.0336, unit="1/year"))
-    wb = make_wb(tmp_path, {"parametros": p, "sendas": sendas, "sendas_meta": meta})
-    sc = make_sc(tmp_path, n=2, demand_workbook=wb, intensity_driver="gdp")
-    d = run_demand(sc)
-    viv = d.fields["t"].sel(direction="in", category="viveres").sum(axis=(2, 3))[0]
-    g = -0.0336 + 1.985 * 0.02
-    assert viv[10] / viv[0] == pytest.approx((1 + g) ** 10, rel=1e-4)
-    res = run_all(sc, execute_chain=False)
-    assert next(r for r in res if r.check == "demanda.intensidad").status is Status.WARN
-    # pendiente con incertidumbre y ruido anual: dispersión > 0 y media centrada
-    p2 = chain(p, set_param("dem.int.gdp.slope", base=1.985, low=1.6, high=2.37, distribution="normal"),
-               set_param("dem.int.gdp.sigma", base=0.034, unit="1/year"))
-    wb2 = make_wb(tmp_path, {"parametros": p2, "sendas": sendas, "sendas_meta": meta})
-    d2 = run_demand(make_sc(tmp_path, n=2000, demand_workbook=wb2, intensity_driver="gdp"))
-    v2 = d2.fields["t"].sel(direction="in", category="viveres").sum(axis=(2, 3))
-    ratio = v2[:, 10] / v2[:, 0]
-    assert ratio.std() > 0.05 and ratio.mean() == pytest.approx((1 + g) ** 10, rel=0.02)
-
-
-def test_gdp_driver_without_path_fails(tmp_path):
-    p = chain(set_param("dem.int.gdp.slope", base=1.985), set_param("dem.int.gdp.intercept", base=-0.0336, unit="1/year"))
-    wb = make_wb(tmp_path, {"parametros": p})
-    res = run_all(make_sc(tmp_path, n=2, demand_workbook=wb, intensity_driver="gdp"), execute_chain=False)
-    assert next(r for r in res if r.check == "demanda.intensidad").failed
-
-
-def test_intensity_level_noise_is_transitory(tmp_path):
-    years = list(range(2025, 2062))
-
-    def sendas(df):
-        return pd.DataFrame({"year": years, "gdp_growth": [None] + [0.02] * (len(years) - 1)})
-
-    def meta(df):
-        return pd.DataFrame([{"driver": "gdp_growth", "unit": "1/year", **META}])
-    p = chain(set_param("dem.int.gdp.slope", base=1.0), set_param("dem.int.gdp.intercept", base=0.0, unit="1/year"),
-              set_param("dem.int.gdp.sigma_level", base=0.08))
-    wb = make_wb(tmp_path, {"parametros": p, "sendas": sendas, "sendas_meta": meta})
-    d = run_demand(make_sc(tmp_path, n=4000, demand_workbook=wb, intensity_driver="gdp"))
-    v = d.fields["t"].sel(direction="in", category="viveres").sum(axis=(2, 3))     # [sim, year]
-    r10, r36 = v[:, 10] / v[:, 0], v[:, 36] / v[:, 0]
-    assert r10.mean() == pytest.approx(1.02 ** 10, rel=0.01)
-    # transitorio: la dispersión no crece con el horizonte
-    assert (r36 / 1.02 ** 36).std() == pytest.approx((r10 / 1.02 ** 10).std(), rel=0.1)
+def test_gdp_intensity_driver_removed(tmp_path):
+    """Sin sensibilidades al PIB (ALG 14/12/2026): el escenario solo admite consumo por habitante constante."""
+    with pytest.raises(Exception):
+        make_sc(tmp_path, n=2, intensity_driver="gdp")
 
 
 def test_constant_intensity_with_level_noise(tmp_path):

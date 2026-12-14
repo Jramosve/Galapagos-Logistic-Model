@@ -277,7 +277,11 @@ def diagnostics(k: dict) -> list[tuple[str, str]]:
 
 
 def show_diagnostics(items: list[tuple[str, str]]) -> None:
+    """En la vista estándar (cliente) no se enseñan los datos pendientes ni la falta de datos (Javi 14/12/2026)."""
     order = {"incompleto": 0, "aviso": 1, "dato": 2}
+    if st.session_state.get("modo") != "Avanzado":
+        items = [(lvl, txt.replace("Sin simular por falta de datos de diseño", "Sin simular en esta versión del modelo"))
+                 for lvl, txt in items if lvl != "dato"]
     html = ""
     for lvl, txt in sorted(items, key=lambda x: order[x[0]]):
         lab, col = LEVEL[lvl]

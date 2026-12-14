@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import math
+import re
 from pathlib import Path
 
 import numpy as np
@@ -17,6 +18,7 @@ from gls.config.network_tables import load_network_tables
 from gls.config.paths import PROJECT_ROOT
 from gls.config.registry import Param, Registry
 from gls.config.scenario import Scenario, load_scenario
+from gls.config.variables import classify, load_groups
 from gls.config.vocab import DESTINATION_ISLANDS
 from gls.network import run as network_run
 from gls.network.engine import evaluate
@@ -161,6 +163,19 @@ SCENARIO_ORDER = ("base", "high_case", "restringido")       # base primero (tres
 def scenarios() -> list[str]:
     names = sorted(p.stem for p in (PROJECT_ROOT / "data" / "scenarios").glob("*.yaml"))
     return [n for n in SCENARIO_ORDER if n in names] + [n for n in names if n not in SCENARIO_ORDER]
+
+
+_CAVEAT = re.compile(r"[;,]\s*[^;,()]*(por confirmar|provisional|sin metodología|orden de magnitud|pendiente|a confirmar)[^;,()]*", re.I)
+
+
+def client_source(text) -> str:
+    """Fuente tal como la ve el cliente: sin las cautelas internas sobre su validación (Javi 14/12/2026)."""
+    if not isinstance(text, str):
+        return text
+    t = _CAVEAT.sub("", text)
+    t = re.sub(r"^Valor neutro provisional", "ALG", t)
+    t = re.sub(r"^Supuesto ALG", "ALG", t)
+    return t.replace("()", "").strip()
 
 
 def fmt(v, d=0) -> str:
@@ -1268,7 +1283,7 @@ DESIGN_COLS = {"modo": "Cómo se dimensiona", "vessel": "Buque tipo", "capacity_
 
 
 def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q: int, n_sims: int = 200,
-                     meta: dict | None = None, warnings: list | None = None) -> bytes:
+                     meta: dict | None = None, warnings: list | None = None, internal: bool = True) -> bytes:
     """Libro Excel con todos los resultados de la solución definida: demanda (B1), red (B2), flota y operación (B3),
     checks, inputs del registro y datos pendientes. Lo desconocido va vacío (NaN), nunca como cero."""
     import io
@@ -1295,8 +1310,8 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
         ("Escenario de demanda", SCENARIO_LABEL.get(scenario, scenario)), ("Año de dimensionamiento y simulación", year),
         ("Percentil de diseño", f"P{q}"), ("Simulaciones de demanda (B1 / B3)", f"1.000 / {n_sims}"),
         ("Flota", "definida en B3" if fleet_ok else "valores del registro (no se ha definido en B3 para esta solución)"),
-        ("Celdas vacías", "dato pendiente o no aplicable (nunca cero)")], columns=["Campo", "Valor"])
-    if warnings:
+        ("Celdas vacías", "dato pendiente o no aplicable (nunca cero)" if internal else "no aplicable")], columns=["Campo", "Valor"])
+    if warnings and internal:
         sheets["Avisos"] = pd.DataFrame([{"Tipo": t, "Aviso": x} for t, x in warnings])
     sheets["Solución"] = pd.DataFrame([{"Decisión": DECISION_LABEL.get(d, d), "Opción": o, "Descripción": tb.option(d, o)["label"]}
                                        for d, o in sol["cfg"].items()])
@@ -1339,13 +1354,17 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
                                              ("Intervalos por encima de la autonomía", np.nanmean(r["pgap"]), f"perecederos {fmt(r['autonomy'])} d")],
                                             columns=["Indicador", "Valor", "Referencia"])
         sheets["B3 Traza (1 simulación)"] = r["trace"]
-    sheets["B3 Notas"] = pd.DataFrame({"Nota": r["notes"]})
-    sheets["Checks"] = checks(scenario)
+    if internal:                     # notas, checks, estado de los datos y datos pendientes: solo uso interno de ALG
+        sheets["B3 Notas"] = pd.DataFrame({"Nota": r["notes"]})
+        sheets["Checks"] = checks(scenario)
     regp = reg.params
-    sheets["Inputs"] = pd.DataFrame([{"Id": p.id, "Nombre": p.name, "Valor": p.base, "Unidad": p.unit, "Bajo": p.low, "Alto": p.high,
-                                      "Estado": p.status, "Fuente": p.source, "Editable por": p.editable_by,
+    groups = load_groups()
+    sheets["Inputs"] = pd.DataFrame([{"Id": p.id, "Nombre": p.name, "Tipo": (classify(p.id, groups) or {}).get("tipo", ""),
+                                      "Valor": p.base, "Unidad": p.unit, "Bajo": p.low, "Alto": p.high,
+                                      **({"Estado": p.status} if internal else {}), "Fuente": p.source if internal else client_source(p.source), "Editable por": p.editable_by,
                                       "Cambiado en el dashboard": "sí" if p.id in overrides else ""} for p in regp])
-    sheets["Datos pendientes"] = pd.read_csv(tb.path / "data_requests.csv")
+    if internal:
+        sheets["Datos pendientes"] = pd.read_csv(tb.path / "data_requests.csv")
     buf = io.BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as xw:
         for name, df in sheets.items():

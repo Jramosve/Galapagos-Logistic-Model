@@ -128,8 +128,8 @@ def scenario_growth(reg: Registry, horizon: int = 10) -> float | None:
         g_res = reg.get("dem.growth.residents")
     else:
         return None
-    if reg.select("dem.vis.") or reg.select("dem.int.gdp."):
-        return None  # escenarios ligados al PIB: el check 9 usa el crecimiento simulado
+    if reg.select("dem.vis."):
+        return None  # turistas ligados al PIB: el check 9 usa el crecimiento simulado
     if "dem.growth.visitors" in reg:
         g_vis = reg.get("dem.growth.visitors")
     else:

@@ -22,7 +22,7 @@ cards = [
              [("Alternativa", sol.get("preset", "—") + (" (modificada)" if sol.get("changed") else "")),
               ("Estudios pendientes", str(len(plan.studies)))], lib.STATUS_COLOR[plan.status], flow=sol["name"]),
     lib.card("¿Qué flota necesitamos?", lib.fmt(sum(fl.values())) if fl else "—", "buques",
-             [("Por línea", fleet_txt), ("Líneas sin datos", ", ".join(lib.LINE_NAME.get(x, x) for x in k["lines_missing"]) or "ninguna")]),
+             [("Por línea", fleet_txt), ("Líneas sin simular", ", ".join(lib.LINE_NAME.get(x, x) for x in k["lines_missing"]) or "ninguna")]),
     lib.card("¿Qué plazos tendrá la carga?", lib.fmt(k["e2e_mean"], 1), "días hasta el patio",
              [("Carga dentro del plazo", f"{k['comp']:.0%}".replace(".", ",") if k["comp"] == k["comp"] else "—"),
               ("Islas cubiertas", f"{k['coverage']:.0%} de la carga".replace(".", ",") if k["coverage"] == k["coverage"] else "—")]),

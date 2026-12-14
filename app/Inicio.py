@@ -28,7 +28,7 @@ pages = {
     ],
     "Transparencia": [
         st.Page(str(V / "variables.py"), title="5 · Datos y fuentes"),
-        st.Page(str(V / "validacion.py"), title="6 · Validación, avisos y exportación"),
+        st.Page(str(V / "validacion.py"), title="6 · Validación y exportación" if st.session_state["modo"] == "Avanzado" else "6 · Exportar resultados"),
     ],
 }
 if st.session_state["modo"] == "Avanzado":

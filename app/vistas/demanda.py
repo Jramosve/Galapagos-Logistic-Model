@@ -13,15 +13,12 @@ import lib
 
 lib.header("B1 · Demanda", "Tráfico = población estática × consumo por habitante. Monte Carlo con nivel persistente por simulación.")
 
-c = st.columns([3, 2, 2, 2, 2])
+c = st.columns([3, 2, 4])
 sc = c[0].selectbox("Escenario", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
 n = c[1].selectbox("Simulaciones", [500, 1000, 2500, 5000, 10000], index=1, format_func=lambda v: f"{v:,}".replace(",", "."),
                    help="Hasta 10.000, en tandas de 1.000 (semilla + k). 10.000 tarda alrededor de un minuto.")
-stay = c[2].number_input("Estancia media (noches)", 1.0, 20.0, 8.0, 0.5, help="Supuesto de prueba: no se guarda")
-sig_c = c[3].number_input("σ consumo por habitante", 0.0, 0.3, 0.084, 0.001, format="%.3f", help="Supuesto de prueba: no se guarda")
-sig_t = c[4].number_input("σ turistas", 0.0, 0.3, 0.079, 0.001, format="%.3f", help="Supuesto de prueba: no se guarda")
-ov = {"dem.visitors.stay_nights": stay, "dem.int.sigma_level": sig_c, "dem.vis.noise_sd": sig_t}
-s = lib.demand_summary(sc, n, tuple(sorted(ov.items())))
+stay = float(lib.load_scenario(sc).resolved_registry().get("dem.visitors.stay_nights"))
+s = lib.demand_summary(sc, n)
 years = s["years"]
 P10, P50, P90 = (lib.pct(s["total"], q) for q in (10, 50, 90))
 

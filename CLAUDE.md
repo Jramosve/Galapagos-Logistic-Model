@@ -36,7 +36,7 @@ Perímetro: abierto; hipótesis de partida, sistema completo. Pendiente con el M
   - **Tres escenarios de demanda, solo estos (Javi 11/12/2026; sustituyen a upside/base/downside del 30/11/2026 con las mismas sendas de turistas): High case = crecimiento orgánico (`high_case.yaml`, turistas `organico`), Base = crecimiento limitado (`base.yaml`, `limitado`), Restringido = crecimiento restringido (`restringido.yaml`, `restringido`).** Orgánico = 0,5 × objetivo nacional (12,9 %/año) hasta 2029 y después 1,83 × crecimiento del PIB (elasticidad histórica 2012–2025); limitado (antes «bajo») = 0,80 × crecimiento del PIB desde 2026 (elasticidad 2019–2025); restringido (antes «limitado») = 0,5 × crecimiento del PIB desde 2026, crecimiento mínimo y tendencial sin techo brusco (decisión ALG, 12/11/2026). Los escenarios no se sortean; dentro de cada uno el Monte Carlo aplica ruido de nivel (desv. 7,9 %).
   - Visitantes: tres segmentos con la misma estancia y el mismo consumo relativo (1,1); la carga de los cruceros se asigna al puerto donde se aprovisionan.
   - **Mismo perfil mensual de carga para todos los tipos de carga** (decisión ALG, 11/11/2026).
-  - **Regresiones consumo por habitante–PIB (solo sensibilidades desde el 12/11/2026):** últimos 10 años con el PIB oficial (Oxford Economics/BCE) y población estática con 1,1. Con 2023 (sin 2024): y = 1,6163x − 0,0085, R² 0,62. Sin 2023 ni 2024: y = 1,6277x − 0,0247, R² 0,77. Sus YAML se retiraron el 11/12/2026 (solo tres escenarios de demanda); se reproducen con `intensity_driver: gdp` y overrides de `dem.int.gdp.*`. Monte Carlo de las sensibilidades: pendiente normal (± 0,48) y ruido de nivel transitorio (σ 8,3 %). Réplica de la hoja de ALG en `gls.demand.intensity_regression`.
+  - **Sin sensibilidades (Javi 14/12/2026):** las regresiones consumo por habitante–PIB (pendiente 1,6163, R² 0,62; sin 2023 ni 2024: 1,6277, R² 0,77) se retiraron del modelo y de la interfaz: sin `intensity_driver: gdp`, sin `dem.int.gdp.*` ni `gls.demand.intensity_regression`. El PIB solo entra en la senda de turistas de los tres escenarios. El dashboard no tiene supuestos de prueba (B1, B2).
   - **GLP en cilindros dentro de la carga general** (categoría gas, 6% en 2019). Solo los combustibles líquidos van en cadena aparte, con perímetro pendiente.
   - PIB de Ecuador: senda de Oxford Economics 2026–2060 (actualización 15/09/2026; 2061 con la tasa de 2060), en `sendas`; licencia de ALG, uso interno. Sin regresión PIB/TEU. Granularidad mensual. Salida en t y m³ por categoría, isla y mes; las unidades (TEU, palés, chasis) se derivan en B2.
   - Monte Carlo en tres capas: drivers con Dirichlet y block bootstrap, regímenes de política (techo de visitantes), eventos de Poisson.
@@ -58,16 +58,18 @@ Perímetro: abierto; hipótesis de partida, sistema completo. Pendiente con el M
 
 ## Reglas de rigor
 - Cada cifra con fuente y año. Distinguir dato verificado, estimación (con método) y supuesto. Nunca rellenar huecos con cifras plausibles: lo desconocido es NaN o SKIP, nunca cero ni PASS.
-- Toda variable nueva necesita bloque y grupo en `data/inputs/variable_groups.csv` (check `registro.variables_agrupadas`); el diccionario se ve en la primera página del dashboard.
+- Toda variable nueva necesita bloque y grupo en `data/inputs/variable_groups.csv` (check `registro.variables_agrupadas`); el diccionario se ve en la primera página del dashboard. Cada prefijo lleva `tipo`: **Input** (dato de partida: históricos, fuentes oficiales, red y flota actuales) o **Assumption ALG** (criterio, benchmark o coste unitario de ALG) (Javi 14/12/2026).
 - Todo parámetro vive en el registro: `data/inputs/input_registry.csv` (con `editable_by` y `capex_method`) más el libro de demanda `data/inputs/demand_parameters.xlsx`, que se fusiona al cargar el escenario con los mismos metadatos y checks. Un id no puede estar en los dos. Cero hardcodes en `src/`.
 - Históricos y manifiestos del cliente solo en `data/raw/` (no versionado). Los resultados van a `outputs/` (no versionado).
-- Inputs, cálculos y outputs separados. Escenarios, sensibilidades y checks automáticos (`python -m gls.checks`).
+- Inputs, cálculos y outputs separados. Escenarios y checks automáticos (`python -m gls.checks`); sin sensibilidades (Javi 14/12/2026).
 - Si cambia un input, indicar qué bloques y productos quedan afectados.
 - En cada decisión, dar recomendación, alternativa principal y trade-off.
 - Cada bloque se entrega con módulo, tests unitarios, notebook de validación, página del dashboard y test de integración.
 - Al final de cada sesión, cerrar con un bloque "Para el registro del proyecto": decisiones, hipótesis y peticiones de información.
 
 ## Confidencialidad
+Cara al cliente (vista Estándar del dashboard y Excel exportado) no se muestra el estado de los datos (verificado, estimado, supuesto), ni los datos pendientes, ni cautelas sobre las fuentes: todos los datos se presentan como válidos. Lo pendiente o no validado se informa solo internamente (chat del proyecto y modo Avanzado) (Javi 14/12/2026).
+
 Repositorio privado. No subir datos brutos del cliente ni documentos de la CAF o el MIT hasta que ALG lo autorice; el registro guarda la referencia a la fuente, no el documento.
 
 ## Documentación

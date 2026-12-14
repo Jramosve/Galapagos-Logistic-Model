@@ -8,6 +8,7 @@ from gls.config.scenario import load_scenario
 lib.header("Simulador", "Un año de operación de la solución definida, de PuertoGal a los patios de cada isla")
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
+advanced = st.session_state.get("modo") == "Avanzado"
 
 sol = lib.solution()
 lib.solution_banner(sol)
@@ -42,7 +43,7 @@ for tag, cfg, family, extra0, title in runs:
     kc = tuple(sorted(cfg.items()))
     run = lib.viewer_run(sc, kc, family, year, tuple(sorted(extra0.items())))
     extra = dict(extra0)
-    if run["pending"]:
+    if run["pending"] and advanced:
         with st.expander(f"{title}: datos de diseño que faltan para animar ({len(run['pending'])})", expanded=not run["trace"]):
             st.markdown('<div class="gls-note">Lo normal es definirlos en B3 (flota y valores operativos); aquí puedes probar valores sueltos.</div>',
                         unsafe_allow_html=True)
@@ -59,10 +60,11 @@ for tag, cfg, family, extra0, title in runs:
         continue
     if not run["trace"]:
         simpy = [n for n in run["notes"] if "SimPy" in n]
-        problems.append(f"{title}: " + (simpy[0] if simpy else "faltan datos de diseño para simularla (define la flota en B3)."))
+        problems.append(f"{title}: " + ((simpy[0] if simpy else "faltan datos de diseño para simularla (define la flota en B3).") if advanced
+                                        else "la animación de esta combinación se muestra en la siguiente versión del modelo."))
     animated = {x["line"] for x in run["trace"]}
     fleets = ", ".join(f"{lib.LINE_NAME.get(l['role'], l['role'])}: {lib.fmt(l['fleet'])} buques cada {lib.fmt(l['headway_days'], 1)} d"
-                       if l["role"] in animated else f"{lib.LINE_NAME.get(l['role'], l['role'])}: sin animar (faltan datos de diseño)"
+                       if l["role"] in animated else f"{lib.LINE_NAME.get(l['role'], l['role'])}: sin animar" + (" (faltan datos de diseño)" if advanced else "")
                        for l in run["lines"])
     sub = (f"{lib.STATUS_LABEL[plan.status]}" + (f" · {fleets}" if fleets else "")
            + (" · islas servidas por feeder sin animar (B3 aún no simula feeders)" if any("Feeders" in n for n in run["notes"]) else ""))
