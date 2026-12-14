@@ -1,6 +1,6 @@
-# Escenario base (turismo base, decisión ALG 30/11/2026). Corre los doce casos viables (seis alternativas × tipo de buque).
+# Escenario Base: crecimiento limitado (Javi 11/12/2026; antes turismo «bajo»). Corre los doce casos viables (seis alternativas × tipo de buque).
 name: base
-description: "Turismo base (0,80 × crecimiento del PIB, elasticidad 2019–2025); población estática INEC + turistas × 8 × 1,1 / 365; consumo por habitante constante (2025)."
+description: "Base, crecimiento limitado: turistas 0,80 × crecimiento del PIB desde 2026 (elasticidad 2019–2025); población estática INEC + turistas × 8 × 1,1 / 365; consumo por habitante constante (2025)."
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 
 simulation:
@@ -8,7 +8,7 @@ simulation:
   seed: 20261104
 
 policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
-tourism_scenario: bajo   # organico (upside) | bajo (base) | limitado (downside) (dem.vis.<escenario>.*)
+tourism_scenario: limitado   # organico (High case) | limitado (Base) | restringido (Restringido) (dem.vis.<escenario>.*)
 intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)

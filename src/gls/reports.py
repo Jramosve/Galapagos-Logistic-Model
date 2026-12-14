@@ -1,6 +1,6 @@
 """Forecast de demanda: `python -m gls.reports [escenario]` (o `gls-forecast`).
 
-`python -m gls.reports --comparar turismo_upside base turismo_downside` escribe
+`python -m gls.reports --comparar high_case base restringido` escribe
 outputs/forecast_demanda_escenarios.xlsx con el forecast año a año de varios escenarios.
 
 Ejecuta B1 con el escenario y escribe outputs/demanda_<escenario>.xlsx con

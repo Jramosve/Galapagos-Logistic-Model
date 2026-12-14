@@ -30,7 +30,7 @@ from gls.config.paths import PROJECT_ROOT
 from gls.config.scenario import load_scenario
 from gls.orchestrator import annual_inbound_by_island, run_demand
 
-SCENARIOS = [("turismo_upside", "Upside (orgánico)"), ("base", "Base"), ("turismo_downside", "Downside")]
+SCENARIOS = [("high_case", "High case (orgánico)"), ("base", "Base (limitado)"), ("restringido", "Restringido")]
 PCTS = [10, 50, 90]
 
 # Estilo ALG (hoja Demand_Forecast de ALG)

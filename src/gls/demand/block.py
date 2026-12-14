@@ -265,7 +265,7 @@ def intensity_growth(reg: Registry, rng, n: int, years: list[int], driver: str, 
 
 
 def run(reg: Registry, n_sims: int, seed: int, history: pd.DataFrame | None = None,
-        regime: str = "actual", intensity_driver: str = "fixed", tourism_scenario: str = "organico",
+        regime: str = "actual", intensity_driver: str = "fixed", tourism_scenario: str = "limitado",
         driver_mode: str = "por_categoria") -> DemandCube:
     rng = np.random.default_rng(seed)
     notes: list[str] = []

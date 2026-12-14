@@ -1,7 +1,6 @@
-# Escenario base — registro base sin overrides. Corre los casos viables.
-name: sensibilidad_regresion_sin_2023
-description: "Sensibilidad — regresión de los últimos 10 años sin 2023 ni 2024 (1,6277x − 0,0247; R² 0,77)."
-
+# Escenario Restringido: crecimiento restringido (Javi 11/12/2026; antes «turismo_downside», turismo «limitado»).
+name: restringido
+description: "Restringido: turistas 0,5 × crecimiento del PIB desde 2026 (capacidad hotelera y regulatoria, sin techo brusco)."
 registry: data/inputs/input_registry.csv   # relativo a la raíz del proyecto
 
 simulation:
@@ -9,8 +8,8 @@ simulation:
   seed: 20261104
 
 policy_regime: actual    # techo de visitantes: actual (sin techo) | limitado (hoja regimenes)
-tourism_scenario: bajo   # organico (upside) | bajo (base) | limitado (downside)
-intensity_driver: gdp        # consumo por habitante = f(PIB) (regresión ALG anclada)
+tourism_scenario: restringido   # organico (High case) | limitado (Base) | restringido (Restringido) (dem.vis.<escenario>.*)
+intensity_driver: fixed      # consumo por habitante constante en el nivel de 2025 (decisión ALG 12/11/2026, como OIM)
 driver_mode: total           # la regresión se estimó sobre la carga total: todas las categorías la siguen
 perimeter: null          # selector de perímetro APP; PENDIENTE (MIT y D&O: concesionario frente a OPG)
 alternatives: [1-MP, 2-MP, 3-MP, 4-MP, 4-RORO, 4-LOLO, 5-MP, 5-RORO, 5-LOLO, 6-MP, 6-RORO, 6-LOLO]   # casos viables de alternatives.csv (alternativa × buque); 1-RORO, 1-LOLO, 2-RORO, 2-LOLO, 3-RORO y 3-LOLO son inviables
@@ -22,6 +21,5 @@ percentiles:             # validados contra gov.pct.* del registro
 
 demand_history: data/raw/historicos_sptmf.xlsx   # serie SPTMF agregada (no versionada); sin ella, bootstrap apagado
 
-overrides:
-  dem.int.gdp.intercept: -0.0247
-  dem.int.gdp.slope: 1.6277
+overrides: {}            # {id_del_registro: valor}; el horizonte se cambia con fin.horizon.*
+

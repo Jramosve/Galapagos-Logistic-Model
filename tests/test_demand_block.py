@@ -269,10 +269,10 @@ def test_tourism_scenarios(tmp_path):
               set_param("dem.vis.target_until", base=2029, unit="year"),
               set_param("dem.vis.organico.target_elast", base=0.5),
               set_param("dem.vis.organico.gdp_elast", base=1.8),
-              set_param("dem.vis.bajo.gdp_elast", base=0.8))
+              set_param("dem.vis.limitado.gdp_elast", base=0.8))
     wb = make_wb(tmp_path, {"parametros": p, **gdp_sheets(0.02)})
     org = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb)).fields["visitors"].values[0]
-    low = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb, tourism_scenario="bajo")).fields["visitors"].values[0]
+    low = run_demand(make_sc(tmp_path, n=2, demand_workbook=wb, tourism_scenario="limitado")).fields["visitors"].values[0]
     g = org[1:] / org[:-1] - 1
     assert g[0] == pytest.approx(0.0645, rel=1e-4) and g[3] == pytest.approx(0.0645, rel=1e-4)      # 2026–2029
     assert g[4] == pytest.approx(1.8 * 0.02, rel=1e-4)                                     # 2030

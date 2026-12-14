@@ -76,8 +76,8 @@ Se replica la fórmula de la hoja *Forecast Model* con sus propios inputs (paso 
 las diferencias de método frente al modelo. El paso 5 debe quedar a ±1 % del modelo; la diferencia que
 queda es ruido del Monte Carlo y la senda de residentes.
 """)
-    scn = st.radio("Escenario de turismo", ["organico", "bajo", "limitado"], horizontal=True, index=1,
-                   format_func={"organico": "Upside (orgánico)", "bajo": "Base", "limitado": "Downside"}.get)
+    scn = st.radio("Escenario de turismo", ["organico", "limitado", "restringido"], horizontal=True, index=1,
+                   format_func={"organico": "High case (orgánico)", "limitado": "Base (limitado)", "restringido": "Restringido"}.get)
     r = rec[rec["escenario"] == scn].drop(columns="escenario")
     lib.grid(lib.table(r, {c: 0 for c in r.columns if c != "paso"}), hide_index=True, width="stretch")
     rr = r.iloc[::-1]
