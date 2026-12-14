@@ -86,14 +86,27 @@ TABLE_CSS = f"""
   table.gls-t td.num {{text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap;}}
   table.gls-t td.first {{color:{NAVY}; font-weight:600; white-space:nowrap;}}
   table.gls-t td.na {{color:#A7B3C2;}}
+  table.gls-t tbody tr td.best {{background:#E7F4EE; color:{GREEN}; font-weight:700;}}
+  table.gls-t tbody tr td.worst {{background:#FBE9E8; color:{RED}; font-weight:700;}}
   .gls-pill {{display:inline-block; padding:1px 8px; border-radius:10px; font-size:.74rem; font-weight:600; white-space:nowrap;}}
 </style>
 """
 
 
-def grid(data, height: int | None = None, first_bold: bool = True, **_ignored) -> None:
+def _num_text(v: str) -> float:
+    """Cifra formateada con `fmt` («87.563», «11,7», «92%») → float; NaN si no es una cifra."""
+    t = v.replace("%", "").replace("\u2212", "-").replace(".", "").replace(",", ".").strip()
+    try:
+        return float(t)
+    except ValueError:
+        return float("nan")
+
+
+def grid(data, height: int | None = None, first_bold: bool = True, extremes: dict[str, str] | None = None, **_ignored) -> None:
     """Tabla HTML con el estilo del documento (cabecera azul marino, filas alternas, cifras alineadas, estados con color).
-    Acepta un DataFrame o un Styler; los argumentos de st.dataframe se ignoran."""
+    Acepta un DataFrame o un Styler; los argumentos de st.dataframe se ignoran.
+    `extremes` = {columna: "min" | "max"}: qué valor es el mejor de la columna; el mejor va en verde y el peor en rojo
+    (sin color si todos son iguales)."""
     import html as _h
 
     df = data.data if hasattr(data, "data") and not isinstance(data, pd.DataFrame) else data
@@ -113,10 +126,26 @@ def grid(data, height: int | None = None, first_bold: bool = True, **_ignored) -
     for j, c in enumerate(cols):
         vals = [r[j] for r in rows if r[j] not in ("", "—")]
         numcol[j] = bool(vals) and all(_NUM.match(v) for v in vals)
+    best, worst = {}, {}
+    for c, sense in (extremes or {}).items():
+        if c not in cols:
+            continue
+        j = cols.index(c)
+        vals = [_num_text(r[j]) for r in rows]
+        fin = [x for x in vals if x == x]
+        if len(set(fin)) > 1:
+            lo, hi = min(fin), max(fin)
+            best[j], worst[j] = (lo, hi) if sense == "min" else (hi, lo)
     for r in rows:
         tds = []
         for j, v in enumerate(r):
             cls = []
+            if j in best:
+                x = _num_text(v)
+                if x == best[j]:
+                    cls.append("best")
+                elif x == worst[j]:
+                    cls.append("worst")
             if numcol[j]:
                 cls.append("num")
             if j == 0 and first_bold and not numcol[j]:

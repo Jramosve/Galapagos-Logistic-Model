@@ -1,4 +1,8 @@
-"""3 · Comparar alternativas: pocas cifras comparables, con su estado; el detalle después."""
+"""3 · Comparar alternativas: pocas cifras comparables, con su estado; el detalle después.
+
+Cada alternativa se compara con su propia flota: la operativa actual con los buques y el calendario de hoy; el resto con
+buques nuevos que el modelo dimensiona para la carga del año (P50) y el intervalo máximo entre escalas del cliente
+(`gestion.default_fleet`). Los escenarios guardados usan su flota si la tienen."""
 import lib
 import gestion
 import numpy as np
@@ -19,19 +23,22 @@ sc_d = c[2].selectbox("Crecimiento turístico (alternativas predefinidas)", lib.
 items = []
 if what == "Alternativas predefinidas":
     for a in tb.menu_ids:
-        items.append((tb.preset_label(a), {"preset": a, "cfg": tb.preset(a), "family": tb.preset_family(a), "tests": {},
-                                                          "sc": sc_d, "name": a}, None))
+        sol_a = {"preset": a, "cfg": tb.preset(a), "family": tb.preset_family(a), "tests": {}, "sc": sc_d, "name": a}
+        items.append((tb.preset_label(a), sol_a, "auto"))
 else:
     for s in gestion.list_scenarios():
         sol = s.get("solucion") or {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": "1", "tests": {}, "sc": s.get("sc", "base"), "name": s["nombre"]}
         f = s.get("flota")
         if f:
             f = dict(f, key=tuple(tuple(x) for x in f["key"]))
-        items.append((s["nombre"], sol, f))
+        items.append((s["nombre"], sol, f or "auto"))
 
 rows, details = [], {}
+items_cfg = {name: sol["cfg"] for name, sol, _ in items}
 with st.spinner("Simulando cada alternativa…"):
     for name, sol, f in items:
+        if f == "auto":
+            f = gestion.default_fleet(sol, year)[0]
         k = gestion.key_results(sol, f, year)
         details[name] = k
         cov = k["coverage"]
@@ -41,7 +48,9 @@ with st.spinner("Simulando cada alternativa…"):
                      "Cobertura de la simulación": "completa" if complete else
                      (f"parcial: {cov:.0%} de la carga simulada".replace(".", ",") if cov == cov and cov > 0 else "sin simular" + (" (faltan datos de diseño)" if advanced else "")),
                      f"Carga {year} (t)": k["demand_p50"], "Buques": sum(k["fleet"].values()) if complete and k["fleet"] else np.nan,
-                     "Días hasta el patio": k["e2e_mean"] if complete else np.nan, "Carga en plazo": pct(k["comp"]),
+                     "Días hasta el patio": k["e2e_mean"] if complete else np.nan,
+                     **{f"Días · {lib.ISLAND_LABEL[i]}": (k["e2e_by_island"].get(i, np.nan) if complete else np.nan)
+                        for i in ("santa_cruz", "san_cristobal", "isabela", "floreana")}, "Carga en plazo": pct(k["comp"]),
                      "Intervalos > autonomía": pct(k["pgap"]),
                      "CapEx inicial (M USD)": k["costs"]["capex"] / 1e6, f"OpEx {year} (M USD)": k["costs"]["opex"] / 1e6,
                      "Costes con dato": f'{k["costs"]["n_ok"]} de {k["costs"]["n"]} líneas',
@@ -49,22 +58,38 @@ with st.spinner("Simulando cada alternativa…"):
                      "Emisiones": "pendiente (B6)"})
 df = pd.DataFrame(rows)
 if not advanced:      # de cara al cliente: sin datos que faltan ni bloques en preparación (Javi 14/12/2026)
-    df = df.drop(columns=["Costes con dato", "CapEx inicial (M USD)", f"OpEx {year} (M USD)", "Coste por tonelada", "TIR / DSCR", "Emisiones"])
-lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1, "CapEx inicial (M USD)": 1, f"OpEx {year} (M USD)": 2}))
-st.markdown('<div class="gls-note"><b>No es un ranking.</b> Solo se pueden comparar las alternativas con cobertura completa'
-            + ('; para decidir, hacen falta costes (B4), resultados financieros (B5) y emisiones (B6)' if advanced else
-               '; la comparación económica y ambiental se presentará en la siguiente fase') + '. Las alternativas con cobertura parcial tienen '
-            + ('islas sin simular por falta de datos de diseño (terminal nueva, buque nuevo, hub, feeder): sus cifras de sistema quedan en blanco '
-               'para no compararlas con las completas. CapEx y OpEx (lente de sistema, sin transferencias) quedan en blanco mientras falte '
-               'algún coste unitario o cantidad: ver «B4 · Costes». ' if advanced else
-               'islas que se simularán en la siguiente versión del modelo: sus cifras de sistema quedan en blanco para no compararlas con las '
-               'completas. ') + 'Valores medios del año con la '
-            'demanda P50; flota y calendario del registro salvo en los escenarios guardados con flota de B3.</div>', unsafe_allow_html=True)
+    df = df.drop(columns=[f"Carga {year} (t)", "Estado", "Cobertura de la simulación", "Costes con dato", "CapEx inicial (M USD)", f"OpEx {year} (M USD)", "Coste por tonelada", "TIR / DSCR", "Emisiones"])
+# mejor valor de cada cifra en verde y peor en rojo (Javi 14/12/2026): menos días, menos buques, menos coste;
+# más carga en plazo
+BEST = {"Buques": "min", "Días hasta el patio": "min", **{f"Días · {lib.ISLAND_LABEL[i]}": "min" for i in lib.ISLAND_LABEL}, "Carga en plazo": "max", "Intervalos > autonomía": "min",
+        "CapEx inicial (M USD)": "min", f"OpEx {year} (M USD)": "min"}
+if not advanced:
+    st.markdown(f'<div class="gls-note">Carga {year} (escenario central): <b>{lib.fmt(rows[0][f"Carga {year} (t)"])} t</b>, '
+                "la misma en todas las alternativas.</div>", unsafe_allow_html=True)
+lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1,
+                        **{f"Días · {lib.ISLAND_LABEL[i]}": 1 for i in lib.ISLAND_LABEL}, "CapEx inicial (M USD)": 1, f"OpEx {year} (M USD)": 2}),
+         extremes=BEST)
+if advanced:
+    st.markdown('<div class="gls-note"><b>No es un ranking.</b> Para decidir hacen falta costes (B4), resultados financieros (B5) y '
+                "emisiones (B6). Flota: la alternativa 1 con los buques y el calendario de hoy (registro); el resto, buques nuevos "
+                "dimensionados por el modelo para la carga P50 del año y el intervalo máximo entre escalas del requisito "
+                "(criterio «servicio», buque a medida si no hay candidato en el catálogo); los escenarios guardados, con su flota. "
+                "Las cifras de una alternativa con cobertura parcial quedan en blanco para no compararlas con las completas. "
+                "CapEx y OpEx (lente de sistema, sin transferencias) quedan en blanco mientras falte algún coste unitario o cantidad: "
+                "ver «B4 · Costes». En verde, el mejor valor de cada columna; en rojo, el peor.</div>", unsafe_allow_html=True)
+else:
+    st.markdown('<div class="gls-note">Valores medios del año con la demanda central. La operativa actual se calcula con los buques '
+                "y el calendario de hoy; el resto de alternativas, con la flota que el modelo dimensiona para la carga de ese año y el "
+                "intervalo máximo entre escalas. En verde, el mejor valor de cada columna; en rojo, el peor. La comparación "
+                "económica y ambiental se presentará en la siguiente fase.</div>", unsafe_allow_html=True)
 
 lib.label("Detalle por isla")
 pick = st.selectbox("Alternativa", list(details), key="cmp:pick")
 k = details[pick]
 st.markdown(lib.cards([lib.card(lib.ISLAND_LABEL[i], lib.fmt(v, 1), "días hasta el patio", [], lib.ISLAND_COLOR[i])
                        for i, v in k["e2e_by_island"].items()], 4), unsafe_allow_html=True)
+fl_txt = " · ".join(f"{gestion.line_label(r_, items_cfg[pick])}: {lib.fmt(v_)} buque(s)" for r_, v_ in k["fleet"].items())
+if fl_txt:
+    st.markdown(f'<div class="gls-note">Flota: {fl_txt}.</div>', unsafe_allow_html=True)
 lib.label("Cómo leer esta alternativa")
 gestion.show_diagnostics(gestion.diagnostics(k))

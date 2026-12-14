@@ -1,4 +1,5 @@
 """1 · Resumen: las cinco preguntas del cliente para el escenario activo."""
+import cadena
 import lib
 import gestion
 import numpy as np
@@ -9,11 +10,12 @@ gestion.banner()
 sol = lib.solution()
 c = st.columns([1, 3])
 year = int(lib.sticky(c[0].selectbox, "Año de análisis", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
-k = gestion.key_results(sol, st.session_state.get("flota"), year)
+flota = gestion.fleet_for(sol, year)
+k = gestion.key_results(sol, flota, year)
 plan = k["plan"]
 
 fl = k["fleet"]
-fleet_txt = " · ".join(f"{lib.LINE_NAME.get(r, r)}: {lib.fmt(v)}" for r, v in fl.items()) or "—"
+fleet_txt = " · ".join(f"{gestion.line_label(r, sol['cfg'])}: {lib.fmt(v)}" for r, v in fl.items()) or "—"
 cards = [
     lib.card("¿Cuánta carga tendremos?", lib.fmt(k["demand_p50"]), f"t en {year}",
              [("Hoy (2025)", f"{lib.fmt(k['demand_2025'])} t"), (f"Escenario alto (P90) {year}", f"{lib.fmt(k['demand_p90'])} t"),
@@ -22,7 +24,7 @@ cards = [
              [("Alternativa", sol.get("preset", "—") + (" (modificada)" if sol.get("changed") else "")),
               ("Estudios pendientes", str(len(plan.studies)))], lib.STATUS_COLOR[plan.status], flow=sol["name"]),
     lib.card("¿Qué flota necesitamos?", lib.fmt(sum(fl.values())) if fl else "—", "buques",
-             [("Por línea", fleet_txt), ("Líneas sin simular", ", ".join(lib.LINE_NAME.get(x, x) for x in k["lines_missing"]) or "ninguna")]),
+             [("Por línea", fleet_txt), ("Líneas sin simular", ", ".join(gestion.line_label(x, sol["cfg"]) for x in k["lines_missing"]) or "ninguna")]),
     lib.card("¿Qué plazos tendrá la carga?", lib.fmt(k["e2e_mean"], 1), "días hasta el patio",
              [("Carga dentro del plazo", f"{k['comp']:.0%}".replace(".", ",") if k["comp"] == k["comp"] else "—"),
               ("Islas cubiertas", f"{k['coverage']:.0%} de la carga".replace(".", ",") if k["coverage"] == k["coverage"] else "—")]),
@@ -44,3 +46,15 @@ with c2:
     st.markdown(lib.CARD_CSS + f'<div class="gls-card">{rows}</div>', unsafe_allow_html=True)
     lib.label("Cómo leer estos resultados")
     gestion.show_diagnostics(gestion.diagnostics(k))
+
+# ---------------------------------------------------------------- cadena logística de un viaje tipo (Javi 14/12/2026)
+lib.label(f"La cadena logística de esta solución · un viaje tipo en {year}")
+sv = gestion.service(sol, flota, year)
+panels = cadena.build(sv["plan"], sv["lines"], sv["reg"], sv["dem_y"], cadena.heavy_share(sv["cat_share"]), sol["cfg"], gestion.line_label)
+if panels:
+    st.plotly_chart(cadena.figure(panels), width="stretch", config={"displayModeBar": False})
+    st.markdown('<div class="gls-note">Un viaje tipo con la carga media por viaje del año: la carga se recibe en PuertoGal durante el '
+                "intervalo entre salidas (primero la carga pesada, después la general y la refrigerada el día previo al zarpe), el buque "
+                "carga y sale, descarga en cada escala y la carga sigue por gabarra, feeder o camión hasta el centro de desconsolidación "
+                "(rombo verde). Los días hasta el patio de las tarjetas son la media de la simulación del año, con la espera de cada "
+                "envío hasta el zarpe y las colas.</div>", unsafe_allow_html=True)
