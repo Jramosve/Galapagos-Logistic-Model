@@ -80,7 +80,7 @@ if advanced:
 else:
     st.markdown('<div class="gls-note">Valores medios del año con la demanda central. La operativa actual se calcula con los buques '
                 "y el calendario de hoy; el resto de alternativas, con la flota que el modelo dimensiona para la carga de ese año y el "
-                "intervalo máximo entre escalas. En verde, el mejor valor de cada columna; en rojo, el peor. La comparación "
+                "frecuencia mínima de escalas. En verde, el mejor valor de cada columna; en rojo, el peor. La comparación "
                 "económica y ambiental se presentará en la siguiente fase.</div>", unsafe_allow_html=True)
 
 lib.label("Detalle por isla")

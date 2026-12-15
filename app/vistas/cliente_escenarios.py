@@ -126,9 +126,9 @@ with r2[0].container(border=True, height=H2):
         st.markdown(f'<div class="gls-note"><b>No es viable con esta alternativa.</b> {"; ".join(ev.violations[:2])}</div>',
                     unsafe_allow_html=True)
     co = st.columns(2)
-    hw = co[0].number_input("Intervalo máximo (días)", 3.0, 30.0,
+    hw = co[0].number_input("Frecuencia mínima (días)", 3.0, 30.0,
                             float(tests.get("ops.contour.max_headway_days", reg0.get("ops.contour.max_headway_days"))), 0.5, format="%.1f", key="cli:hw",
-                            help="Intervalo máximo entre escalas: cada cuántos días, como mucho, llega un buque a cada isla (requisito de servicio)")
+                            help="Requisito de servicio: cada cuántos días, como máximo, llega un buque a cada isla (intervalo máximo entre escalas)")
     e2e_max = co[1].number_input("Plazo máximo de entrega (días)", 5.0, 60.0,
                                  float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))), 1.0, format="%.0f", key="cli:e2e",
                                  help="Desde la entrega en PuertoGal hasta el patio de la isla")
@@ -160,7 +160,7 @@ if advanced:
 
 # ---------------------------------------------------------------- flota y servicio (según la alternativa aplicada)
 lib.step(3, "Flota y servicio", "Cómo se sirve a cada isla con la alternativa aplicada y cuántos buques hacen falta. El modelo "
-         "dimensiona la flota con la carga del año; aquí puedes cambiar cada cuántos días sale cada línea.")
+         "dimensiona la flota con la carga del año; aquí puedes cambiar la frecuencia de cada línea.")
 sol = lib.solution()
 yr = int(lib.sticky(st.columns([1, 3])[0].selectbox, "Año de diseño", "fl:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
 fl_cur = gestion.fleet_for(sol, yr)
@@ -193,11 +193,12 @@ for c_, role in zip(cols, roles):
                     f'{", ".join(lib.ISLAND_LABEL[i] for i in ln.islands)}</div>', unsafe_allow_html=True)
         h0 = float(fleet_by.get(role, {}).get("headway_days", ln.headway_days))
         h0 = h0 if h0 == h0 else 7.0
-        every[role] = st.number_input("Sale cada (días)", 2.0, 60.0, round(h0, 1), 0.5, format="%.1f", key=f"fl:x:{role}:{fam}")
+        every[role] = st.number_input("Frecuencia: un buque cada (días)", 2.0, 60.0, round(h0, 1), 0.5, format="%.1f", key=f"fl:x:{role}:{fam}",
+                                      help="Días entre dos salidas seguidas de esta línea desde Guayaquil (o desde el hub)")
         nb = fleet_by.get(role, {}).get("fleet", float("nan"))
-        st.markdown(f'<div class="gls-note">Ahora: <b>{lib.fmt(nb)}</b> buque(s), sale cada <b>{lib.fmt(h0, 1)}</b> días.</div>',
+        st.markdown(f'<div class="gls-note">Ahora: <b>{lib.fmt(nb)}</b> buque(s), frecuencia de <b>{lib.fmt(365 / 12 / h0, 1)}</b> salidas al mes (una cada <b>{lib.fmt(h0, 1)}</b> días).</div>',
                     unsafe_allow_html=True)
-if st.button("Recalcular la flota con estos intervalos", type="primary"):
+if st.button("Recalcular la flota con estas frecuencias", type="primary"):
     o = st.session_state
     flota, rows = gestion.auto_fleet(sol, yr, int(o.get("fl:q", 50)), o.get(f"fl:buques:{fam}", "actuales" if fam == "1" else "nuevos"),
                                      "escalas", every, every.get("ruta3", 14.0), float(o.get("fl:v", 9.12)))
@@ -217,7 +218,7 @@ with st.expander("Detalle de la flota y opciones (buques de hoy o nuevos, demand
         df_r = pd.DataFrame(rows)
         if not advanced:
             df_r = df_r.drop(columns=["Nota"], errors="ignore")
-        lib.grid(lib.table(df_r, {"Sale cada (d)": 1, "Carga por escala (t)": 0, "Capacidad necesaria (t)": 0, "Rotación (d)": 1,
+        lib.grid(lib.table(df_r, {"Frecuencia (días)": 1, "Carga por escala (t)": 0, "Capacidad necesaria (t)": 0, "Rotación (d)": 1,
                                   "Buques": 0, "Espera por viaje (d)": 1}))
         st.markdown('<div class="gls-note">Capacidad necesaria = carga por escala × margen de punta ÷ ocupación máxima. Esta flota es la '
                     "del escenario activo: el Resumen y la comparación la usan. Guárdala con el escenario (paso 1).</div>",

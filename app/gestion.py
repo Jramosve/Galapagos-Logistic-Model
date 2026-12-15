@@ -445,7 +445,7 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
                 d = fo.evaluate(ln, dem_y, vessel, n_calls, lp, u, peak, max_h)
                 note = (note + "; " if note else "") + "sin buque candidato de su tipo en el catálogo: buque a medida (teórico)"
         ok = d.feasible_capacity and d.feasible_service and not _m.isnan(d.fleet)
-        rows.append({"Línea": line_label(role, sol["cfg"]), "Sale cada (d)": d.headway_days, "Carga por escala (t)": d.cargo_per_call_t,
+        rows.append({"Línea": line_label(role, sol["cfg"]), "Frecuencia (días)": d.headway_days, "Carga por escala (t)": d.cargo_per_call_t,
                      "Capacidad necesaria (t)": d.design_cargo_t / u if u else float("nan"), "Buque": d.vessel,
                      "Rotación (d)": d.rotation_days, "Buques": d.fleet, "Espera por viaje (d)": d.wait_origin_days,
                      "Estado": "cumple" if ok else ("no cumple: " + (d.binding or "faltan datos")), "Nota": note})

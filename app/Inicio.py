@@ -25,6 +25,7 @@ pages = {
         st.Page(str(V / "contexto.py"), title="Objetivo y contexto"),
     ],
     "Resultados": [
+        st.Page(str(V / "tu_escenario.py"), title="Tu escenario"),
         st.Page(str(V / "cliente_resumen.py"), title="1 · Resumen"),
         st.Page(str(V / "cliente_escenarios.py"), title="2 · Configurar escenario"),
         st.Page(str(V / "cliente_comparar.py"), title="3 · Comparar alternativas"),
@@ -42,4 +43,7 @@ if st.session_state["modo"] == "Avanzado":
         st.Page(str(V / "operacion.py"), title="B3 · Operación"),
         st.Page(str(V / "costes.py"), title="B4 · Costes"),
     ]
+# «Tu escenario» es una página previa (se entra desde la portada): no sale en el menú (Javi 15/12/2026)
+st.markdown('<style>[data-testid="stSidebarNav"] li:has(a[href$="/tu_escenario"]) {display:none !important;}</style>',
+            unsafe_allow_html=True)
 st.navigation(pages).run()
