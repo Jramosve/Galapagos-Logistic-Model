@@ -1,7 +1,10 @@
 """0 · Tu escenario: primera vista al entrar en el modelo (Javi 15/12/2026).
 
 Una pantalla con una foto de fondo y tres columnas: la carga (Base por defecto), el buque (RoRo, LoLo o multipropósito)
-y la red logística (alternativa de inversión). «Ver resultados» aplica la elección como solución activa y abre el
+y la red logística (alternativa de inversión), más la frecuencia de salidas. Es una página previa: no sale en el menú y
+«Ver resultado» lleva al Resumen; los ajustes posteriores se hacen en «Configurar escenario».
+Buques: RoRo o LoLo. El LoLo es el multipropósito con grúas propias (la flota actual), que también descarga en fondeo; el
+portacontenedores sin grúas propias queda para «Configurar escenario» (Javi 15/12/2026). «Ver resultados» aplica la elección como solución activa y abre el
 Resumen; desde ahí se prueban otros escenarios en «Configurar escenario». Las ilustraciones son SVG propios (sin
 internet en la reunión); la foto de cabecera es la de la portada (app/assets/portada).
 """
@@ -9,6 +12,7 @@ import base64
 import io
 
 import lib
+from gls.config.scenario import load_scenario
 import numpy as np
 import streamlit as st
 
@@ -18,7 +22,7 @@ alts = tb.alternatives.set_index("config_id")
 ss = st.session_state
 sol0 = lib.solution()
 ss.setdefault("ini:sc", "base")
-ss.setdefault("ini:buque", str(alts.loc[sol0["preset"], "buque"]) if sol0.get("preset") in alts.index else "multiproposito")
+ss.setdefault("ini:buque", "roro" if alts.loc[sol0["preset"], "buque"] == "roro" else "multiproposito")
 ss.setdefault("ini:alt", str(alts.loc[sol0["preset"], "alternativa"]) if sol0.get("preset") in alts.index else "4")
 
 B, N, T, A, P = lib.BLUE, lib.NAVY, lib.TEAL, lib.AMBER, lib.PALE
@@ -47,17 +51,20 @@ bg = (f"linear-gradient(180deg, rgba(10,47,92,.55) 0%, rgba(10,47,92,.35) 40%, r
 st.markdown(f"""<style>
 [data-testid="stMain"] {{background:{bg};}}
 [data-testid="stHeader"] {{background:transparent;}}
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"] {{display:none !important;}}
+.ini-photo {{width:100%; height:172px; object-fit:cover; border-radius:10px; display:block;}}
 .ini-title {{color:#fff; text-align:center; margin:10px 0 22px 0; text-shadow:0 2px 12px rgba(0,0,0,.35);}}
 .ini-title h1 {{color:#fff !important; font-size:2.6rem !important; font-weight:700; margin:0 0 6px 0; padding:0;}}
 .ini-title p {{color:#E6EEF7; font-size:1.05rem; margin:0;}}
-div[class*="st-key-ini-col-"] {{background:rgba(255,255,255,.95); border-radius:16px; padding:18px 18px 10px 18px;
-                                box-shadow:0 10px 30px rgba(0,0,0,.25); min-height:450px;}}
+div[class*="st-key-ini-col-"] {{background:rgba(255,255,255,.74); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+                                border:1px solid rgba(255,255,255,.55); border-radius:16px; padding:18px 18px 10px 18px;
+                                box-shadow:0 10px 30px rgba(0,0,0,.25); min-height:495px;}}
 .ini-h {{display:flex; align-items:center; gap:10px; margin-bottom:10px;}}
 .ini-h .n {{width:30px; height:30px; border-radius:50%; background:{N}; color:#fff; font-weight:700; display:flex;
            align-items:center; justify-content:center;}}
 .ini-h b {{color:{N}; font-size:1.15rem;}}
 .ini-svg svg {{width:100%; height:auto; display:block; border-radius:10px;}}
-.ini-desc {{color:#5A6B80; font-size:.84rem; min-height:4.4em; margin:8px 0 6px 0;}}
+.ini-desc {{color:#26364A; font-size:.84rem; min-height:4.4em; margin:8px 0 6px 0;}}
 .ini-sum {{color:#fff; font-size:1.05rem; text-align:center; margin:22px 0 10px 0; text-shadow:0 1px 8px rgba(0,0,0,.4);}}
 .ini-foot {{color:#E6EEF7; font-size:.85rem; text-align:center; margin-top:8px; text-shadow:0 1px 6px rgba(0,0,0,.4);}}
 </style>
@@ -136,9 +143,20 @@ def ship_roro() -> str:
             f'{truck}{WAVES}</svg>')
 
 
-VESSELS = [("roro", "RoRo", "Carga rodada: camiones y remolques entran y salen por la rampa", ship_roro),
+@st.cache_data
+def photo(name: str) -> str:
+    f = lib.ASSETS / "buques" / f"{name}.jpg"
+    return base64.b64encode(f.read_bytes()).decode() if f.exists() else ""
+
+
+VESSELS_ALL = [("roro", "RoRo", "Carga rodada: camiones y remolques entran y salen por la rampa", ship_roro),
            ("lolo", "LoLo · portacontenedores", "Contenedores sin grúas propias: los mueve la grúa del muelle", ship_lolo),
            ("multiproposito", "Multipropósito", "Contenedores y carga general con grúas propias, como la flota actual", ship_mp)]
+# en esta página: RoRo y LoLo; el LoLo es el buque con grúas propias (tipo «multiproposito» del modelo)
+VESSELS = [("roro", "RoRo", "Carga rodada: camiones y remolques entran y salen por la rampa. Necesita muelle con rampa en cada isla.",
+            ship_roro, "roro"),
+           ("multiproposito", "LoLo", "Contenedores y carga general izados con las grúas del propio buque, como la flota actual: "
+            "descarga en muelle o en fondeo con gabarras.", ship_mp, "lolo")]
 
 # esquema de la red (no geográfico): Guayaquil a la derecha
 XY = {"gye": (238, 74), "sc": (152, 92), "sz": (96, 64), "baltra": (100, 30), "isa": (30, 74), "flo": (96, 120)}
@@ -222,7 +240,10 @@ ymin = min(p50(s)[0].min() for s in scens) * 0.85
 SC_TXT = {"base": ("Tráfico base", "Crecimiento limitado del turismo: el escenario de referencia"),
           "high_case": ("High case", "Crecimiento orgánico del turismo"),
           "restringido": ("Restringido", "Crecimiento mínimo del turismo")}
-VLAB = {v: t for v, t, _, _ in VESSELS}
+VLAB = {v: t for v, t, *_ in VESSELS}
+reg0 = load_scenario("base").resolved_registry()
+hw_today = float(reg0.get("ops.contour.max_headway_days"))      # itinerario SPTMF (registro)
+ss.setdefault("ini:freq", int(round(hw_today)))
 c1, c2, c3 = st.columns(3, gap="medium")
 
 with c1.container(key="ini-col-1"):
@@ -235,9 +256,17 @@ with c1.container(key="ini-col-1"):
 with c2.container(key="ini-col-2"):
     head_(2, "El buque")
     v_ = ss["ini:buque"]
-    st.markdown(f'<div class="ini-svg">{dict((v, fn) for v, _, _, fn in VESSELS)[v_]()}</div>', unsafe_allow_html=True)
-    st.markdown(f'<div class="ini-desc">{dict((v, d) for v, _, d, _ in VESSELS)[v_]}</div>', unsafe_allow_html=True)
-    st.radio("Tipo de buque", [v for v, _, _, _ in VESSELS], key="ini:buque", format_func=VLAB.get, label_visibility="collapsed")
+    v_ = v_ if v_ in VLAB else "multiproposito"
+    _, _, desc_v, draw, ph = next(x for x in VESSELS if x[0] == v_)
+    b64 = photo(ph)
+    st.markdown((f'<img class="ini-photo" src="data:image/jpeg;base64,{b64}">' if b64 else f'<div class="ini-svg">{draw()}</div>')
+                + f'<div class="ini-desc">{desc_v}</div>', unsafe_allow_html=True)
+    st.radio("Tipo de buque", list(VLAB), key="ini:buque", format_func=VLAB.get, horizontal=True, label_visibility="collapsed")
+    fq = st.select_slider("Frecuencia: un buque cada", options=list(range(4, 22)), key="ini:freq",
+                          format_func=lambda d: f"{d} días",
+                          help="Cada cuántos días, como máximo, llega un buque a cada isla. El modelo dimensiona la flota para cumplirlo.")
+    st.markdown(f'<div class="ini-desc" style="min-height:0">≈ {lib.fmt(365 / 12 / fq, 1)} salidas al mes'
+                + (f" · hoy, un buque cada {lib.fmt(hw_today)} días" if fq != round(hw_today) else " · la frecuencia de hoy") + "</div>", unsafe_allow_html=True)
 
 viable = [a for a in sorted(alts["alternativa"].astype(str).unique()) if f"{a}-{CODE[ss['ini:buque']]}" in tb.menu_ids]
 if ss["ini:alt"] not in viable:
@@ -253,10 +282,11 @@ with c3.container(key="ini-col-3"):
 
 cid = f"{ss['ini:alt']}-{CODE[ss['ini:buque']]}"
 st.markdown(f'<div class="ini-sum">Tu escenario: <b>{SC_TXT.get(ss["ini:sc"], (ss["ini:sc"],))[0]}</b> · buque <b>{VLAB[ss["ini:buque"]]}</b> · '
-            f'<b>{ss["ini:alt"]} · {ALT_TXT[ss["ini:alt"]][0]}</b></div>', unsafe_allow_html=True)
+            f'<b>{ss["ini:alt"]} · {ALT_TXT[ss["ini:alt"]][0]}</b> · un buque cada <b>{ss["ini:freq"]} días</b></div>', unsafe_allow_html=True)
 c = st.columns([1, 1, 1])
 if c[1].button("Ver resultado →", type="primary", width="stretch", key="ini:go"):
-    ss["solucion"] = {"preset": cid, "cfg": dict(tb.preset(cid)), "family": tb.preset_family(cid), "tests": {}, "changed": [],
+    ss["solucion"] = {"preset": cid, "cfg": dict(tb.preset(cid)), "family": tb.preset_family(cid),
+                      "tests": {"ops.contour.max_headway_days": float(ss["ini:freq"])}, "changed": [],
                       "sc": ss["ini:sc"], "name": tb.preset_label(cid)}
     ss.pop("flota", None)            # la flota la dimensiona el modelo (gestion.default_fleet)
     st.switch_page("vistas/cliente_resumen.py")
