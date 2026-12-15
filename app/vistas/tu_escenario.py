@@ -1,7 +1,7 @@
 """0 · Tu escenario: primera vista al entrar en el modelo (Javi 15/12/2026).
 
-Monta el escenario de partida de forma visual, en tres pasos con imágenes: demanda (Base por defecto), buque (RoRo,
-LoLo o multipropósito) y alternativa de inversión. «Ver resultados» aplica la elección como solución activa y abre el
+Una pantalla con una foto de fondo y tres columnas: la carga (Base por defecto), el buque (RoRo, LoLo o multipropósito)
+y la red logística (alternativa de inversión). «Ver resultados» aplica la elección como solución activa y abre el
 Resumen; desde ahí se prueban otros escenarios en «Configurar escenario». Las ilustraciones son SVG propios (sin
 internet en la reunión); la foto de cabecera es la de la portada (app/assets/portada).
 """
@@ -12,7 +12,7 @@ import lib
 import numpy as np
 import streamlit as st
 
-lib.header("", "")
+st.markdown(lib.CSS, unsafe_allow_html=True)
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 ss = st.session_state
@@ -40,47 +40,34 @@ def hero_b64() -> str:
     return base64.b64encode(buf.getvalue()).decode()
 
 
+
 img = hero_b64()
-bg = f"url(data:image/jpeg;base64,{img}) center 40%/cover" if img else N
+bg = (f"linear-gradient(180deg, rgba(10,47,92,.55) 0%, rgba(10,47,92,.35) 40%, rgba(10,47,92,.78) 100%), "
+      f"url(data:image/jpeg;base64,{img}) center 40%/cover no-repeat fixed") if img else N
 st.markdown(f"""<style>
-.ini-hero {{border-radius:14px; overflow:hidden; background:{bg}; min-height:230px; position:relative; margin:4px 0 18px 0;}}
-.ini-hero .ov {{position:absolute; inset:0; background:linear-gradient(90deg, rgba(10,47,92,.88) 0%, rgba(10,47,92,.55) 55%, rgba(10,47,92,.05) 100%);}}
-.ini-hero .tx {{position:relative; padding:34px 40px; color:#fff; max-width:640px;}}
-.ini-hero h1 {{color:#fff !important; font-size:2.4rem !important; font-weight:700; margin:0 0 8px 0; line-height:1.1;}}
-.ini-hero p {{color:#E6EEF7; font-size:1.02rem; margin:0;}}
-.ini-step {{display:flex; align-items:center; gap:12px; margin:22px 0 8px 0;}}
-.ini-step .n {{width:34px; height:34px; border-radius:50%; background:{N}; color:#fff; font-weight:700; display:flex;
-              align-items:center; justify-content:center; font-size:1.05rem;}}
-.ini-step b {{color:{N}; font-size:1.15rem;}}
-.ini-step span {{color:#5A6B80; font-size:.9rem;}}
-.ini-card-t {{text-align:center; font-weight:700; color:{N}; font-size:1.02rem; margin:4px 0 0 0;}}
-.ini-card-s {{text-align:center; color:#5A6B80; font-size:.82rem; min-height:2.6em; margin:2px 0 6px 0;}}
+[data-testid="stMain"] {{background:{bg};}}
+[data-testid="stHeader"] {{background:transparent;}}
+.ini-title {{color:#fff; text-align:center; margin:10px 0 22px 0; text-shadow:0 2px 12px rgba(0,0,0,.35);}}
+.ini-title h1 {{color:#fff !important; font-size:2.6rem !important; font-weight:700; margin:0 0 6px 0; padding:0;}}
+.ini-title p {{color:#E6EEF7; font-size:1.05rem; margin:0;}}
+div[class*="st-key-ini-col-"] {{background:rgba(255,255,255,.95); border-radius:16px; padding:18px 18px 10px 18px;
+                                box-shadow:0 10px 30px rgba(0,0,0,.25); min-height:450px;}}
+.ini-h {{display:flex; align-items:center; gap:10px; margin-bottom:10px;}}
+.ini-h .n {{width:30px; height:30px; border-radius:50%; background:{N}; color:#fff; font-weight:700; display:flex;
+           align-items:center; justify-content:center;}}
+.ini-h b {{color:{N}; font-size:1.15rem;}}
 .ini-svg svg {{width:100%; height:auto; display:block; border-radius:10px;}}
-div[class*="st-key-ini-sel-"] {{border:2px solid {B} !important; background:{P}; box-shadow:0 4px 14px rgba(0,112,192,.18);}}
-div[class*="st-key-ini-off-"] {{opacity:.42;}}
-.ini-on {{text-align:center; background:{B}; color:#fff; font-weight:700; border-radius:8px; padding:7px 0; font-size:.92rem;}}
-.ini-sum {{background:{P}; border-radius:12px; padding:14px 18px; color:{N}; font-size:1rem; text-align:center; margin:18px 0 10px 0;}}
+.ini-desc {{color:#5A6B80; font-size:.84rem; min-height:4.4em; margin:8px 0 6px 0;}}
+.ini-sum {{color:#fff; font-size:1.05rem; text-align:center; margin:22px 0 10px 0; text-shadow:0 1px 8px rgba(0,0,0,.4);}}
+.ini-foot {{color:#E6EEF7; font-size:.85rem; text-align:center; margin-top:8px; text-shadow:0 1px 6px rgba(0,0,0,.4);}}
 </style>
-<div class="ini-hero"><div class="ov"></div><div class="tx"><h1>Monta tu escenario</h1>
-<p>Elige cuánta carga, con qué buque y con qué red logística. El modelo dimensiona la flota y calcula los plazos;
-después puedes probar otros escenarios y compararlos.</p></div></div>""", unsafe_allow_html=True)
+<div class="ini-title"><h1>Monta tu escenario</h1>
+<p>Elige la carga, el buque y la red logística. El modelo dimensiona la flota y calcula los plazos hasta cada isla.</p></div>""",
+            unsafe_allow_html=True)
 
 
-def step(n: int, title: str, note: str) -> None:
-    st.markdown(f'<div class="ini-step"><div class="n">{n}</div><div><b>{title}</b><br><span>{note}</span></div></div>',
-                unsafe_allow_html=True)
-
-
-def card(col, key: str, selected: bool, enabled: bool, svg: str, title: str, sub: str, state_key: str, value: str):
-    k = f"ini-{'sel' if selected else ('off' if not enabled else 'opt')}-{key}"
-    with col.container(border=True, key=k):
-        st.markdown(f'<div class="ini-svg">{svg}</div><div class="ini-card-t">{title}</div><div class="ini-card-s">{sub}</div>',
-                    unsafe_allow_html=True)
-        if selected:
-            st.markdown('<div class="ini-on">✓ Elegido</div>', unsafe_allow_html=True)
-        elif st.button("Elegir" if enabled else "No disponible", key=f"b-{key}", width="stretch", disabled=not enabled):
-            ss[state_key] = value
-            st.rerun()
+def head_(n: int, title: str) -> None:
+    st.markdown(f'<div class="ini-h"><div class="n">{n}</div><b>{title}</b></div>', unsafe_allow_html=True)
 
 
 # ------------------------------------------------------------------ ilustraciones
@@ -227,49 +214,51 @@ def demand_svg(sc: str, ymin: float, ymax: float) -> str:
             f'<text x="26" y="{pts[0][1] - 10:.1f}" font-size="12" fill="#26364A">{lib.fmt(y[0] / 1000)} mil t</text></svg>')
 
 
-# ------------------------------------------------------------------ 1 · demanda
-step(1, "¿Cuánta carga llegará a las islas?", "El tráfico base es el escenario de referencia: residentes y turistas con un crecimiento limitado.")
+
+CODE = {"multiproposito": "MP", "roro": "RORO", "lolo": "LOLO"}
 scens = lib.scenarios()
 ymax = max(p50(s)[0].max() for s in scens) * 1.04
 ymin = min(p50(s)[0].min() for s in scens) * 0.85
-SC_TXT = {"base": ("Tráfico base", "Crecimiento limitado del turismo"), "high_case": ("High case", "Crecimiento orgánico del turismo"),
+SC_TXT = {"base": ("Tráfico base", "Crecimiento limitado del turismo: el escenario de referencia"),
+          "high_case": ("High case", "Crecimiento orgánico del turismo"),
           "restringido": ("Restringido", "Crecimiento mínimo del turismo")}
-cols = st.columns(len(scens))
-for c, s in zip(cols, scens):
-    t, sub = SC_TXT.get(s, (lib.SCENARIO_LABEL.get(s, s), ""))
-    card(c, f"sc-{s}", ss["ini:sc"] == s, True, demand_svg(s, ymin, ymax), t, sub, "ini:sc", s)
+VLAB = {v: t for v, t, _, _ in VESSELS}
+c1, c2, c3 = st.columns(3, gap="medium")
 
-# ------------------------------------------------------------------ 2 · buque
-step(2, "¿Con qué buque?", "El tipo de buque decide qué muelles hacen falta y cómo se descarga en las islas.")
-cols = st.columns(3)
-for c, (v, t, sub, fn) in zip(cols, VESSELS):
-    card(c, f"v-{v}", ss["ini:buque"] == v, True, fn(), t, sub, "ini:buque", v)
+with c1.container(key="ini-col-1"):
+    head_(1, "La carga")
+    sc_ = ss["ini:sc"] if ss["ini:sc"] in scens else scens[0]
+    st.markdown(f'<div class="ini-svg">{demand_svg(sc_, ymin, ymax)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ini-desc">{SC_TXT.get(sc_, ("", ""))[1]}</div>', unsafe_allow_html=True)
+    st.radio("Escenario de demanda", scens, key="ini:sc", format_func=lambda s: SC_TXT.get(s, (s,))[0], label_visibility="collapsed")
 
-# ------------------------------------------------------------------ 3 · red logística
-viable = {str(a): f"{a}-{ {'multiproposito': 'MP', 'roro': 'RORO', 'lolo': 'LOLO'}[ss['ini:buque']] }" in tb.menu_ids
-          for a in sorted(alts["alternativa"].astype(str).unique())}
-if not viable.get(ss["ini:alt"], False):
-    ss["ini:alt"] = "4" if viable.get("4") else next(a for a, ok in viable.items() if ok)
-step(3, "¿Con qué red logística?", "Qué se construye y cómo llega la carga a cada isla. "
-     + ("Con RoRo o LoLo hacen falta muelles: sin ellos no se puede descargar en fondeo." if ss["ini:buque"] != "multiproposito" else ""))
-alt_ids = list(viable)
-for i in range(0, len(alt_ids), 3):
-    cols = st.columns(3)
-    for c, a in zip(cols, alt_ids[i:i + 3]):
-        t, sub = ALT_TXT.get(a, (a, ""))
-        card(c, f"a-{a}", ss["ini:alt"] == a, viable[a], net_svg(a), f"{a} · {t}", sub, "ini:alt", a)
+with c2.container(key="ini-col-2"):
+    head_(2, "El buque")
+    v_ = ss["ini:buque"]
+    st.markdown(f'<div class="ini-svg">{dict((v, fn) for v, _, _, fn in VESSELS)[v_]()}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ini-desc">{dict((v, d) for v, _, d, _ in VESSELS)[v_]}</div>', unsafe_allow_html=True)
+    st.radio("Tipo de buque", [v for v, _, _, _ in VESSELS], key="ini:buque", format_func=VLAB.get, label_visibility="collapsed")
 
-# ------------------------------------------------------------------ aplicar
-cid = f"{ss['ini:alt']}-{ {'multiproposito': 'MP', 'roro': 'RORO', 'lolo': 'LOLO'}[ss['ini:buque']] }"
-vlab = next(t for v, t, _, _ in VESSELS if v == ss["ini:buque"])
-st.markdown(f'<div class="ini-sum">Tu escenario: <b>{SC_TXT.get(ss["ini:sc"], (ss["ini:sc"],))[0]}</b> · buque <b>{vlab}</b> · '
+viable = [a for a in sorted(alts["alternativa"].astype(str).unique()) if f"{a}-{CODE[ss['ini:buque']]}" in tb.menu_ids]
+if ss["ini:alt"] not in viable:
+    ss["ini:alt"] = "4" if "4" in viable else viable[0]
+with c3.container(key="ini-col-3"):
+    head_(3, "La red logística")
+    a_ = ss["ini:alt"]
+    st.markdown(f'<div class="ini-svg">{net_svg(a_)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="ini-desc">{ALT_TXT[a_][1]}'
+                + (" · con RoRo o LoLo hacen falta muelles: las alternativas en fondeo no están disponibles." if ss["ini:buque"] != "multiproposito" else "")
+                + "</div>", unsafe_allow_html=True)
+    st.radio("Alternativa de inversión", viable, key="ini:alt", format_func=lambda a: f"{a} · {ALT_TXT[a][0]}", label_visibility="collapsed")
+
+cid = f"{ss['ini:alt']}-{CODE[ss['ini:buque']]}"
+st.markdown(f'<div class="ini-sum">Tu escenario: <b>{SC_TXT.get(ss["ini:sc"], (ss["ini:sc"],))[0]}</b> · buque <b>{VLAB[ss["ini:buque"]]}</b> · '
             f'<b>{ss["ini:alt"]} · {ALT_TXT[ss["ini:alt"]][0]}</b></div>', unsafe_allow_html=True)
 c = st.columns([1, 1, 1])
-if c[1].button("Ver resultados →", type="primary", width="stretch", key="ini:go"):
+if c[1].button("Ver resultado →", type="primary", width="stretch", key="ini:go"):
     ss["solucion"] = {"preset": cid, "cfg": dict(tb.preset(cid)), "family": tb.preset_family(cid), "tests": {}, "changed": [],
                       "sc": ss["ini:sc"], "name": tb.preset_label(cid)}
     ss.pop("flota", None)            # la flota la dimensiona el modelo (gestion.default_fleet)
     st.switch_page("vistas/cliente_resumen.py")
-st.markdown('<div class="gls-note" style="text-align:center">El modelo dimensiona la flota para la carga de cada año y calcula '
-            "los plazos hasta cada isla. Después puedes ajustar los supuestos en «Configurar escenario» y comparar todas las "
-            "alternativas en «Comparar alternativas».</div>", unsafe_allow_html=True)
+st.markdown('<div class="ini-foot">Después puedes ajustar los supuestos en «Configurar escenario» y comparar todas las alternativas '
+            "en «Comparar alternativas».</div>", unsafe_allow_html=True)
