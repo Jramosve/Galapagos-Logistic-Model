@@ -90,7 +90,7 @@ def assess(reg: Registry, node: str, islands: list[str], equip_t_per_day: float,
         eff, bind = equip_t_per_day, "equipo"
     elif truck_t < equip_t_per_day - 1e-6:
         eff = truck_t
-        bind = "enganche" if n * 60 / cycle > 60 / hook else "camiones"
+        bind = "enganche" if n * 60 / cycle >= 60 / hook - 1e-9 else "camiones"
     else:
         eff, bind = equip_t_per_day, "equipo"
     return Landside(island=isl, node=node, equip_t_per_day=equip_t_per_day, hours=wh, road_share=share, every_min=every,
