@@ -20,6 +20,8 @@ from dataclasses import dataclass, field
 from gls.config.network_tables import MODE_VESSEL_ROLE, NetworkTables, split
 from gls.config.registry import Registry
 
+from . import landside
+
 NAN = float("nan")
 ROLE_MODE = {"principal": "maritimo_principal", "ruta3": "maritimo_ruta3"}
 
@@ -34,6 +36,7 @@ class Stop:
     dwell_days: float = 0.0
     min_stay_days: float = 0.0
     return_call_days: float = 0.0
+    landside: object = None           # eslabón muelle → centro en camión (gls.operations.landside.Landside)
 
 
 @dataclass
@@ -153,6 +156,7 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
                     min_stay_days=look(f"ops.min_stay.{role}.{n}.{opt}.days", "", optional=True, default=0.0),
                     return_call_days=look(f"ops.return_call.{role}.{n}.{opt}.days", "", optional=True, default=0.0)))
                 prev = cur = n
+            landside.apply(reg, stops, annual_t, role)   # descarga = mín(medio de descarga, camiones)
             nm_ret = look.dist(prev, origin)
             w = v.get("calls_year", NAN)
             patterns.append(Pattern(itinerary=itin or "único", islands=list(v["islands"]), stops=stops, nm_return=nm_ret,
