@@ -52,19 +52,20 @@ st.markdown(f"""<style>
 [data-testid="stMain"] {{background:{bg};}}
 [data-testid="stHeader"] {{background:transparent;}}
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"], [data-testid="stSidebarCollapseButton"] {{display:none !important;}}
-.ini-photo {{width:100%; height:172px; object-fit:cover; border-radius:10px; display:block;}}
+.ini-photo {{width:100%; height:172px; border-radius:12px;}}
 .ini-title {{color:#fff; text-align:center; margin:10px 0 22px 0; text-shadow:0 2px 12px rgba(0,0,0,.35);}}
 .ini-title h1 {{color:#fff !important; font-size:2.6rem !important; font-weight:700; margin:0 0 6px 0; padding:0;}}
 .ini-title p {{color:#E6EEF7; font-size:1.05rem; margin:0;}}
 div[class*="st-key-ini-col-"] {{background:rgba(255,255,255,.74); backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
                                 border:1px solid rgba(255,255,255,.55); border-radius:16px; padding:18px 18px 10px 18px;
-                                box-shadow:0 10px 30px rgba(0,0,0,.25); min-height:495px;}}
+                                box-shadow:0 10px 30px rgba(0,0,0,.25); }}
 .ini-h {{display:flex; align-items:center; gap:10px; margin-bottom:10px;}}
 .ini-h .n {{width:30px; height:30px; border-radius:50%; background:{N}; color:#fff; font-weight:700; display:flex;
            align-items:center; justify-content:center;}}
 .ini-h b {{color:{N}; font-size:1.15rem;}}
-.ini-svg svg {{width:100%; height:auto; display:block; border-radius:10px;}}
-.ini-desc {{color:#26364A; font-size:.84rem; min-height:4.4em; margin:8px 0 6px 0;}}
+.ini-svg {{height:172px; border-radius:12px; overflow:hidden; background:#F7FAFD;}}
+.ini-svg svg {{width:100%; height:100%; display:block;}}
+.ini-desc {{color:#26364A; font-size:.84rem; min-height:5em; margin:8px 0 6px 0;}}
 .ini-sum {{color:#fff; font-size:1.05rem; text-align:center; margin:22px 0 10px 0; text-shadow:0 1px 8px rgba(0,0,0,.4);}}
 .ini-foot {{color:#E6EEF7; font-size:.85rem; text-align:center; margin-top:8px; text-shadow:0 1px 6px rgba(0,0,0,.4);}}
 </style>
@@ -118,14 +119,14 @@ def ship_mp() -> str:
                    f'<line x1="{cx}" y1="62" x2="{cx + 46}" y2="40" stroke="#F0A04B" stroke-width="4" stroke-linecap="round"/>'
                    f'<line x1="{cx + 44}" y1="41" x2="{cx + 44}" y2="70" stroke="#26364A" stroke-width="1"/>'
                    f'<rect x="{cx + 40}" y="70" width="9" height="6" fill="#D9822B"/>')
-    return (f'<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">{SEA}{hull()}{boxes(84, 300, 100, 2, seed=1)}'
+    return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">{SEA}{hull()}{boxes(84, 300, 100, 2, seed=1)}'
             f'{bridge(30, 100)}{cranes}{WAVES}</svg>')
 
 
 def ship_lolo() -> str:
     gantry = ('<rect x="0" y="30" width="5" height="100" fill="#26364A"/><rect x="0" y="30" width="120" height="6" fill="#26364A"/>'
               '<line x1="90" y1="36" x2="90" y2="54" stroke="#26364A" stroke-width="1.2"/><rect x="83" y="54" width="15" height="8" fill="#00A99D"/>')
-    return (f'<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">{SEA}{hull()}{boxes(80, 302, 100, 4, seed=2)}'
+    return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">{SEA}{hull()}{boxes(80, 302, 100, 4, seed=2)}'
             f'{bridge(44, 100, 34, 46)}{gantry}{WAVES}</svg>')
 
 
@@ -134,7 +135,7 @@ def ship_roro() -> str:
     truck = ('<g transform="translate(2,104) rotate(-14)"><rect x="0" y="0" width="30" height="13" fill="#0070C0"/>'
              '<rect x="30" y="4" width="10" height="9" fill="#0A2F5C"/><circle cx="7" cy="15" r="3" fill="#26364A"/>'
              '<circle cx="33" cy="15" r="3" fill="#26364A"/></g>')
-    return (f'<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg">{SEA}'
+    return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">{SEA}'
             '<path d="M40 56 L292 56 L306 100 L290 136 L40 136 Z" fill="#FFFFFF" stroke="#0A2F5C" stroke-width="1.5"/>'
             '<path d="M40 120 L296 120 L290 136 L40 136 Z" fill="#0A2F5C"/><path d="M40 128 L293 128 L290 136 L40 136 Z" fill="#B03A2E"/>'
             f'{win}<rect x="236" y="40" width="50" height="16" fill="#FFFFFF" stroke="#0A2F5C" stroke-width="1.5"/>'
@@ -193,7 +194,7 @@ def net_svg(fam: str) -> str:
     gye = (f'<circle cx="{gx}" cy="{gy}" r="9" fill="{N if new_t else "#FFFFFF"}" stroke="{N}" stroke-width="2"/>'
            f'<text x="{gx}" y="{gy + 22}" font-size="9.5" text-anchor="middle" fill="{N}" font-weight="700">Guayaquil</text>'
            f'<text x="{gx}" y="{gy + 33}" font-size="8.5" text-anchor="middle" fill="#5A6B80">{"terminal nueva" if new_t else "como hoy"}</text>')
-    return (f'<svg viewBox="0 0 270 150" xmlns="http://www.w3.org/2000/svg"><rect width="270" height="150" fill="#EAF3FB"/>'
+    return (f'<svg viewBox="0 0 270 150" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="270" height="150" fill="#EAF3FB"/>'
             f'{land}{lines}{marks}{labels}{gye}</svg>')
 
 
@@ -220,7 +221,7 @@ def demand_svg(sc: str, ymin: float, ymax: float) -> str:
     pts = [(20 + 280 * i / (n - 1), 150 - 120 * (v - ymin) / (ymax - ymin)) for i, v in enumerate(y)]
     poly = " ".join(f"{x:.1f},{yy:.1f}" for x, yy in pts)
     color = {"base": B, "high_case": A, "restringido": T}.get(sc, B)
-    return (f'<svg viewBox="0 0 320 180" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="180" fill="#F7FAFD"/>'
+    return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="180" fill="#F7FAFD"/>'
             f'<polygon points="20,150 {poly} 300,150" fill="{color}" fill-opacity=".14"/>'
             f'<polyline points="{poly}" fill="none" stroke="{color}" stroke-width="3.5" stroke-linejoin="round"/>'
             f'<line x1="20" y1="150" x2="300" y2="150" stroke="#C9D3DE"/>'
@@ -233,6 +234,7 @@ def demand_svg(sc: str, ymin: float, ymax: float) -> str:
 
 
 
+COL_H = 500          # las tres cajas con la misma altura (Javi 15/12/2026)
 CODE = {"multiproposito": "MP", "roro": "RORO", "lolo": "LOLO"}
 scens = lib.scenarios()
 ymax = max(p50(s)[0].max() for s in scens) * 1.04
@@ -246,20 +248,20 @@ hw_today = float(reg0.get("ops.contour.max_headway_days"))      # itinerario SPT
 ss.setdefault("ini:freq", int(round(hw_today)))
 c1, c2, c3 = st.columns(3, gap="medium")
 
-with c1.container(key="ini-col-1"):
+with c1.container(key="ini-col-1", height=COL_H, border=False):
     head_(1, "La carga")
     sc_ = ss["ini:sc"] if ss["ini:sc"] in scens else scens[0]
     st.markdown(f'<div class="ini-svg">{demand_svg(sc_, ymin, ymax)}</div>', unsafe_allow_html=True)
     st.markdown(f'<div class="ini-desc">{SC_TXT.get(sc_, ("", ""))[1]}</div>', unsafe_allow_html=True)
     st.radio("Escenario de demanda", scens, key="ini:sc", format_func=lambda s: SC_TXT.get(s, (s,))[0], label_visibility="collapsed")
 
-with c2.container(key="ini-col-2"):
+with c2.container(key="ini-col-2", height=COL_H, border=False):
     head_(2, "El buque")
     v_ = ss["ini:buque"]
     v_ = v_ if v_ in VLAB else "multiproposito"
     _, _, desc_v, draw, ph = next(x for x in VESSELS if x[0] == v_)
     b64 = photo(ph)
-    st.markdown((f'<img class="ini-photo" src="data:image/jpeg;base64,{b64}">' if b64 else f'<div class="ini-svg">{draw()}</div>')
+    st.markdown((f'<div class="ini-photo" style="background:url(data:image/jpeg;base64,{b64}) center/cover no-repeat"></div>' if b64 else f'<div class="ini-svg">{draw()}</div>')
                 + f'<div class="ini-desc">{desc_v}</div>', unsafe_allow_html=True)
     st.radio("Tipo de buque", list(VLAB), key="ini:buque", format_func=VLAB.get, horizontal=True, label_visibility="collapsed")
     fq = st.select_slider("Frecuencia: un buque cada", options=list(range(4, 22)), key="ini:freq",
@@ -271,7 +273,7 @@ with c2.container(key="ini-col-2"):
 viable = [a for a in sorted(alts["alternativa"].astype(str).unique()) if f"{a}-{CODE[ss['ini:buque']]}" in tb.menu_ids]
 if ss["ini:alt"] not in viable:
     ss["ini:alt"] = "4" if "4" in viable else viable[0]
-with c3.container(key="ini-col-3"):
+with c3.container(key="ini-col-3", height=COL_H, border=False):
     head_(3, "La red logística")
     a_ = ss["ini:alt"]
     st.markdown(f'<div class="ini-svg">{net_svg(a_)}</div>', unsafe_allow_html=True)

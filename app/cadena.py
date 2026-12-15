@@ -65,6 +65,7 @@ def build(plan, lines, reg, dem_y: dict, heavy_share: float, cfg: dict, label_fn
         if not (H == H and speed == speed and speed > 0):
             continue
         rows = []
+        sections = [(0, "Hub" if role == "feeder" else "Guayaquil")]    # tramos de la cadena (Javi 15/12/2026)
         call = {i: dem_y.get(i, 0.0) * H / 365 for i in pat.islands}
         tons = sum(call.values())
         if role == "feeder":
@@ -92,6 +93,8 @@ def build(plan, lines, reg, dem_y: dict, heavy_share: float, cfg: dict, label_fn
         for s in pat.stops:
             sail = _num(s.nm_from_prev) / speed / 24
             name = lib.NODE_SHORT.get(s.node, lib.node_name(s.node))
+            sec = (lib.ISLAND_LABEL[s.islands[0]] if len(s.islands) == 1 else name) if s.islands else name
+            sections.append((len(rows), sec))
             if sail == sail:
                 rows.append((f"Navegación a {name}", t, t + sail, "navegacion", f"{lib.fmt(sail, 1)} d"))
                 t += sail
@@ -116,7 +119,7 @@ def build(plan, lines, reg, dem_y: dict, heavy_share: float, cfg: dict, label_fn
             t += dis + (_num(s.dwell_days) or 0.0)
         sail_back = _num(pat.nm_return) / speed / 24
         rot = t + (sail_back if sail_back == sail_back else 0.0)
-        panels.append({"role": role, "title": label_fn(role, cfg), "rows": rows, "milestones": milestones, "H": H,
+        panels.append({"role": role, "title": label_fn(role, cfg), "rows": rows, "milestones": milestones, "sections": sections, "H": H,
                        "rotation": rot, "fleet": _num(ln.fleet), "tons": tons, "origin": ln.origin})
     return panels
 
@@ -150,6 +153,14 @@ def figure(panels: list[dict]) -> go.Figure:
                                      hovertemplate=f"<b>{lib.ISLAND_LABEL[isl]}</b>: carga en destino el día {lib.fmt(t, 1)}<extra></extra>"),
                           row=k, col=1)
             shown.add("hito")
+        nr = len(ys)
+        for idx, (i0, name) in enumerate(p.get("sections", [])):
+            if i0 >= nr:
+                continue
+            if i0 > 0:                       # línea de puntos sutil entre tramos
+                fig.add_hline(y=nr - i0 - 0.5, line=dict(color="#B8C4D2", width=1, dash="dot"), row=k, col=1)
+            fig.add_annotation(xref=f"x{k} domain" if k > 1 else "x domain", yref=f"y{k}" if k > 1 else "y", x=1, y=nr - 1 - i0,
+                               text=name, showarrow=False, xanchor="right", font=dict(size=10, color="#8A9BB0"))
         fig.update_yaxes(categoryorder="array", categoryarray=ys[::-1], row=k, col=1, tickfont=dict(size=11))
     fig.update_xaxes(range=[0, math.ceil(x_max * 1.22) + 0.5], dtick=1 if x_max < 20 else 2, gridcolor="#EEF2F6", zeroline=False,
                      showticklabels=True, ticks="outside", ticklen=3, tickcolor="#C9D3DE")
@@ -169,3 +180,39 @@ def heavy_share(cat_share: dict[str, float]) -> float:
     first = str(seq.sort_values("order").iloc[0]["categories"]).split(";")
     tot = sum(v for v in cat_share.values() if v == v)
     return sum(cat_share.get(c, 0.0) for c in first) / tot if tot else float("nan")
+
+
+# ------------------------------------------------------------------ camiones del muelle al centro de desconsolidación
+ROAD = {"santa_cruz": "itabaca_puerto_ayora", "san_cristobal": "sc_muelle_desconsolidacion"}
+WORK_NODE = {"santa_cruz": "itabaca_fondeo", "san_cristobal": "sc_fondeo"}      # horas de trabajo de la descarga hoy
+
+
+def trucks(lines, reg) -> list[dict]:
+    """Camiones que hacen falta en San Cristóbal y Santa Cruz para que la descarga no espere a ningún camión (Javi 15/12/2026).
+
+    Cada camión hace un ciclo = enganche en el muelle + ida + cambio de plataforma en el centro + vuelta. En el muelle sale
+    una unidad cada `max(enganche, minutos entre unidades descargadas)`; con ese ritmo, los camiones necesarios son
+    ciclo ÷ minutos entre unidades, redondeado hacia arriba. Ritmo de descarga = productividad de la escala (t/día) ÷ t por
+    unidad, repartida en las horas de trabajo de la descarga en la isla (las de la operación actual, del registro).
+    El viaje Itabaca–Puerto Ayora es el del registro; el de San Cristóbal sale de su distancia con la misma velocidad media."""
+    g = lambda pid: _num(reg.get(pid)) if pid in reg and reg.param(pid).base is not None else float("nan")
+    hook, drop, t_unit = g("ops.truck.hook_minutes"), g("ops.truck.drop_minutes"), g("net.unit.t_per_container")
+    v_kmmin = g("ops.road.itabaca_puerto_ayora.km") / g("ops.road.itabaca_puerto_ayora.trip_minutes")
+    out = []
+    for isl in ("san_cristobal", "santa_cruz"):
+        stop = next((s for ln in lines if ln.role != "ruta3" for s in ln.patterns[0].stops if isl in s.islands), None)
+        if stop is None:
+            continue
+        trip = g(f"ops.road.{ROAD[isl]}.trip_minutes")
+        if trip != trip:
+            trip = g(f"ops.road.{ROAD[isl]}.km") / v_kmmin
+        wh = g(f"ops.work_hours.{stop.node}.hours_per_day")
+        wh = wh if wh == wh else g(f"ops.work_hours.{WORK_NODE[isl]}.hours_per_day")
+        units_h = _num(stop.prod_t_per_day) / t_unit / wh
+        every = max(hook, 60 / units_h) if units_h == units_h and units_h > 0 else float("nan")
+        cycle = hook + trip + drop + trip
+        n = math.ceil(cycle / every - 1e-9) if every == every and cycle == cycle else float("nan")
+        out.append({"Isla": lib.ISLAND_LABEL[isl], "Descarga (unidades/h)": units_h, "Una unidad cada (min)": every,
+                    "Viaje ida (min)": trip, "Ciclo del camión (min)": cycle, "Camiones necesarios": n,
+                    "Hoy": g(f"ops.truck.{isl}.count")})
+    return out

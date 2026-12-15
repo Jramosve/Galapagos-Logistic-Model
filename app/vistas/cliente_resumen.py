@@ -58,3 +58,17 @@ if panels:
                 "carga y sale, descarga en cada escala y la carga sigue por gabarra, feeder o camión hasta el centro de desconsolidación "
                 "(rombo verde). Los días hasta el patio de las tarjetas son la media de la simulación del año, con la espera de cada "
                 "envío hasta el zarpe y las colas.</div>", unsafe_allow_html=True)
+
+# ---------------------------------------------------------------- camiones del muelle al centro de desconsolidación (Javi 15/12/2026)
+tr = cadena.trucks(sv["lines"], sv["reg"])
+if tr:
+    import pandas as pd
+
+    lib.label("Camiones del muelle al centro de desconsolidación")
+    lib.grid(lib.table(pd.DataFrame(tr), {"Descarga (unidades/h)": 1, "Una unidad cada (min)": 0, "Viaje ida (min)": 0,
+                                          "Ciclo del camión (min)": 0, "Camiones necesarios": 0, "Hoy": 0}))
+    g_ = lambda pid: float(sv["reg"].get(pid))
+    st.markdown('<div class="gls-note">Camiones necesarios para que la descarga nunca espere a un camión = ciclo del camión ÷ minutos '
+                f"entre dos unidades descargadas, redondeado hacia arriba. Ciclo = enganche en el muelle ({lib.fmt(g_('ops.truck.hook_minutes'))} min) "
+                f"+ ida + cambio de plataforma en el centro ({lib.fmt(g_('ops.truck.drop_minutes'))} min) + vuelta. En el muelle sale una unidad "
+                "cada vez que la descarga la deja en tierra, y nunca más rápido que el enganche.</div>", unsafe_allow_html=True)
