@@ -128,7 +128,7 @@ def figure(panels: list[dict]) -> go.Figure:
     height = 110 + 26 * sum(heights) + 70 * n
     fig = make_subplots(rows=n, cols=1, shared_xaxes=True, vertical_spacing=(95 / height) if n > 1 else 0.02,
                         row_heights=heights, subplot_titles=[
-                            f"{p['title']} · sale cada {lib.fmt(p['H'], 1)} días · {lib.fmt(p['tons'])} t por viaje" for p in panels])
+                            f"{p['title']} · frecuencia: un buque cada {lib.fmt(p['H'], 1)} días · {lib.fmt(p['tons'])} t por viaje" for p in panels])
     x_max = max([max([r[2] for r in p["rows"]] + [m[1] for m in p["milestones"]]) for p in panels] + [1.0])
     shown = set()
     for k, p in enumerate(panels, start=1):

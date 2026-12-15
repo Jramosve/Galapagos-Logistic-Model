@@ -205,7 +205,7 @@ html += ('<div class="top"><div class="k">APP · Sistema logístico de abastecim
          f'<h1>Abastecer las islas,<br>hoy y hasta {end_year}</h1></div>'
          '<div class="go">'
          '<a href="contexto" target="_self"><b>El proyecto →</b><span>Objetivo, contexto, demanda y alternativas</span></a>'
-         '<a class="alt" href="cliente_resumen" target="_self"><b>El modelo →</b><span>Resultados, comparación y simulador</span></a>'
+         '<a class="alt" href="tu_escenario" target="_self"><b>El modelo →</b><span>Monta tu escenario y mira los resultados</span></a>'
          "</div>"
          '<div class="dots">' + "".join(f'<i style="animation-delay:{i * T}s"></i>' for i in range(N)) + "</div>")
 logos = lib._logo("alg", "ALG") + lib._logo("caf", "CAF", "tall") + lib._logo("galapagos", "Galápagos", "wide")

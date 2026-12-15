@@ -19,4 +19,4 @@ def test_auto_fleet_runs(buques, criterio):
         assert all(r["Estado"] == "cumple" for r in rows)
         assert flota["lines"]
     if criterio == "escalas":
-        assert rows[0]["Sale cada (d)"] == pytest.approx(7.0)
+        assert rows[0]["Frecuencia (días)"] == pytest.approx(7.0)

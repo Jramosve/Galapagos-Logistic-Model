@@ -25,6 +25,7 @@ pages = {
         st.Page(str(V / "contexto.py"), title="Objetivo y contexto"),
     ],
     "Resultados": [
+        st.Page(str(V / "tu_escenario.py"), title="0 · Tu escenario"),
         st.Page(str(V / "cliente_resumen.py"), title="1 · Resumen"),
         st.Page(str(V / "cliente_escenarios.py"), title="2 · Configurar escenario"),
         st.Page(str(V / "cliente_comparar.py"), title="3 · Comparar alternativas"),
