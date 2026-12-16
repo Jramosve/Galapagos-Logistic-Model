@@ -178,3 +178,17 @@ validar por ALG» (estado `supuesto`) o derivados de datos de Javi (`estimado`);
   En San Cristóbal y Santa Cruz se mejoran los muelles actuales (CX019, emplazamientos `sc_actual` y `sz_actual`) en
   **todas las alternativas, también la operativa actual**: 130 m por isla (propuesta por validar). La cadena 4 añade la
   adecuación para el atraque del troncal (pontón o rampa, CX080) y el hub de San Cristóbal.
+
+## 14. IPC: USD constantes y corrientes (16/12/2026)
+
+Javi pide tener en cuenta el IPC en costes e ingresos. B4 sigue calculando en USD constantes del año de precios de los
+costes unitarios (`fin.cpi.base_year` = 2026). `gls.finance.prices` pasa a USD corrientes con un índice común
+(1 + `fin.cpi.rate`)^(año − 2026); `fin.cpi.rate` = 1,5 %/año (FMI, quinta revisión del EFF de Ecuador, 09/04/2026:
+1,6 % en 2028 y 1,5 % en 2029–2031, prolongado constante). El mismo índice actualizará las tarifas e ingresos de B5, que
+aún no existen: la brecha tarifaria en términos reales no cambia con el IPC, solo su expresión nominal.
+
+- Resumen: gráfica del coste de operación 2028–2062 en USD corrientes y constantes, con la suma del periodo.
+- Excel: hoja «B4 Senda anual (IPC)» con OpEx y CapEx por año en USD constantes y corrientes y el índice.
+- Lo que falta da NaN (sin tasa o sin año base, el índice es NaN; nunca 0 %).
+- Simplificación: tasa única. El FMI da 2,8 % en 2026 y 2,9 % en 2027; con 1,5 % desde 2026 el índice de 2028 queda
+  ~2,7 % por debajo. Alternativa: senda año a año del FMI hasta 2031.
