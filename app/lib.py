@@ -106,11 +106,12 @@ def _num_text(v: str) -> float:
         return float("nan")
 
 
-def grid(data, height: int | None = None, first_bold: bool = True, extremes: dict[str, str] | None = None, **_ignored) -> None:
+def grid(data, height: int | None = None, first_bold: bool = True, extremes: dict[str, str] | None = None,
+         reference_rows: tuple[int, ...] = (), **_ignored) -> None:
     """Tabla HTML con el estilo del documento (cabecera azul marino, filas alternas, cifras alineadas, estados con color).
     Acepta un DataFrame o un Styler; los argumentos de st.dataframe se ignoran.
     `extremes` = {columna: "min" | "max"}: qué valor es el mejor de la columna; el mejor va en verde y el peor en rojo
-    (sin color si todos son iguales)."""
+    (sin color si todos son iguales). `reference_rows`: filas de referencia (en cursiva, fuera del verde y el rojo)."""
     import html as _h
 
     df = data.data if hasattr(data, "data") and not isinstance(data, pd.DataFrame) else data
@@ -135,16 +136,17 @@ def grid(data, height: int | None = None, first_bold: bool = True, extremes: dic
         if c not in cols:
             continue
         j = cols.index(c)
-        vals = [_num_text(r[j]) for r in rows]
+        vals = [_num_text(r[j]) for i, r in enumerate(rows) if i not in reference_rows]
         fin = [x for x in vals if x == x]
         if len(set(fin)) > 1:
             lo, hi = min(fin), max(fin)
             best[j], worst[j] = (lo, hi) if sense == "min" else (hi, lo)
-    for r in rows:
+    for i, r in enumerate(rows):
         tds = []
+        ref = i in reference_rows
         for j, v in enumerate(r):
             cls = []
-            if j in best:
+            if j in best and not ref:
                 x = _num_text(v)
                 if x == best[j]:
                     cls.append("best")
@@ -161,6 +163,8 @@ def grid(data, height: int | None = None, first_bold: bool = True, extremes: dic
                 inner = f'<span class="gls-pill" style="color:{fg};background:{bg}">{_h.escape(v)}</span>'
             else:
                 inner = _h.escape(v).replace("\n", "<br>")
+            if ref:
+                inner = f'<i style="color:#5d6b70">{inner}</i>'
             tds.append(f'<td class="{" ".join(cls)}">{inner}</td>')
         body.append("<tr>" + "".join(tds) + "</tr>")
     head = "".join(f'<th class="{"num" if numcol[j] else ""}">{_h.escape(str(c))}</th>' for j, c in enumerate(cols))

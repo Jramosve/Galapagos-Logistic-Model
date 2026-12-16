@@ -193,8 +193,9 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
         if uses_rule(origin):       # regla de recepción por tipo de carga (Javi, 16/12/2026)
             look.pending.update(rule.pending)
             line.reception_mean_days = rule.mean_wait(cat_share) if cat_share else NAN
-        if role == "principal" and _island_hub(tables, plan):
-            # Alternativa 6 (Javi, 11/12/2026): flota del troncal fija (1 o 2 buques); el intervalo sale de la rotación.
+        if role == "principal" and _island_hub(tables, plan) and hw_id not in reg:
+            # Cadena 4 (Javi, 11/12/2026): sin frecuencia fijada, flota del troncal fija (1 o 2 buques) y el intervalo sale
+            # de la rotación. Con frecuencia fijada (comparación homogénea, Javi 16/12/2026) manda la frecuencia.
             n = look(TRUNK_VESSELS_ID, "Número de buques del troncal (alternativa 6)")
             rot = line.load_days + sum(_pattern_days(p, line) for p in patterns) / max(1, len(patterns))
             line.fleet, line.headway_days = n, (rot / n if n and not math.isnan(n) else NAN)

@@ -1,8 +1,8 @@
 """3 · Comparar alternativas: pocas cifras comparables, con su estado; el detalle después.
 
-Cada alternativa se compara con su propia flota: la operativa actual con los buques y el calendario de hoy; el resto con
-buques nuevos que el modelo dimensiona para la carga del año (P50) y el intervalo máximo entre escalas del cliente
-(`gestion.default_fleet`). Los escenarios guardados usan su flota si la tienen."""
+Todas las alternativas con la misma frecuencia en cada línea (selector de la página) y buques nuevos que el modelo
+dimensiona para la carga del año (P50) (`gestion.default_fleet`); la operativa actual de hoy, como fila de referencia
+(Javi 16/12/2026). Los escenarios guardados usan su flota si la tienen."""
 import lib
 import gestion
 import numpy as np
@@ -11,21 +11,30 @@ import plotly.graph_objects as go
 import streamlit as st
 
 advanced = st.session_state.get("modo") == "Avanzado"
+TODAY_LABEL = "Referencia · operativa actual hoy (buques y calendario actuales)"
 lib.header("Comparar alternativas", "Las mismas cifras para cada alternativa o escenario guardado")
 gestion.banner()
 tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
-c = st.columns([2, 1, 2])
+c = st.columns([2, 1, 1, 2])
 what = c[0].radio("Comparar", ["Alternativas predefinidas", "Escenarios guardados"], horizontal=True, key="cmp:what")
 year = int(lib.sticky(c[1].selectbox, "Año", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
-sc_d = c[2].selectbox("Crecimiento turístico (alternativas predefinidas)", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x),
+freq0 = float(lib.load_scenario("base").resolved_registry().get(gestion.FREQ_ID))
+freq = c[2].number_input("Frecuencia (días)", 3.0, 30.0, freq0, 0.5, format="%.1f", key="cmp:freq",
+                         disabled=what != "Alternativas predefinidas",
+                         help="La misma en todas las alternativas: cada cuántos días sale un buque en cada línea "
+                              "(troncal, feeder y Ruta 3). El modelo calcula los buques que hacen falta")
+sc_d = c[3].selectbox("Crecimiento turístico (alternativas predefinidas)", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x),
                       key="cmp:sc")
 
 items = []
 if what == "Alternativas predefinidas":
-    for a in tb.menu_ids:
-        sol_a = {"preset": a, "cfg": tb.preset(a), "family": tb.preset_family(a), "tests": {}, "sc": sc_d, "name": a}
-        items.append((tb.preset_label(a), sol_a, "auto"))
+    # operativa actual tal como es hoy (buques y calendario del registro), solo como referencia
+    a1 = {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": "1", "tests": {}, "sc": sc_d, "name": "1-MP"}
+    items.append((TODAY_LABEL, a1, None))
+    for a in tb.menu_ids:       # todas con la misma frecuencia (Javi 16/12/2026)
+        sol_a = {"preset": a, "cfg": tb.preset(a), "family": tb.preset_family(a), "tests": {gestion.FREQ_ID: freq}, "sc": sc_d, "name": a}
+        items.append((tb.preset_label(a), sol_a, "common"))
 else:
     for s in gestion.list_scenarios():
         sol = s.get("solucion") or {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": "1", "tests": {}, "sc": s.get("sc", "base"), "name": s["nombre"]}
@@ -34,14 +43,17 @@ else:
             f = dict(f, key=tuple(tuple(x) for x in f["key"]))
         items.append((s["nombre"], sol, f or "auto"))
 
-rows, details = [], {}
+rows, details, designs = [], {}, {}
 items_cfg = {name: sol["cfg"] for name, sol, _ in items}
 with st.spinner("Simulando cada alternativa…"):
     for name, sol, f in items:
         if f == "auto":
             f = gestion.default_fleet(sol, year)[0]
+        elif f == "common":
+            f = gestion.default_fleet(sol, year, today_for_1=False)[0]
         k = gestion.key_results(sol, f, year)
         details[name] = k
+        designs[name] = (f or {}).get("designs", {}) if isinstance(f, dict) else {}
         cov = k["coverage"]
         complete = not k["lines_missing"] and k["plan"].status != "inviable"
         pct = lambda x: f"{x:.0%}".replace(".", ",") if complete and x == x else "—"     # solo con cobertura completa
@@ -70,20 +82,21 @@ if not advanced:
 lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1,
                         **{f"Días · {lib.ISLAND_LABEL[i]}": 1 for i in lib.ISLAND_LABEL}, "Inversión (M USD)": 0, f"Operación {year} (M USD)": 1,
                         "Operación por t (USD/t)": 0}),
-         extremes=BEST)
+         extremes=BEST, reference_rows=tuple(i for i, r in enumerate(rows) if r["Alternativa"] == TODAY_LABEL))
 if advanced:
     st.markdown('<div class="gls-note"><b>No es un ranking.</b> Para decidir faltan los resultados financieros (B5: valor actual, tarifa, TIR) y '
-                "emisiones (B6). Flota: la alternativa 1 con los buques y el calendario de hoy (registro); el resto, buques nuevos "
-                "dimensionados por el modelo para la carga P50 del año y el intervalo máximo entre escalas del requisito "
-                "(criterio «servicio», buque a medida si no hay candidato en el catálogo); los escenarios guardados, con su flota. "
+                "emisiones (B6). Flota: todas las alternativas, incluida la 1, con la misma frecuencia en cada línea (troncal, feeder y "
+                "Ruta 3) y buques nuevos dimensionados por el modelo para la carga P50 del año (criterio «escalas», buque a medida "
+                "si no hay candidato en el catálogo); la fila de referencia, con los buques y el calendario de hoy (registro); "
+                "los escenarios guardados, con su flota. "
                 "Las cifras de una alternativa con cobertura parcial quedan en blanco para no compararlas con las completas. "
                 "Inversión = CapEx inicial con contingencias y recargo insular, sin reposiciones; operación = OpEx del año en la lente de "
                 "sistema (sin transferencias), con el tramo marítimo como coste del armador más su margen; dragado excluido hasta la "
                 "batimetría del Bloque 2. Detalle por partida en «B4 · Costes». En verde, el mejor valor de cada columna; en rojo, el peor.</div>", unsafe_allow_html=True)
 else:
-    st.markdown('<div class="gls-note">Valores medios del año con la demanda central. La operativa actual se calcula con los buques '
-                "y el calendario de hoy; el resto de alternativas, con la flota que el modelo dimensiona para la carga de ese año y la "
-                "frecuencia mínima de escalas. Inversión: obras y equipos de la alternativa con contingencias; operación: coste anual "
+    st.markdown('<div class="gls-note">Valores medios del año con la demanda central. Todas las alternativas salen con la misma '
+                "frecuencia y la flota que el modelo dimensiona para la carga de ese año; la fila de referencia muestra la operativa "
+                "actual con los buques y el calendario de hoy. Inversión: obras y equipos de la alternativa con contingencias; operación: coste anual "
                 "de toda la cadena (Guayaquil, transporte marítimo y Galápagos). En verde, el mejor valor de cada columna; en rojo, el peor. "
                 "La evaluación financiera y ambiental se presentará en la siguiente fase.</div>", unsafe_allow_html=True)
 
@@ -113,7 +126,17 @@ pick = st.selectbox("Alternativa", list(details), key="cmp:pick")
 k = details[pick]
 st.markdown(lib.cards([lib.card(lib.ISLAND_LABEL[i], lib.fmt(v, 1), "días hasta el patio", [], lib.ISLAND_COLOR[i])
                        for i, v in k["e2e_by_island"].items()], 4), unsafe_allow_html=True)
-fl_txt = " · ".join(f"{gestion.line_label(r_, items_cfg[pick])}: {lib.fmt(v_)} buque(s)" for r_, v_ in k["fleet"].items())
+def _fl(role, n):
+    lab = gestion.line_label(role, items_cfg[pick])
+    d = designs.get(pick, {}).get(lab, {})
+    rot = d.get("rotation_days", float("nan"))
+    hw, un = d.get("headway_days", float("nan")), d.get("unload_days", float("nan"))
+    extra = (f" (sale cada {lib.fmt(hw, 1)} d; viaje redondo de {lib.fmt(rot, 1)} d, de ellos {lib.fmt(un, 1)} d de descarga)"
+             if rot == rot and hw == hw else "")
+    return f"{lab}: {lib.fmt(n)} buque(s){extra}"
+
+
+fl_txt = " · ".join(_fl(r_, v_) for r_, v_ in k["fleet"].items())
 if fl_txt:
     st.markdown(f'<div class="gls-note">Flota: {fl_txt}.</div>', unsafe_allow_html=True)
 lib.label("Cómo leer esta alternativa")
