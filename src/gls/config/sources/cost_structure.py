@@ -27,7 +27,7 @@ DIR = DATA_DIR / "inputs" / "costs"
 OUT = PROJECT_ROOT / "docs" / "b4_estructura_costes.xlsx"
 CAPEX_CATS = ("Infraestructura", "Equipamiento", "Terreno", "Costes indirectos")
 OPEX_PARTIDAS = ("Personnel expenses", "Repair and maintenance", "Utilities & fuel", "Other operating expenses", "Overheads")
-TRAMOS = ("continente", "maritimo", "islas", "sociedad")
+TRAMOS = ("continente", "maritimo", "islas", "sociedad", "general")   # general: margen sobre toda la cadena (Javi 16/12/2026)
 REVIEW = ["¿Aplica? (sí/no)", "Cambio propuesto", "Comentario ALG"]
 
 
@@ -58,8 +58,8 @@ def validate(t: dict[str, pd.DataFrame] | None = None) -> list[str]:
         issues.append("opex: partida fuera de las cinco de ALG")
     if set(ox["tramo"]) - set(TRAMOS):
         issues.append("opex: tramo no válido")
-    if ((ox["bloque"] == "Margen") & (ox["tramo"] != "maritimo")).any():
-        issues.append("opex: el margen de operación solo aplica al tramo marítimo")
+    if ((ox["bloque"] == "Margen") != (ox["tramo"] == "general")).any():
+        issues.append("opex: el margen de operación va una sola vez sobre toda la cadena (tramo general) y el tramo general solo lleva el margen")
     if ((ox["partida"] == "Overheads") != (ox["tramo"] == "sociedad")).any():
         issues.append("opex: los overheads van por sociedad (actor), no por tramo")
     if set(ox["naturaleza"]) - {"coste real", "transferencia"}:

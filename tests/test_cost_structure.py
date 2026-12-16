@@ -18,9 +18,9 @@ def test_template(tmp_path):
     assert {"Instrucciones", "CapEx", "OpEx", "Emplazamientos"} <= set(wb.sheetnames)
 
 
-def test_no_fleet_capex_and_margin_only_maritime():
+def test_no_fleet_capex_and_margin_on_whole_chain():
     t = cs.load()
     assert "Flota" not in set(t["capex"]["categoria"])
     m = t["opex"][t["opex"]["bloque"] == "Margen"]
-    assert list(m["tramo"]) == ["maritimo"]
+    assert list(m["tramo"]) == ["general"]          # 35 % sobre el coste end to end (Javi 16/12/2026)
     assert not any(s in ("isa", "flo") for v in t["capex"]["sitios"] for s in v.split(";"))

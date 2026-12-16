@@ -993,13 +993,21 @@ def cost_run(scenario: str, config_items: tuple, family: str, year: int, n_sims:
     return costs.run(reg, plan, des, o, d, tables=tables())
 
 
+@st.cache_data
+def usd_real() -> str:
+    """Etiqueta de las cifras de coste que no llevan IPC: USD reales (precios constantes) del año de precios del registro
+    (`fin.cpi.base_year`). Todo CapEx y OpEx del modelo está en esa base salvo la senda nominal (Javi 16/12/2026)."""
+    y = load_scenario("base").resolved_registry().get("fin.cpi.base_year")
+    return f"USD reales de {int(y)}" if y == y else "USD reales"
+
+
 def cost_path(cf, reg) -> pd.DataFrame:
-    """Senda anual del coste (lente de sistema, media de las simulaciones) en USD constantes y corrientes, desde el
+    """Senda anual del coste (lente de sistema, media de las simulaciones) en USD reales y nominales, desde el
     inicio de la operación: OpEx, CapEx (inicial y reposiciones) e índice de IPC (Javi 16/12/2026). Con alguna línea
     sin cifra el total del año es NaN."""
     from gls.finance import cpi_index, nominal_costs
 
-    cols = ["Año", "Índice IPC", "OpEx constante (USD)", "OpEx nominal (USD)", "CapEx constante (USD)", "CapEx nominal (USD)"]
+    cols = ["Año", "Índice IPC", "OpEx real (USD)", "OpEx nominal (USD)", "CapEx real (USD)", "CapEx nominal (USD)"]
     if cf is None or cf.stub or not len(cf.lines):
         return pd.DataFrame(columns=cols)
     L = cf.lines
@@ -1009,8 +1017,8 @@ def cost_path(cf, reg) -> pd.DataFrame:
     nom = nominal_costs(cf, reg)
     m = lambda a: np.mean(np.sum(a, axis=2), axis=0)          # NaN si falta alguna línea: nunca se rellena con 0
     df = pd.DataFrame({"Año": cf.years, "Índice IPC": cpi_index(reg, cf.years),
-                       "OpEx constante (USD)": m(cf.values[:, :, ox]), "OpEx nominal (USD)": m(nom[:, :, ox]),
-                       "CapEx constante (USD)": m(cf.values[:, :, cx]), "CapEx nominal (USD)": m(nom[:, :, cx])}, columns=cols)
+                       "OpEx real (USD)": m(cf.values[:, :, ox]), "OpEx nominal (USD)": m(nom[:, :, ox]),
+                       "CapEx real (USD)": m(cf.values[:, :, cx]), "CapEx nominal (USD)": m(nom[:, :, cx])}, columns=cols)
     return df.reset_index(drop=True)
 
 
@@ -1505,17 +1513,17 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
         tramo = Lc["tramo"].where(Lc["item"] != "CX072", "islas").map(tr)        # el recargo insular cuenta en Galápagos
         cap = pd.DataFrame({"Tramo": tramo, "Emplazamiento": Lc["site"], "Categoría": Lc["categoria"], "Partida": Lc["label"],
                             "Cantidad": Lc["quantity"], "Unidad": Lc["unit"], "Actor": Lc["actor"],
-                            "Inversión (USD)": cf.values.sum(axis=1).mean(axis=0),
+                            f"Inversión ({usd_real()})": cf.values.sum(axis=1).mean(axis=0),
                             **({"Estado": Lc["status"], "Falta": Lc["pending"]} if internal else {})})[init]
         sheets["B4 Inversión"] = cap
         if year in cf.years:
             ox = (Lc["kind"] == "opex").to_numpy()
             sheets[f"B4 Operación {year}"] = pd.DataFrame({
                 "Tramo": Lc["tramo"].map(tr), "Bloque": Lc["grupo"], "Partida": Lc["partida"], "Línea": Lc["label"], "Actor": Lc["actor"],
-                "Naturaleza": Lc["naturaleza"], "Coste del año (USD)": cf.values[:, cf.years.index(year), :].mean(axis=0),
+                "Naturaleza": Lc["naturaleza"], f"Coste del año ({usd_real()})": cf.values[:, cf.years.index(year), :].mean(axis=0),
                 **({"Estado": Lc["status"], "Falta": Lc["pending"]} if internal else {})})[ox]
             if not internal:         # de cara al cliente, sin líneas sin cifra (p. ej. el canon, que fija B5)
-                sheets[f"B4 Operación {year}"] = sheets[f"B4 Operación {year}"].dropna(subset=["Coste del año (USD)"])
+                sheets[f"B4 Operación {year}"] = sheets[f"B4 Operación {year}"].dropna(subset=[f"Coste del año ({usd_real()})"])
         # senda anual en USD constantes y corrientes con el IPC del registro (Javi 16/12/2026)
         sheets["B4 Senda anual (IPC)"] = cost_path(cf, reg)
     if internal:                     # notas, checks, estado de los datos y datos pendientes: solo uso interno de ALG
