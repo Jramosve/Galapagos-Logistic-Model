@@ -441,7 +441,9 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
                 d = d2
                 vessel = next(v for v in pool if v.label == d2.vessel)
             else:
-                vessel = fo.VesselSpec("a_medida", f"Buque a medida de {lib.fmt(need)} t", ln.vessel_type, need, speed_new)
+                v_reg = g(f"net.vessel.{ln.vessel_type}.speed_kn", float("nan"))   # velocidad del tipo en el registro (Javi 16/12/2026)
+                vessel = fo.VesselSpec("a_medida", f"Buque a medida de {lib.fmt(need)} t", ln.vessel_type, need,
+                                       v_reg if v_reg == v_reg else speed_new)
                 d = fo.evaluate(ln, dem_y, vessel, n_calls, lp, u, peak, max_h)
                 note = (note + "; " if note else "") + "sin buque candidato de su tipo en el catálogo: buque a medida (teórico)"
         ok = d.feasible_capacity and d.feasible_service and not _m.isnan(d.fleet)
@@ -475,7 +477,7 @@ HUB_NAME = {"feeder_desde_sc": "San Cristóbal", "feeder_desde_itabaca": "Itabac
 
 def line_label(role: str, cfg: dict | None = None) -> str:
     """Nombre de la línea tal como la ve el cliente: depende de la alternativa (operativa actual: rutas separadas;
-    hub en Baltra: troncal a Baltra y feeder; alternativa 6: troncal directo y feeder desde el hub insular)."""
+    hub en Baltra: troncal a Baltra y feeder; cadena 4: troncal directo y feeder desde el hub de San Cristóbal)."""
     cfg = cfg or {}
     hub = cfg.get("hub", "ninguno") not in ("", "ninguno", None)
     r3 = str(cfg.get("ruta3", ""))
