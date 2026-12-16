@@ -81,8 +81,6 @@ net.unit.t_per_teu,Operación,B2,Conversión de unidades,50,,Assumption ALG
 ops.loadprod.principal.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
 ops.loadprod.ruta3.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
 ops.loadprod.feeder,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
-ops.reception.principal.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
-ops.reception.ruta3.gye_terminal_nueva,Operación,B3,Carga en Guayaquil,20,,Assumption ALG
 ops.prod.principal.sc_muelle,Operación,B3,Descarga en las islas,30,,Assumption ALG
 ops.prod.principal.itabaca_muelle,Operación,B3,Descarga en las islas,30,,Assumption ALG
 ops.prod.principal.baltra_hub,Operación,B3,Descarga en las islas,30,,Assumption ALG
@@ -93,3 +91,4 @@ ops.truck.crossing,Operación,B2,Transporte terrestre y patios,60,,Assumption AL
 ops.sched.principal.caraguay.G0.fleet,Operación,B3,Calendario y flota,10,,Input
 cost.wage.island_premium,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Assumption ALG
 cost.wage.level,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Assumption ALG
+ops.recv,Operación,B3,Recepción por tipo de carga en la terminal nueva,21,,Assumption ALG

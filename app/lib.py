@@ -965,7 +965,7 @@ def ops_sim(scenario: str, config_items: tuple, family: str, year: int, n_sims: 
             "freq": F["frequency_per_month"].values.copy(), "occ": F["berth_occupancy"].values.copy(),
             "pgap": F["p_gap_gt_autonomy"].values.copy(), "comp": F["contour_compliance"].values.copy(),
             "calibration": pd.DataFrame(o.calibration), "trace": pd.DataFrame(o.trace), "lines": o.lines,
-            "notes": o.notes, "pending": o.pending,
+            "notes": o.notes, "pending": o.pending, "reception": pd.DataFrame(o.extras.get("reception", [])),
             "contour": reg.get("ops.contour.e2e_max_days") if "ops.contour.e2e_max_days" in reg else float("nan"),
             "autonomy": reg.get("ops.res.autonomy.perishable") if "ops.res.autonomy.perishable" in reg else float("nan")}
 
@@ -1520,20 +1520,32 @@ def loading_sequence() -> pd.DataFrame:
     return pd.read_csv(PROJECT_ROOT / "data" / "inputs" / "operations" / "secuencia_carga.csv")
 
 
-def loading_html(cat_share: dict[str, float], days: float | None = None, tons: float | None = None, prod: float | None = None) -> str:
-    """Secuencia de recepción y carga en Guayaquil (lámina ALG): pesada al fondo, media y general, reefer al final.
-    Sin `days`: la lámina de referencia (9 días). Con `days` (carga por escala ÷ productividad), las barras se escalan a ese
-    tiempo con el peso de cada grupo en la demanda; reefer y zarpe van al final, sin duración propia."""
+def loading_html(cat_share: dict[str, float], days: float | None = None, tons: float | None = None, prod: float | None = None,
+                 rule=None) -> str:
+    """Secuencia de recepción y carga en Guayaquil: pesada al fondo, media y general, reefer al final.
+    Sin `days`: los días de recepción de cada tipo de carga de la regla `rule` (`gls.operations.reception`, parámetros
+    `ops.recv.*`), con el zarpe al cierre de la ventana. Con `days` (carga por escala ÷ productividad), las barras se escalan
+    a ese tiempo con el peso de cada grupo en la demanda; reefer y zarpe van al final, sin duración propia."""
     seq = loading_sequence()
     if days is None or not days == days:
-        n_days = int(seq["day_to"].max())
-        ticks = "".join(f'<div style="flex:1">Día {d}</div>' for d in range(1, n_days + 1))
+        if rule is None:
+            from gls.operations.reception import load_rule
+            rule = load_rule(load_scenario("base").resolved_registry())
+        by = {r.group: r for r in seq.itertuples()}
+        sh = rule.shares(cat_share)
+        W = int(rule.window_days)
+        ticks = "".join(f'<div style="flex:1">Día {d}</div>' for d in range(1, W + 1))
         bars = ""
-        for r in seq.itertuples():
-            cats = [c for c in str(r.categories).split(";") if c and c != "nan"]
-            share = sum(cat_share.get(c, 0.0) for c in cats)
-            bars += (f'<div style="flex:{r.day_to - r.day_from + 1};background:{r.color}" title="{r.description}">'
-                     f'{r.short}{f" · {share:.0%}".replace(".", ",") if cats and share else ""}</div>')
+        for d in range(1, W + 1):
+            g = next((g for g in rule.groups if g.first_day <= d <= g.last_day), None)
+            if g is None:
+                r = by["zarpe"]
+                bars += f'<div style="flex:1;background:{r.color}" title="Cierre de la recepción">{"Zarpe" if d == W else ""}</div>'
+                continue
+            r = by[g.name]
+            first = d == g.first_day
+            lab = f"{r.short}{f' · {sh[g.name]:.0%}'.replace('.', ',') if sh[g.name] else ''}" if first else ""
+            bars += f'<div style="flex:1;background:{r.color}" title="{r.description}">{lab}</div>'
         head = ""
     else:
         bars, used = "", 0.0
@@ -1553,9 +1565,28 @@ def loading_html(cat_share: dict[str, float], days: float | None = None, tons: f
         head = (f'<div class="gls-status" style="font-size:.9rem">Carga por escala <b>{fmt(tons)} t</b> ÷ productividad '
                 f'<b>{fmt(prod)} t/día</b> = <b>{fmt(days, 1)} días</b> de carga en Guayaquil</div>')
     notes = " ".join(f"<b>{r.stage}:</b> {r.description}." for r in seq.itertuples() if r.stage != "Zarpe")
+    tail = ("Días de recepción de cada tipo de carga según la regla de ALG; el porcentaje es su peso en la demanda."
+            if not head else "Reparto del tiempo según el peso de cada grupo en la demanda; el reefer se carga al final. "
+                             "Fuente: lámina ALG «Recepción y consolidación de carga».")
     return (CARD_CSS + head + f'<div class="gls-seqdays">{ticks}</div><div class="gls-seq">{bars}</div>'
-            f'<div class="gls-note" style="margin-top:4px">{notes} Reparto del tiempo según el peso de cada grupo en la demanda; '
-            f'el reefer se carga al final. Fuente: lámina ALG «Recepción y consolidación de carga».</div>')
+            f'<div class="gls-note" style="margin-top:4px">{notes} {tail}</div>')
+
+
+def reception_table(rec: pd.DataFrame, label_fn=None, drop_empty: bool = False) -> pd.DataFrame:
+    """Tabla de la recepción por tipo de carga en la terminal nueva (B3, `extras["reception"]`): una fila por línea y tipo.
+    `drop_empty`: sin los tipos que no llevan toneladas (vista cliente)."""
+    if rec is None or rec.empty:
+        return pd.DataFrame()
+    if drop_empty:
+        rec = rec[rec["t_per_call"] > 0]
+    name = {"pesada": "Carga pesada", "media": "Carga media y general", "reefer": "Carga refrigerada"}
+    rows = []
+    for r in rec.itertuples():
+        days = f"día {fmt(r.first_day)}" if r.first_day == r.last_day else f"días {fmt(r.first_day)} a {fmt(r.last_day)}"
+        rows.append({"Línea": label_fn(r.line) if label_fn else r.line, "Tipo de carga": name.get(r.group, r.label),
+                     "Se recibe": f"{days} de {fmt(r.window_days)}", "Espera media en patio (d)": r.wait_days,
+                     "t por escala": r.t_per_call, "t en patio en la punta": r.t_at_peak})
+    return pd.DataFrame(rows)
 
 
 def chain_cards(plan, reg, demand_t: dict, demand_base: dict) -> tuple[str, str]:

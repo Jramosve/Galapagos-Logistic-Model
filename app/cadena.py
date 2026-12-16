@@ -1,7 +1,8 @@
 """Cadena logística ilustrativa de un viaje tipo (página «Resumen»).
 
-Para la solución activa y su flota, dibuja en días cómo avanza la carga: recepción en Guayaquil (primero la carga
-pesada y la general; la refrigerada el día previo al zarpe, como en la lámina ALG «Recepción y consolidación de carga»),
+Para la solución activa y su flota, dibuja en días cómo avanza la carga: recepción en Guayaquil (en la terminal nueva, los
+días de cada tipo de carga de la regla de recepción `ops.recv.*`: pesada, media y refrigerada justo antes del zarpe; en
+la operación actual, la pesada y la general durante el intervalo y la refrigerada el día previo al zarpe),
 carga del buque, navegación, descarga en cada escala, feeder desde el hub si lo hay y transbordo o camión hasta el
 centro de desconsolidación de cada isla. Todo sale de las líneas de B3 (`gls.operations.patterns.build_lines`) con el
 registro y la flota de la solución; las duraciones de los tramos en tierra son las del simulador (`lib.journey_timeline`).
@@ -20,7 +21,9 @@ from plotly.subplots import make_subplots
 import lib
 from gls.operations.landside import NODE_ISLAND
 from gls.operations.patterns import FEEDER_DERAT_ID, HUB_ABG_ID
+from gls.operations.reception import load_rule, uses_rule
 
+GROUP_LABEL = {"pesada": "carga pesada", "media": "carga media y general", "reefer": "carga refrigerada"}
 LAND_DAYS = {"gabarra": 0.15, "cruce_canal": 0.15, "terrestre": 0.2}      # como `lib.journey_timeline` (STEP)
 LAND_LABEL = {"gabarra": "Transbordo en gabarra", "cruce_canal": "Cruce del canal de Itabaca", "terrestre": "Camión al centro de desconsolidación"}
 STAGE_COLOR = {"recepcion": lib.NAVY, "reefer": lib.TEAL, "carga": lib.BLUE, "navegacion": "#A9C6CC", "descarga": lib.AMBER,
@@ -81,12 +84,20 @@ def build(plan, lines, reg, dem_y: dict, heavy_share: float, cfg: dict, label_fn
         else:
             lp = _num(ln.load_t_per_day)
             L = tons / lp if lp == lp and lp > 0 else _num(ln.load_days)
-            L = min(L, H) if L == L else 0.0
-            dep = H
-            heavy_end = max(0.0, (H - 1) * heavy_share) if heavy_share == heavy_share else 0.0
-            rows.append(("Recepción en PuertoGal: carga pesada", 0.0, heavy_end, "recepcion", f"{lib.fmt(heavy_end, 1)} d"))
-            rows.append(("Recepción en PuertoGal: carga general", heavy_end, H - 1, "recepcion", f"{lib.fmt(H - 1 - heavy_end, 1)} d"))
-            rows.append(("Llega la carga refrigerada", H - 1, H, "reefer", "el día previo al zarpe"))
+            rule = load_rule(reg)
+            if uses_rule(ln.origin) and rule.ok:    # terminal nueva: días de recepción por tipo de carga (Javi, 16/12/2026)
+                dep = rule.window_days
+                for gr in rule.groups:
+                    a, b = gr.first_day - 1, gr.last_day
+                    rows.append((f"Recepción en PuertoGal: {GROUP_LABEL.get(gr.name, gr.label)}", a, b,
+                                 "reefer" if gr.name == "reefer" else "recepcion", f"espera {lib.fmt(rule.wait_days(gr), 1)} d"))
+            else:
+                dep = H
+                heavy_end = max(0.0, (H - 1) * heavy_share) if heavy_share == heavy_share else 0.0
+                rows.append(("Recepción en PuertoGal: carga pesada", 0.0, heavy_end, "recepcion", f"{lib.fmt(heavy_end, 1)} d"))
+                rows.append(("Recepción en PuertoGal: carga general", heavy_end, H - 1, "recepcion", f"{lib.fmt(H - 1 - heavy_end, 1)} d"))
+                rows.append(("Llega la carga refrigerada", H - 1, H, "reefer", "el día previo al zarpe"))
+            L = min(L, dep) if L == L else 0.0
             rows.append((f"Carga del buque en {lib.NODE_SHORT.get(ln.origin, lib.node_name(ln.origin))}", dep - L, dep, "carga",
                          f"{lib.fmt(L, 1)} d · zarpa el día {lib.fmt(dep, 0)}"))
             t = dep

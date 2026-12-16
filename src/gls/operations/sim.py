@@ -12,7 +12,8 @@ Modelo (v0.1, calendario):
   max(estancia mínima, t / productividad) y después la permanencia (vacíos). La escala de retorno para vacíos
   se suma antes del regreso.
 - Extremo a extremo de la carga de un viaje en una isla:
-  media = recepción/2 + (inicio de descarga − zarpe) + descarga/2 + camión;
+  media = espera en el patio de origen + (inicio de descarga − zarpe) + descarga/2 + camión, donde la espera es la de la
+  regla de recepción por tipo de carga en la terminal nueva (`reception`) y recepción/2 en el resto;
   máxima = recepción + (fin de descarga − zarpe) + camión.
 """
 from __future__ import annotations
@@ -48,6 +49,10 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
     hub_isl = {i: ln.source_hub for ln in lines if ln.source_hub for i in ln.islands}
     hub_batches = {i: [] for i in hub_isl}
 
+    def wait0(line: Line) -> float:            # espera media de la carga en el patio de origen hasta el zarpe
+        m = line.reception_mean_days
+        return m if not _isnan(m) else line.reception_days / 2
+
     def voyage(line: Line, vid: int, vessel: int, pattern, cargo: dict, depart: float, store, arrived_at_origin: float,
                meta: dict | None = None):
         t = depart
@@ -76,7 +81,7 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                           "end_discharge": end_dis, "leave": leave, "queue_days": start - arr, "t": t_here})
             for i in s.islands:
                 if cargo.get(i, 0.0) > 0 and not line.source_hub and hub_isl.get(i) == s.node:
-                    hub_batches[i].append([end_dis, cargo[i], depart - line.reception_days / 2, depart - line.reception_days])
+                    hub_batches[i].append([end_dis, cargo[i], depart - wait0(line), depart - line.reception_days])
                     continue
                 if cargo.get(i, 0.0) > 0 and meta and i in meta:      # feeder: plazo desde la recepción en PuertoGal
                     rm, r0 = meta[i]
@@ -88,7 +93,7 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                 if cargo.get(i, 0.0) > 0:
                     deliveries.append({"line": line.role, "voyage": vid, "island": i, "t": cargo[i], "depart": depart,
                                        "start": start, "end": end_dis,
-                                       "e2e_mean": line.reception_days / 2 + (start - depart) + (end_dis - start) / 2 + road_days.get(i, 0.0),
+                                       "e2e_mean": wait0(line) + (start - depart) + (end_dis - start) / 2 + road_days.get(i, 0.0),
                                        "e2e_max": line.reception_days + (end_dis - depart) + road_days.get(i, 0.0)})
             if record_trace:
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Escala {s.node}", "start": arr, "end": leave,

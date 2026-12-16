@@ -34,6 +34,9 @@ REQUEST_KINDS = [
     ("out_coef", "ratio", "SPTMF / ABG: carga de retorno, vacíos y residuos por categoría", "media"),
 ]
 EXTRA_REQUESTS = [
+    # Recepción por tipo de carga en la terminal nueva (Javi, 16/12/2026): sin cuota, la refrigerada va con la carga media
+    ("ops.recv.reefer.share", "fraction", "Cuota de carga refrigerada en la carga de entrada (se recibe justo antes del zarpe)",
+     "ABG / SPTMF / navieras", "media"),
     # Alternativa 6 (Javi, 11/12/2026): troncal directo con hub en San Cristóbal o Santa Cruz
     ("ops.hub.abg_check_days", "days", "Tiempo de verificación de la ABG en el hub (cross-dock precintado, sin abrir la carga)", "ABG", "alta"),
     ("ops.feeder.deratting_days", "days", "Tiempo de preparación del feeder con desratización certificada", "ABG / armadores", "alta"),

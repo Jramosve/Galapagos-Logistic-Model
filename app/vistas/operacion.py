@@ -16,6 +16,7 @@ import streamlit as st
 import lib
 from gls.config.scenario import load_scenario
 from gls.operations import fleet_opt as fo
+from gls.operations.reception import WINDOW_ID, load_rule, uses_rule
 
 lib.header("B3 · Operación",
            "Flota y buque de cada línea, valores operativos de cada puerto y simulación del año, para la solución definida en B2.")
@@ -110,8 +111,14 @@ with exp2:
                 unload_prod = num(cols[0], "Productividad de descarga del retorno (t/día)", f"{role}:up", NAN, 0.0, 50000.0, 10.0,
                                   help="Vacíos y carga de retorno, en toneladas equivalentes. Vacío: no se suma (hoy va dentro de los días "
                                        "de carga calibrados).")
-                reception = num(cols[0], "Ventana de recepción de carga (d)", f"{role}:rec", g(f"ops.reception.{base_id}.days"), 0.0, 40.0, 0.25)
-        prods, ops_ov, rates = {}, {f"ops.reception.{base_id}.days": reception}, {}
+                if uses_rule(line0.origin):         # terminal nueva: días por tipo de carga, en «Recepción por tipo de carga»
+                    reception = g(WINDOW_ID)
+                    st.markdown(f'<div class="gls-note">Recepción: {lib.fmt(reception)} días por escala, por tipo de carga '
+                                "(abajo, en «Recepción por tipo de carga»).</div>", unsafe_allow_html=True)
+                else:
+                    reception = num(cols[0], "Ventana de recepción de carga (d)", f"{role}:rec", g(f"ops.reception.{base_id}.days"), 0.0, 40.0, 0.25)
+        prods, rates = {}, {}
+        ops_ov = {} if uses_rule(line0.origin) else {f"ops.reception.{base_id}.days": reception}
         for col, s_ in zip(cols[1:], stops):
             isl = s_.islands[0]
             ttl = (f"Hub de Baltra · descarga de {len(s_.islands)} islas" if len(s_.islands) > 1
@@ -365,8 +372,27 @@ with seq_box:
         else:
             st.markdown('<div class="gls-note">Falta la productividad de carga de esta terminal: no se puede calcular el tiempo de carga.</div>',
                         unsafe_allow_html=True)
-    with st.expander("Referencia: secuencia actual de la lámina de ALG (9 días)"):
-        st.markdown(lib.loading_html(cat_share), unsafe_allow_html=True)
+    recv_ov = {}
+    if any(uses_rule(ln.origin) for ln in lines0):
+        lib.label("Recepción por tipo de carga en la terminal nueva de PuertoGal")
+        st.markdown('<div class="gls-note">La terminal recibe la carga de cada escala durante la ventana y el buque zarpa al cierre del '
+                    "último día. Cada tipo de carga entra en sus días: la pesada primero (va al fondo del buque), después la media y "
+                    "general y la refrigerada justo antes del zarpe. De aquí salen la espera de la carga en el patio, la carga que se "
+                    "acumula en el patio y la superficie de patio.</div>", unsafe_allow_html=True)
+        rc = st.columns(7)
+        recv_ov[WINDOW_ID] = num(rc[0], "Días de recepción", "recv:w", g(WINDOW_ID), 1.0, 30.0, 1.0, format="%.0f")
+        for k_, (grp, lab) in enumerate((("pesada", "Pesada"), ("media", "Media"), ("reefer", "Refrigerada"))):
+            for m_, (end, word) in enumerate((("first_day", "desde el día"), ("last_day", "hasta el día"))):
+                pid = f"ops.recv.{grp}.{end}"
+                recv_ov[pid] = num(rc[1 + 2 * k_ + m_], f"{lab}: {word}", f"recv:{grp}:{end}", g(pid), 1.0, 30.0, 1.0, format="%.0f")
+        rule_ = load_rule(lib.registry_with(reg0, {k_: v for k_, v in recv_ov.items() if v == v}))
+        if rule_.ok:
+            st.markdown(lib.loading_html(cat_share, rule=rule_), unsafe_allow_html=True)
+            st.markdown('<div class="gls-note">' + " · ".join(
+                f"{gr.label}: espera media en patio {lib.fmt(rule_.wait_days(gr), 1)} d" for gr in rule_.groups) +
+                f" · media de la escala {lib.fmt(rule_.mean_wait(cat_share), 1)} d</div>", unsafe_allow_html=True)
+        else:
+            lib.bullet_list(list(rule_.pending.values()))
 
 # ============================================================== 4 · simulación
 sim_ov = {}
@@ -376,6 +402,7 @@ for role, d in L.items():
     de, v_, b = d["design"], d["vessel"], d["base_id"]
     vt = role if d["line"].source_hub else d["line"].vessel_type        # cada feeder con su buque
     sim_ov.update(d["ops_ov"])
+    sim_ov.update(recv_ov)
     sim_ov.update({f"ops.sched.{b}.headway_days": de.headway_days, f"ops.sched.{b}.fleet": de.fleet, f"ops.load.{b}.days": de.load_days,
                    f"ops.loadprod.{b}.t_per_day": d["load_prod"],
                    f"net.vessel.{vt}.capacity_t": de.capacity_t, f"net.vessel.{vt}.payload_t": de.cargo_per_call_t,
@@ -410,6 +437,9 @@ with exp3:
                                               "Días máximos": np.nanmean(r["e2e_max"][:, j]), "Escalas al mes": np.nanmean(r["freq"][:, j]),
                                               "Ocupación del fondeo o muelle": np.nanmean(r["occ"][:, j])} for j in jj]),
                                {"Días medios de la carga hasta el patio": 1, "Días máximos": 1, "Escalas al mes": 2, "Ocupación del fondeo o muelle": 2}))
+            rt = lib.reception_table(r.get("reception"), LINE_LABEL.get)
+            if not rt.empty:
+                lib.grid(lib.table(rt, {"Espera media en patio (d)": 1, "t por escala": 0, "t en patio en la punta": 0}))
             st.markdown(f'<div class="gls-note">Carga dentro del plazo ({lib.fmt(r["contour"])} d): {np.nanmean(r["comp"]):.0%}. '
                         f'Intervalos entre llegadas por encima de la autonomía de perecederos ({lib.fmt(r["autonomy"])} d): {np.nanmean(r["pgap"]):.0%}. '
                         'Días de la carga: desde que se entrega en Guayaquil hasta que llega al patio de destino.</div>'.replace(".0%", "%"),

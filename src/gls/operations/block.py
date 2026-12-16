@@ -17,6 +17,7 @@ from gls.config.registry import Registry
 from gls.contracts import DemandCube, Design, OpsResults, ServicePlan, new_cube
 
 from .patterns import build_lines
+from .reception import load_rule, uses_rule
 from .sim import simulate
 
 DAYS = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
@@ -51,7 +52,9 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     v = t.sel(direction="in")[:, yi]                           # [sim, month, island, category]
     monthly = np.sum(v, axis=3)                                # [sim, month, island]; NaN de entrada → NaN, no cero
     annual_mean = dict(zip(islands, monthly.sum(axis=1).mean(axis=0)))
-    lines, notes = build_lines(reg, tables, plan, annual_mean)
+    by_cat = np.nansum(v, axis=(0, 1, 2))                       # t por categoría (todas las simulaciones e islas)
+    cat_share = dict(zip(t.coords["category"], by_cat / by_cat.sum())) if by_cat.sum() > 0 else None
+    lines, notes = build_lines(reg, tables, plan, annual_mean, cat_share)
     out.notes += notes
     out.pending = {k: v for ln in lines for k, v in ln.pending.items()}
     out.lines = [{"role": ln.role, "type": ln.vessel_type, "headway_days": ln.headway_days, "headway_source": ln.headway_source,
@@ -166,10 +169,45 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     F["contour_compliance"].values[:] = comp
     F["p_gap_gt_autonomy"].values[:] = pgap
     out.extras = {"e2e_max_days": res["e2e_max"]}
+    _reception(reg, out, ok, monthly, islands, cat_share, design)
     out.calibration = cal_rows
     out.n_simulated = n
     if n < len(sims):
         out.notes.append(f"Simuladas {n} de {len(sims)} simulaciones (resto en NaN)")
-    for k in ("fuel_t", "yard_inventory_peak_t", "dwell_days", "abg_queue_hours"):
+    for k in ("fuel_t", "abg_queue_hours") + (() if out.extras.get("reception") else ("yard_inventory_peak_t", "dwell_days")):
         out.notes.append(f"{k}: pendiente (faltan parámetros: consumos, permanencia en patio, tiempos de inspección)")
     return out
+
+
+def _reception(reg: Registry, out: OpsResults, lines, monthly: np.ndarray, islands: list, cat_share: dict | None,
+               design: Design) -> None:
+    """Patio de la terminal nueva con la regla de recepción por tipo de carga (`reception`): espera media hasta el zarpe
+    (`dwell_days`) y toneladas de cada isla en el patio en la punta del ciclo (`yard_inventory_peak_t`), por simulación,
+    con la carga media por escala del año (la estacionalidad la añade el factor punta del patio en B4). En `extras`,
+    la tabla por línea y tipo de carga con la carga por escala de la mediana de las simulaciones, y la punta del patio con
+    la demanda de diseño (`reception_lines`, para el patio de B4)."""
+    rule = load_rule(reg)
+    rows_ = [ln for ln in lines if uses_rule(ln.origin) and not ln.source_hub]
+    if not rows_ or not rule.ok or not cat_share:
+        return
+    annual = monthly.sum(axis=1)                                 # [sim, isla]
+    F = out.fields
+    table = []
+    for ln in rows_:
+        H = ln.headway_days
+        idx = [islands.index(i) for i in ln.islands if i in islands]
+        t_call = annual[:, idx].sum(axis=1) * H / 365            # [sim]
+        peak = np.array([rule.peak_t(x, H, cat_share) if x == x else np.nan for x in t_call])
+        for j in idx:
+            share = np.where(t_call > 0, annual[:, j] * H / 365 / np.where(t_call > 0, t_call, 1), np.nan)
+            F["dwell_days"].values[:, j] = rule.mean_wait(cat_share)
+            F["yard_inventory_peak_t"].values[:, j] = peak * share
+        s = rule.summary(float(np.nanmedian(t_call)), H, cat_share)
+        s.insert(0, "line", ln.role)
+        s["window_days"], s["headway_days"] = rule.window_days, H
+        table += s.to_dict("records")
+        t_design = sum(design.design_demand_t_year.get(i, np.nan) for i in ln.islands) * H / 365
+        out.extras.setdefault("reception_lines", []).append({"line": ln.role, "origin": ln.origin, "islands": list(ln.islands),
+                                                              "headway_days": H, "t_per_call_design": t_design,
+                                                              "peak_design_t": rule.peak_t(t_design, H, cat_share)})
+    out.extras["reception"] = table

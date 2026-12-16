@@ -26,8 +26,8 @@ class Sizing:
     """Cantidad de una partida en un emplazamiento. Orden: dato de ingeniería en el registro (`cost.qty.<partida>.<sitio>`
     o `cost.qty.<partida>`), y si no, la fórmula del modelo para su clave. Devuelve (valor, lo que falta)."""
 
-    def __init__(self, reg: Registry, plan: ServicePlan, design: Design):
-        self.reg, self.plan, self.design = reg, plan, design
+    def __init__(self, reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults | None = None):
+        self.reg, self.plan, self.design, self.ops = reg, plan, design, ops
 
     def __call__(self, item: str, key: str, site: str, node: str) -> tuple[float, str]:
         for pid in (f"cost.qty.{item}.{site}", f"cost.qty.{item}"):
@@ -49,7 +49,23 @@ class Sizing:
             f = sum(self.design.design_demand_t_year.values())
         return f / 365 if f is not None else NAN
 
+    def _yard_peak_t(self, node: str) -> float:
+        """Toneladas en el patio de la terminal nueva en la punta del ciclo con la demanda de diseño, según la regla de
+        recepción por tipo de carga que aplica B3 (`OpsResults.extras["reception_lines"]`); las líneas que salen del mismo
+        nodo se suman. NaN si B3 no la ha calculado para este nodo."""
+        lines = [ln for ln in ((self.ops.extras.get("reception_lines") if self.ops is not None else None) or [])
+                 if ln.get("origin") == node]
+        return float(sum(ln["peak_design_t"] for ln in lines)) if lines else NAN
+
     def _yard_m2(self, key, site, node):
+        """Superficie del patio. En la terminal nueva: punta del ciclo de B3 (regla de recepción) × factor punta / (densidad
+        × utilización) × bruto/neto. En el resto: t/día × permanencia × factor punta / (densidad × utilización) × bruto/neto."""
+        peak_t = self._yard_peak_t(node)
+        if not math.isnan(peak_t):
+            ids = ["ops.yard.peak_factor", "ops.yard.density_t_per_m2", "ops.yard.max_utilization", "ops.yard.gross_net"]
+            peak, dens, util, gn = (rget(self.reg, i) for i in ids)
+            miss = [i for i, v in zip(ids, (peak, dens, util, gn)) if math.isnan(v)]
+            return (NAN, ", ".join(miss)) if miss else (peak_t * peak / (dens * util) * gn, "")
         ids = ["ops.yard.dwell_days", "ops.yard.peak_factor", "ops.yard.density_t_per_m2", "ops.yard.max_utilization",
                "ops.yard.gross_net"]
         dwell, peak, dens, util, gn = (rget(self.reg, i) for i in ids)

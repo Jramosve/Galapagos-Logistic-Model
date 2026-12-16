@@ -7,7 +7,8 @@ si falta alguno queda en NaN y en `pending`.
 
 Ids que usa (rol, nodo de origen, opción de la decisión que gobierna el nodo):
 - ops.sched.<rol>.<origen>.<opción>.headway_days / .fleet   (si faltan: intervalo y flota derivados de la demanda)
-- ops.load.<rol>.<origen>.<opción>.days, ops.reception.<rol>.<origen>.<opción>.days
+- ops.load.<rol>.<origen>.<opción>.days, ops.reception.<rol>.<origen>.<opción>.days (en la terminal nueva, la regla
+  de recepción por tipo de carga `ops.recv.*`, módulo `reception`)
 - ops.prod.<rol>.<nodo>.<opción>.t_per_day                  (descarga)
 - ops.dwell.<rol>.<nodo>.<opción>.days, ops.min_stay.…, ops.return_call.…   (opcionales: 0 si faltan)
 - net.vessel.<tipo>.speed_kn / payload_t / capacity_t, net.dist.<a>.<b>.nm
@@ -65,6 +66,7 @@ class Line:
     headway_source: str = ""
     pending: dict[str, str] = field(default_factory=dict)
     load_t_per_day: float = NAN       # productividad de carga en el origen: si se conoce, cada viaje carga su carga ÷ productividad
+    reception_mean_days: float = NAN  # espera media de la carga en el patio de origen hasta el zarpe (NaN: ventana / 2)
     source_hub: str = ""              # feeder: la carga sale del stock del hub que deja el buque principal (no de la demanda diaria)
 
     @property
@@ -108,10 +110,15 @@ def _resolve(tables, lid, origin, origin_r3=None):
     return tables.ends(lid, origin, origin_r3)[:2]
 
 
-def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, float]) -> tuple[list[Line], list[str]]:
+def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, float],
+                cat_share: dict[str, float] | None = None) -> tuple[list[Line], list[str]]:
     """Líneas simulables a partir del ServicePlan. `annual_t`: t/año por isla (media de las simulaciones del año
-    evaluado), solo para derivar el intervalo entre zarpes cuando el registro no lo fija."""
+    evaluado), solo para derivar el intervalo entre zarpes cuando el registro no lo fija. `cat_share`: peso de cada
+    categoría en la carga; con él, la espera media en la terminal nueva sale de la regla de recepción por tipo."""
+    from .reception import load_rule, uses_rule
+
     notes = []
+    rule = load_rule(reg)
     gov = governing(tables, plan.config)
     r3 = getattr(plan, "origin_r3", None)
     lines = []
@@ -177,10 +184,14 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
                     fleet=look(f"ops.sched.{base}.fleet", "", optional=True),
                     load_days=look(f"ops.load.{base}.days", f"Días de carga del buque {role} en {origin} ({gopt})",
                                    optional=not math.isnan(lp), default=payload / lp if lp == lp and lp else NAN),
-                    reception_days=look(f"ops.reception.{base}.days", f"Ventana de recepción de carga en {origin} ({gopt})"),
+                    reception_days=(rule.window_days if uses_rule(origin)
+                                    else look(f"ops.reception.{base}.days", f"Ventana de recepción de carga en {origin} ({gopt})")),
                     speed_kn=look(f"net.vessel.{vt}.speed_kn", f"Velocidad del buque {vt}"), payload_t=payload,
                     capacity_t=look(f"net.vessel.{vt}.capacity_t", f"Capacidad de carga por escala del buque {vt}"),
                     patterns=patterns, headway_source=src, load_t_per_day=lp)
+        if uses_rule(origin):       # regla de recepción por tipo de carga (Javi, 16/12/2026)
+            look.pending.update(rule.pending)
+            line.reception_mean_days = rule.mean_wait(cat_share) if cat_share else NAN
         if role == "principal" and _island_hub(tables, plan):
             # Alternativa 6 (Javi, 11/12/2026): flota del troncal fija (1 o 2 buques); el intervalo sale de la rotación.
             n = look(TRUNK_VESSELS_ID, "Número de buques del troncal (alternativa 6)")
