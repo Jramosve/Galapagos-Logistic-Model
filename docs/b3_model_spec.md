@@ -170,3 +170,42 @@ Orden de lectura y de cálculo:
 
 ## 15. Tamaño de buque como resultado (25/11/2026)
 El tamaño del buque no es un input: depende de la solución (concentrador a Baltra, un buque por isla, feeder). B3 calcula la capacidad necesaria de cada línea con la carga proyectada de B1, el intervalo máximo entre escalas (`ops.contour.max_headway_days`; Ruta 3: `ops.contour.ruta3.max_headway_days`) y la ocupación y el margen de diseño (`ops.design.*`), y elige el menor buque candidato de su tipo (`data/inputs/operations/buques_tipo.csv`) que la cubre y cabe en los puertos de su ruta (`net.node.<nodo>.draft_m` y `.max_loa_m`; `fleet_opt.port_fit`). Sin candidato válido usa un buque a medida (teórico). La hoja `docs/datos_diseno_opciones.xlsx` pide criterios, límites de puerto, productividades y buques candidatos, no buques de diseño.
+
+## 16. Recepción por tipo de carga en la terminal nueva (Javi, 16/12/2026)
+
+Módulo `operations/reception.py`. Se aplica a las líneas que salen de la terminal nueva de PuertoGal (alternativas 3 a 6,
+rutas 1-2 y Ruta 3); la operación actual sigue con su ventana calibrada (`ops.reception.*.caraguay.G0`). Sustituye a las
+ventanas sueltas de la terminal nueva (`ops.reception.*.gye_terminal_nueva.*`, 5 y 10 días), que se retiran del registro.
+
+- Regla (parámetros `ops.recv.*`, Assumption ALG, editables en «B3 · Operación»): la terminal recibe la carga de una escala
+  durante `ops.recv.window_days` días (7) y el buque zarpa al cierre del último día. Pesada (cemento y ferretería) los días
+  1–3, media y general los días 4–5, refrigerada el día 6. Qué categorías van en cada grupo: `secuencia_carga.csv`.
+- Convención: el día d va de d−1 a d y la carga de un tipo llega repartida por igual en sus días. Espera media en patio de un
+  tipo = ventana − (primer día − 1 + último día) / 2: 5,5 d la pesada, 3,0 d la media, 1,5 d la refrigerada.
+- Extremo a extremo: la espera media en origen es la media de las esperas ponderada por toneladas (≈3,9 d con la
+  composición de B1) en lugar de ventana / 2; el máximo usa la ventana completa (la carga pesada del día 1).
+- Patio: inventario de una escala = lo recibido hasta ese momento, que se vacía en el zarpe; si el intervalo entre salidas
+  es menor que la ventana, se suma lo que ya ha entrado para la escala siguiente. `OpsResults.dwell_days` y
+  `yard_inventory_peak_t` [sim, isla] dejan de estar en NaN para las islas servidas desde la terminal nueva.
+- B4: el patio de la terminal nueva = punta del ciclo con la demanda de diseño (`extras["reception_lines"]`) × factor punta
+  / (densidad × utilización) × bruto/neto, en lugar de t/día × permanencia. Sigue en NaN mientras falten densidad,
+  utilización, bruto/neto y factor punta.
+- Carga refrigerada: B1 no la separa. Sin `ops.recv.reefer.share` (pedida en data_requests) viaja con la carga media.
+
+## 17. Consolidación en PuertoGal (Javi, 16/12/2026)
+
+La carga llega suelta a PuertoGal y se consolida en contenedores desde que entra. Hoy: unos 2 contenedores/h ≈ 26 t/h
+durante 8 h al día (`ops.consol.t_per_hour`, `ops.consol.hours_per_day`; una cuadrilla equivalente, `ops.consol.crews`).
+Es el principal cuello de botella de hoy: 208 t/día de capacidad frente a ~240 t/día de carga media en 2025 (utilización
+1,15; 1,34 en 2045). Que hoy funcione indica más horas o más gente de lo indicado: dato a confirmar.
+
+- Terminal nueva (regla de recepción, §16): se consolida por orden de llegada a la capacidad de las cuadrillas (fluido).
+  Ritmo necesario para acabar cada escala antes del zarpe = máx. sobre s de (carga que entra desde s) / (ventana − s), y
+  nunca menos que la carga media por día. Con la regla por defecto, 0,63 × carga por escala / 4 días: la ventana
+  concentra el trabajo, así que pide más ritmo que la media diaria.
+- `ops.consol.auto` = 1: el modelo pone las cuadrillas enteras que hacen falta (sin retraso del zarpe). 0: las de hoy,
+  repartidas entre líneas por toneladas; el zarpe se retrasa lo que tarde en acabar (`Line.origin_delay_days`, se suma a
+  la espera en origen y al máximo); si la carga supera la capacidad, la línea no se simula (NaN y nota).
+- Operación actual (Caraguay): solo se informa la utilización; la calibración con los itinerarios SPTMF ya lo incluye.
+- Salida: `OpsResults.extras["consolidation"]` por línea (t/día, t por escala, ritmo necesario, cuadrillas, capacidad,
+  retraso). Pendiente para B4: coste de las cuadrillas (personal) y superficie de consolidación.

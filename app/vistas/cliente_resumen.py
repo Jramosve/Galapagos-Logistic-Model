@@ -54,10 +54,37 @@ panels = cadena.build(sv["plan"], sv["lines"], sv["reg"], sv["dem_y"], cadena.he
 if panels:
     st.plotly_chart(cadena.figure(panels), width="stretch", config={"displayModeBar": False})
     st.markdown('<div class="gls-note">Un viaje tipo con la carga media por viaje del año: la carga se recibe en PuertoGal durante el '
-                "intervalo entre salidas (primero la carga pesada, después la general y la refrigerada el día previo al zarpe), el buque "
+                "intervalo entre salidas (en la terminal nueva, cada tipo de carga en sus días: pesada, media y refrigerada justo antes del zarpe), el buque "
                 "carga y sale, descarga en cada escala y la carga sigue por gabarra, feeder o camión hasta el centro de desconsolidación "
                 "(rombo verde). Los días hasta el patio de las tarjetas son la media de la simulación del año, con la espera de cada "
                 "envío hasta el zarpe y las colas.</div>", unsafe_allow_html=True)
+
+# ---------------------------------------------------------------- recepción por tipo de carga en PuertoGal (Javi 16/12/2026)
+rt = lib.reception_table(k["ops"].get("reception"), lambda r: gestion.line_label(r, sol["cfg"]), drop_empty=not advanced)
+if not rt.empty:
+    if rt["Línea"].nunique() == 1:
+        rt = rt.drop(columns="Línea")
+    lib.label("Recepción de la carga en PuertoGal por tipo")
+    lib.grid(lib.table(rt, {"Espera media en patio (d)": 1, "t por escala": 0, "t en patio en la punta": 0}))
+    st.markdown('<div class="gls-note">La carga de cada escala se recibe por tipos: la pesada primero, porque va al fondo del buque, '
+                "después la media y general y la refrigerada justo antes del zarpe. Espera media en patio: desde que entra la carga "
+                "hasta que zarpa el buque. Punta: toneladas en el patio justo antes del zarpe; si el buque sale con más frecuencia que "
+                "la ventana de recepción, se suma lo que ya ha entrado para la escala siguiente.</div>", unsafe_allow_html=True)
+
+# ---------------------------------------------------------------- consolidación en PuertoGal (Javi 16/12/2026)
+ct = lib.consolidation_table(k["ops"].get("consolidation"), lambda r: gestion.line_label(r, sol["cfg"]))
+if not ct.empty:
+    ct = ct.dropna(axis=1, how="all")
+    lib.label("Consolidación de la carga en PuertoGal")
+    lib.grid(lib.table(ct, {"Carga que llega (t/día)": 0, "Carga por escala (t)": 0, "Ritmo necesario (t/día)": 0, "Cuadrillas": 0,
+                            "Capacidad (t/día)": 0, "Retraso del zarpe (d)": 1}))
+    c0 = k["ops"]["consolidation"].iloc[0]
+    st.markdown(f'<div class="gls-note">La carga llega suelta a PuertoGal y se consolida en contenedores desde que entra: '
+                f'{lib.fmt(c0["crew_t_per_day"])} t al día por cuadrilla ({lib.fmt(k["reg"].get("ops.consol.t_per_hour"))} t/h '
+                f'durante {lib.fmt(k["reg"].get("ops.consol.hours_per_day"))} h). Hoy llegan {lib.fmt(k["ops"]["consolidation"]["t_per_day"].sum())} t/día '
+                f'para {lib.fmt(c0["crew_t_per_day"] * c0["crews_today"])} t/día de capacidad. En la terminal nueva, las cuadrillas son las que '
+                "hacen falta para que cada escala quede consolidada antes del zarpe, con la carga entrando por tipos en la ventana "
+                "de recepción.</div>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- camiones del muelle al centro de desconsolidación (Javi 15/12/2026)
 tr = cadena.trucks(sv["lines"], sv["reg"])

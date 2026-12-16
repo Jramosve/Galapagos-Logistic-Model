@@ -25,6 +25,7 @@ pages = {
     "Presentación": [
         st.Page(str(V / "portada.py"), icon=":material/home:", title="Portada", default=True),
         st.Page(str(V / "contexto.py"), icon=":material/flag:", title="Objetivo y contexto"),
+        st.Page(str(V / "disclaimer.py"), icon=":material/gavel:", title="Disclaimer"),
     ],
     "Resultados": [
         st.Page(str(V / "tu_escenario.py"), icon=":material/explore:", title="Tu escenario"),
