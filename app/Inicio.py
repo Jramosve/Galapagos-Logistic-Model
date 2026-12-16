@@ -16,6 +16,38 @@ import streamlit as st
 st.set_page_config(page_title="Modelo logístico · Galápagos", page_icon=str(HERE / "assets" / "logos" / "alg.png"),
                    layout="wide")
 V = HERE / "vistas"
+
+
+# ---------------------------------------------------------------- código o datos nuevos → cachés limpias (Javi 16/12/2026)
+# Streamlit solo vigila los .py de app/: si cambian el modelo (src/gls) o los datos (registro, costes, red) tras un pull o
+# un despliegue, las cachés seguían devolviendo resultados del registro anterior (tramos en blanco, cifras antiguas).
+def _model_fingerprint() -> str:
+    import hashlib
+
+    h = hashlib.md5()
+    for base in (HERE.parent / "src", HERE.parent / "data" / "inputs", HERE.parent / "data" / "scenarios"):
+        if not base.exists():
+            continue
+        for p in sorted(base.rglob("*")):
+            if p.is_file() and "__pycache__" not in p.parts and p.suffix in (".py", ".csv", ".yaml", ".yml", ".xlsx", ".json"):
+                stt = p.stat()
+                h.update(f"{p.relative_to(HERE.parent)}|{stt.st_mtime_ns}|{stt.st_size}".encode())
+    return h.hexdigest()
+
+
+@st.cache_resource
+def _model_state() -> dict:
+    return {"fp": None}
+
+
+_fp, _state = _model_fingerprint(), _model_state()
+if _state["fp"] != _fp:                       # también la primera vez: un proceso ya en marcha puede traer cachés viejas
+    st.cache_data.clear()
+    for _m in [m for m in sys.modules if m == "gls" or m.startswith("gls.") or m in ("lib", "gestion", "cadena")]:
+        del sys.modules[_m]                    # se vuelven a importar con el código nuevo
+    st.cache_resource.clear()
+    _state = _model_state()
+_state["fp"] = _fp
 # Marca del menú lateral (texto blanco sobre el azul petróleo) e icono para el menú plegado
 st.logo(str(HERE / "assets" / "logos" / "marca_menu.png"), icon_image=str(HERE / "assets" / "logos" / "marca_icono.png"), size="large")
 st.session_state.setdefault("modo", "Estándar")
