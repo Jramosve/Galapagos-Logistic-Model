@@ -229,7 +229,7 @@ def path_sheets(years, values, drop_growth=True):
 
 
 def test_residents_path(tmp_path):
-    years = list(range(2025, 2062))
+    years = list(range(2025, 2063))
     vals = [30265 * (1.01 ** (y - 2025)) for y in years]
     wb = make_wb(tmp_path, path_sheets(years, vals))
     d = run_demand(make_sc(tmp_path, n=3, demand_workbook=wb))
@@ -239,7 +239,7 @@ def test_residents_path(tmp_path):
 
 
 def test_path_and_growth_defined_twice_fails(tmp_path):
-    years = list(range(2025, 2062))
+    years = list(range(2025, 2063))
     wb = make_wb(tmp_path, path_sheets(years, [30265] * len(years), drop_growth=False))
     res = run_all(make_sc(tmp_path, n=3, demand_workbook=wb), execute_chain=False)
     assert next(r for r in res if r.check == "demanda.valores").failed
@@ -253,7 +253,7 @@ def test_incomplete_path_fails(tmp_path):
 
 
 def gdp_sheets(rate=0.02):
-    years = list(range(2025, 2062))
+    years = list(range(2025, 2063))
 
     def sendas(df):
         return pd.DataFrame({"year": years, "gdp_growth": [None] + [rate] * (len(years) - 1)})

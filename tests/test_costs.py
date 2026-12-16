@@ -67,7 +67,7 @@ def test_costframe_contract(run_b):
 def test_drayage_cost_in_comparator(run_b):
     cf = run_b.costs["1-MP"]
     i = cf.lines.index[cf.lines["item"] == "OX017"][0]
-    y = cf.years.index(2027)
+    y = cf.years.index(2028)
     v = cf.values[:, y, i]
     assert np.all(v > 0)                                 # el comparador portea toda la carga a Caraguay
 
@@ -100,7 +100,7 @@ def test_totals_with_test_unit_costs():
     assert np.all(real[:, y] < allv[:, y])                  # el canon y las tasas son transferencias
     assert np.isnan(cf.total(lens="actor")[:, y]).all()     # con líneas pendientes el total completo es NaN, no un número
     capex = cf.total(kind="capex", status="ok")
-    assert capex[:, cf.years.index(2026)].min() > 0          # inversión inicial en el año anterior a la operación
+    assert capex[:, cf.years.index(2027)].min() > 0          # inversión inicial en el año anterior a la operación
 
 
 def _with_new(reg, ov):
@@ -175,5 +175,5 @@ def test_ratio_quantities_and_investment_calendar(monkeypatch):
     assert office["status"] == "ok" and office["quantity"] > 0          # m² = t/día de diseño × 0,5
     i = office.name
     capex_years = [cf.years[j] for j in range(len(cf.years)) if cf.values[0, j, i] != 0]
-    assert capex_years == [2025, 2026]                                 # dos años de obra antes de 2027
-    np.testing.assert_allclose(cf.values[0, cf.years.index(2025), i], cf.values[0, cf.years.index(2026), i])
+    assert capex_years == [2026, 2027]                                 # dos años de obra antes de 2028
+    np.testing.assert_allclose(cf.values[0, cf.years.index(2026), i], cf.values[0, cf.years.index(2027), i])

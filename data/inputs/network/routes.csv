@@ -9,9 +9,9 @@ r_sz_do,santa_cruz,hub=ninguno;op_sc=offshore_actual;op_sz=directo_muelle|roro_r
 r_sz_dd,santa_cruz,hub=ninguno;op_sc=directo_muelle|roro_rampa;op_sz=directo_muelle|roro_rampa;itinerario=multiescala,L_or_scm>L_scm_itm>L_itm_pa,
 r_sz_hub,santa_cruz,hub=baltra_lolo|baltra_roro|baltra_multiproposito;op_sz=cruce_desde_hub,L_or_bh>L_bh_bc>L_bc_itm>L_itm_pa,
 r_is_r3,isabela,ruta3=actual_paletizada,L_or_flf>L_flf_isf>L_isf_pv,
-r_is_hub,isabela,ruta3=feeder_desde_hub,L_or_bh>L_bh_isf>L_isf_pv,
+r_is_hub,isabela,ruta3=feeder_desde_hub,L_or_bh>L_bh_pv,Feeder de Baltra con atraque directo (Javi 16/12/2026)
 r_fl_r3,floreana,ruta3=actual_paletizada,L_or_flf>L_flf_pvi,
-r_fl_hub,floreana,ruta3=feeder_desde_hub,L_or_bh>L_bh_flf>L_flf_pvi,
+r_fl_hub,floreana,ruta3=feeder_desde_hub,L_or_bh>L_bh_pvi,Feeder de Baltra con atraque directo (Javi 16/12/2026)
 ret_itf,retorno,hub=ninguno;op_sz=offshore_actual;ruta3=actual_paletizada|feeder_desde_hub|feeder_desde_sc|feeder_desde_itabaca|feeder_desde_ayora,L_itf_or,Retorno del buque principal (vacíos y carga de retorno)
 ret_itm,retorno,hub=ninguno;op_sz=directo_muelle|roro_rampa,L_itm_or,
 r_is_sc,isabela,ruta3=feeder_desde_sc,L_or_scm>L_scm_pv,Alternativa 6: hub en San Cristóbal

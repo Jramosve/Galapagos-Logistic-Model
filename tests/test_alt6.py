@@ -1,4 +1,4 @@
-"""Alternativa 6 (Javi, 11/12/2026): troncal directo a San Cristóbal y Santa Cruz con hub insular y feeder."""
+"""Cadena 4 (antes alternativa 6; Javi, 11/12/2026): troncal directo a San Cristóbal y Santa Cruz con hub insular y feeder."""
 import math
 
 import numpy as np
@@ -35,7 +35,7 @@ def registry(**values):
     return Registry(list(reg.params) + extra, reg.path, reg.columns) if extra else reg
 
 
-def plan_for(reg, base, ruta3="feeder_desde_sc", alt="6-MP"):
+def plan_for(reg, base, ruta3="feeder_desde_sc", alt="4-MP"):
     tb = load_network_tables()
     return network.run(reg, alt, 0, base, base, config={**tb.preset(alt), "ruta3": ruta3}, tables=tb), tb
 
@@ -63,7 +63,7 @@ def test_headway_is_rotation_over_trunk_vessels(base):
 
 
 def test_trunk_vessels_only_apply_to_alternative_6(base):
-    four = network.run(registry(**{TRUNK_VESSELS_ID: 1.0}), "4-MP", 0, base, base)
+    four = network.run(registry(**{TRUNK_VESSELS_ID: 1.0}), "1-MP", 0, base, base)
     ls, _ = build_lines(registry(**{TRUNK_VESSELS_ID: 1.0}), load_network_tables(), four, base)
     assert "ops.trunk.vessels" not in next(ln for ln in ls if ln.role == "principal").headway_source
 
@@ -80,11 +80,11 @@ def test_hub_yard_warning(base):
     plan, tb = plan_for(registry(), base)
     h = hub_yard_load(plan, tb)
     assert h["hub"] == "sc_muelle" and h["feeder_base"] > 0 and 0.15 < h["feeder_base"] / h["own_base"] < 0.40
-    assert check_hub_yard(registry(), tb, {"6-MP": plan}).status.name == "WARN"                    # capacidad pendiente
+    assert check_hub_yard(registry(), tb, {"4-MP": plan}).status.name == "WARN"                    # capacidad pendiente
     small = registry(**{"ops.yard.capacity_t_year.sc_muelle": 1000.0})
-    assert "> capacidad" in check_hub_yard(small, tb, {"6-MP": plan}).items[0]
+    assert "> capacidad" in check_hub_yard(small, tb, {"4-MP": plan}).items[0]
     big = registry(**{"ops.yard.capacity_t_year.sc_muelle": 1e9})
-    assert check_hub_yard(big, tb, {"6-MP": plan}).status.name == "PASS"
+    assert check_hub_yard(big, tb, {"4-MP": plan}).status.name == "PASS"
 
 
 def test_hub_island_switch(base):
