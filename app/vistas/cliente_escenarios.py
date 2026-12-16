@@ -64,7 +64,7 @@ BLOCK_CSS = f"""<style>
 .gls-blk {{display:flex; align-items:baseline; gap:8px; margin:0 0 2px 0;}}
 .gls-blk b {{color:{lib.NAVY}; font-size:1.0rem; letter-spacing:.2px;}}
 .gls-blk span {{font-size:.72rem; font-weight:600; color:{lib.BLUE}; background:{lib.PALE}; padding:1px 8px; border-radius:10px;}}
-.gls-blk-t {{font-size:.8rem; color:#5A6B80; margin:0 0 8px 0; min-height:2.4em;}}
+.gls-blk-t {{font-size:.8rem; color:#56646A; margin:0 0 8px 0; min-height:2.4em;}}
 </style>"""
 
 
@@ -113,7 +113,7 @@ with r1[1].container(border=True, height=H1):
     st.markdown(f'<div class="gls-note">{desc}</div>', unsafe_allow_html=True)
 
 r2 = st.columns(2)
-H2 = 270 + (80 if alt_sel == "6" else 0)
+H2 = 340 + (80 if alt_sel == "6" else 0)
 with r2[0].container(border=True, height=H2):
     block("Operación", "B3 · Operación", "Con qué buque y qué nivel de servicio se abastece a las islas.")
     ves_sel = st.selectbox("Tipo de buque", ves_ids, index=ves_ids.index(str(alts_t.loc[cur_id, "buque"])),
@@ -132,6 +132,11 @@ with r2[0].container(border=True, height=H2):
     e2e_max = co[1].number_input("Plazo máximo de entrega (días)", 5.0, 60.0,
                                  float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))), 1.0, format="%.0f", key="cli:e2e",
                                  help="Desde la entrega en PuertoGal hasta el patio de la isla")
+    TRUCKS = {1.0: "Los que pida la descarga", 0.0: "Los de hoy"}
+    tr0 = float(tests.get("ops.truck.auto", reg0.get("ops.truck.auto")))
+    trucks_auto = st.radio("Camiones del muelle al centro de desconsolidación", list(TRUCKS), format_func=TRUCKS.get,
+                           index=0 if tr0 == 1 else 1, horizontal=True, key="cli:trucks",
+                           help="Con los de hoy, si no dan abasto, frenan la descarga aunque el muelle sea más rápido")
     if alt_sel == "6" and viable:
         nv0 = int(tests.get("ops.trunk.vessels", reg0.get("ops.trunk.vessels")))
         alt6["ops.trunk.vessels"] = st.radio("Buques del troncal", [1, 2], index=[1, 2].index(nv0) if nv0 in (1, 2) else 1,
@@ -144,7 +149,7 @@ with r2[1].container(border=True, height=H2):
     st.selectbox("Régimen de visitantes", ["Sin techo (régimen actual)"], disabled=True, key="cli:reg",
                  help="Los techos de visitantes se activarán cuando la DPNG fije un valor" if advanced else None)
 if st.button("Aplicar supuestos", type="primary", disabled=not viable):
-    tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max})
+    tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max, "ops.truck.auto": trucks_auto})
     cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
     if alt6:
         cfg = {**cfg, "ruta3": alt6["ruta3"]}
@@ -237,9 +242,9 @@ changes, metrics = gestion.explain(cur, base_sol, k_cur, k_base)
 if not changes:
     st.markdown('<div class="gls-note">Este escenario no cambia ningún supuesto del caso base.</div>', unsafe_allow_html=True)
 for ch in changes:
-    chips = " ".join(f'<span class="gls-pill" style="color:{lib.NAVY};background:#EAF3FB">{b}</span>' for b in ch["bloques"])
-    st.markdown(lib.TABLE_CSS + f'<div style="border-top:1px solid #EEF2F6;padding:8px 0"><b>{ch["input"]}</b>: {ch["base"]} → '
-                f'<b>{ch["ahora"]}</b><br><span style="font-size:.88rem;color:#26364A">{ch["por qué"]}</span><br>{chips}</div>',
+    chips = " ".join(f'<span class="gls-pill" style="color:{lib.NAVY};background:#E6EEEF">{b}</span>' for b in ch["bloques"])
+    st.markdown(lib.TABLE_CSS + f'<div style="border-top:1px solid #F1EDE6;padding:8px 0"><b>{ch["input"]}</b>: {ch["base"]} → '
+                f'<b>{ch["ahora"]}</b><br><span style="font-size:.88rem;color:#1D2A2E">{ch["por qué"]}</span><br>{chips}</div>',
                 unsafe_allow_html=True)
 if metrics:
     lib.label(f"Cifras clave · {year}")

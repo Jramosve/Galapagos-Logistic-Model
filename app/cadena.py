@@ -19,14 +19,15 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 import lib
+from gls.operations.landside import NODE_ISLAND
 from gls.operations.patterns import FEEDER_DERAT_ID, HUB_ABG_ID
 from gls.operations.reception import load_rule, uses_rule
 
 GROUP_LABEL = {"pesada": "carga pesada", "media": "carga media y general", "reefer": "carga refrigerada"}
 LAND_DAYS = {"gabarra": 0.15, "cruce_canal": 0.15, "terrestre": 0.2}      # como `lib.journey_timeline` (STEP)
 LAND_LABEL = {"gabarra": "Transbordo en gabarra", "cruce_canal": "Cruce del canal de Itabaca", "terrestre": "Camión al centro de desconsolidación"}
-STAGE_COLOR = {"recepcion": lib.NAVY, "reefer": lib.TEAL, "carga": lib.BLUE, "navegacion": "#9CC3E6", "descarga": lib.AMBER,
-               "hub": "#7FC8C1", "tierra": lib.GREY}
+STAGE_COLOR = {"recepcion": lib.NAVY, "reefer": lib.TEAL, "carga": lib.BLUE, "navegacion": "#A9C6CC", "descarga": lib.AMBER,
+               "hub": "#A9BE92", "tierra": lib.GREY}
 STAGE_LEGEND = {"recepcion": "Recepción en Guayaquil", "reefer": "Carga refrigerada", "carga": "Carga del buque",
                 "navegacion": "Navegación", "descarga": "Descarga", "hub": "Hub (cross-dock)", "tierra": "Transbordo y camión"}
 
@@ -104,7 +105,8 @@ def build(plan, lines, reg, dem_y: dict, heavy_share: float, cfg: dict, label_fn
         for s in pat.stops:
             sail = _num(s.nm_from_prev) / speed / 24
             name = lib.NODE_SHORT.get(s.node, lib.node_name(s.node))
-            sec = (lib.ISLAND_LABEL[s.islands[0]] if len(s.islands) == 1 else name) if s.islands else name
+            own = NODE_ISLAND.get(s.node) or (s.islands[0] if len(s.islands) == 1 else None)
+            sec = lib.ISLAND_LABEL.get(own, name) if own else name     # el tramo es la isla del muelle (también si es hub)
             sections.append((len(rows), sec))
             if sail == sail:
                 rows.append((f"Navegación a {name}", t, t + sail, "navegacion", f"{lib.fmt(sail, 1)} d"))
@@ -126,6 +128,9 @@ def build(plan, lines, reg, dem_y: dict, heavy_share: float, cfg: dict, label_fn
                     last_row = f"{lab} · {lib.ISLAND_LABEL[i]}"
                     rows.append((last_row, tt, tt + d, "tierra", ""))
                     tt += d
+                if last_row == dis_row:                # sin tramo por tierra: el hito va en su propia fila (no encima de la descarga)
+                    last_row = f"Carga en destino · {lib.ISLAND_LABEL[i]}"
+                    rows.append((last_row, tt, tt, "hito", ""))
                 milestones.append((i, tt, last_row))
             t += dis + (_num(s.dwell_days) or 0.0)
         sail_back = _num(pat.nm_return) / speed / 24
@@ -148,6 +153,8 @@ def figure(panels: list[dict]) -> go.Figure:
     for k, p in enumerate(panels, start=1):
         ys = [r[0] for r in p["rows"]]
         for lab, a, b, kind, txt in p["rows"]:
+            if kind == "hito":                     # fila solo para el hito de llegada
+                continue
             fig.add_trace(go.Bar(y=[lab], x=[max(b - a, 0.04)], base=[a], orientation="h", marker_color=STAGE_COLOR[kind],
                                  marker_line_width=0, name=STAGE_LEGEND[kind], legendgroup=kind, showlegend=kind not in shown,
                                  text=[txt], textposition="outside" if b - a < x_max * 0.12 else "inside",
@@ -169,16 +176,16 @@ def figure(panels: list[dict]) -> go.Figure:
             if i0 >= nr:
                 continue
             if i0 > 0:                       # línea de puntos sutil entre tramos
-                fig.add_hline(y=nr - i0 - 0.5, line=dict(color="#B8C4D2", width=1, dash="dot"), row=k, col=1)
+                fig.add_hline(y=nr - i0 - 0.5, line=dict(color="#CFC8BC", width=1, dash="dot"), row=k, col=1)
             fig.add_annotation(xref=f"x{k} domain" if k > 1 else "x domain", yref=f"y{k}" if k > 1 else "y", x=1, y=nr - 1 - i0,
-                               text=name, showarrow=False, xanchor="right", font=dict(size=10, color="#8A9BB0"))
+                               text=name, showarrow=False, xanchor="right", font=dict(size=10, color="#8C918F"))
         fig.update_yaxes(categoryorder="array", categoryarray=ys[::-1], row=k, col=1, tickfont=dict(size=11))
-    fig.update_xaxes(range=[0, math.ceil(x_max * 1.22) + 0.5], dtick=1 if x_max < 20 else 2, gridcolor="#EEF2F6", zeroline=False,
-                     showticklabels=True, ticks="outside", ticklen=3, tickcolor="#C9D3DE")
+    fig.update_xaxes(range=[0, math.ceil(x_max * 1.22) + 0.5], dtick=1 if x_max < 20 else 2, gridcolor="#F1EDE6", zeroline=False,
+                     showticklabels=True, ticks="outside", ticklen=3, tickcolor="#D6D0C6")
     fig.update_xaxes(title_text="días desde que empieza la recepción de la carga en Guayaquil", row=n, col=1)
     fig.update_layout(uniformtext_minsize=10, uniformtext_mode="show", barmode="overlay", bargap=0.35, height=height, margin=dict(l=10, r=10, t=40, b=40),
                       legend=dict(orientation="h", y=-0.12 if n > 1 else -0.25, x=0.5, xanchor="center", font=dict(size=11)),
-                      plot_bgcolor="white", paper_bgcolor="white", font=dict(family=lib.FONT, color="#26364A"))
+                      plot_bgcolor="white", paper_bgcolor="white", font=dict(family=lib.FONT, color="#1D2A2E"))
     for a in fig.layout.annotations:
         a.update(x=0, xanchor="left", font=dict(size=13, color=lib.NAVY))
     return fig
@@ -194,36 +201,20 @@ def heavy_share(cat_share: dict[str, float]) -> float:
 
 
 # ------------------------------------------------------------------ camiones del muelle al centro de desconsolidación
-ROAD = {"santa_cruz": "itabaca_puerto_ayora", "san_cristobal": "sc_muelle_desconsolidacion"}
-WORK_NODE = {"santa_cruz": "itabaca_fondeo", "san_cristobal": "sc_fondeo"}      # horas de trabajo de la descarga hoy
+def trucks(lines, reg=None) -> list[dict]:
+    """Eslabón muelle → centro de desconsolidación en San Cristóbal y Santa Cruz (Javi 15/12/2026, «estilo Jeddah»).
 
-
-def trucks(lines, reg) -> list[dict]:
-    """Camiones que hacen falta en San Cristóbal y Santa Cruz para que la descarga no espere a ningún camión (Javi 15/12/2026).
-
-    Cada camión hace un ciclo = enganche en el muelle + ida + cambio de plataforma en el centro + vuelta. En el muelle sale
-    una unidad cada `max(enganche, minutos entre unidades descargadas)`; con ese ritmo, los camiones necesarios son
-    ciclo ÷ minutos entre unidades, redondeado hacia arriba. Ritmo de descarga = productividad de la escala (t/día) ÷ t por
-    unidad, repartida en las horas de trabajo de la descarga en la isla (las de la operación actual, del registro).
-    El viaje Itabaca–Puerto Ayora es el del registro; el de San Cristóbal sale de su distancia con la misma velocidad media."""
-    g = lambda pid: _num(reg.get(pid)) if pid in reg and reg.param(pid).base is not None else float("nan")
-    hook, drop, t_unit = g("ops.truck.hook_minutes"), g("ops.truck.drop_minutes"), g("net.unit.t_per_container")
-    v_kmmin = g("ops.road.itabaca_puerto_ayora.km") / g("ops.road.itabaca_puerto_ayora.trip_minutes")
+    La descarga va al ritmo del eslabón más lento: el medio de descarga del sistema (gabarra, grúas, rampa RoRo) o los
+    camiones. Cada camión hace un ciclo = enganche + ida + cambio de plataforma + vuelta; los camiones necesarios son
+    ciclo ÷ minutos entre unidades, redondeado hacia arriba. Cálculo en `gls.operations.landside`."""
     out = []
     for isl in ("san_cristobal", "santa_cruz"):
-        stop = next((s for ln in lines if ln.role != "ruta3" for s in ln.patterns[0].stops if isl in s.islands), None)
-        if stop is None:
+        ls = next((s.landside for ln in lines if ln.role == "principal" for s in ln.patterns[0].stops
+                   if s.landside is not None and s.landside.island == isl), None)
+        if ls is None:
             continue
-        trip = g(f"ops.road.{ROAD[isl]}.trip_minutes")
-        if trip != trip:
-            trip = g(f"ops.road.{ROAD[isl]}.km") / v_kmmin
-        wh = g(f"ops.work_hours.{stop.node}.hours_per_day")
-        wh = wh if wh == wh else g(f"ops.work_hours.{WORK_NODE[isl]}.hours_per_day")
-        units_h = _num(stop.prod_t_per_day) / t_unit / wh
-        every = max(hook, 60 / units_h) if units_h == units_h and units_h > 0 else float("nan")
-        cycle = hook + trip + drop + trip
-        n = math.ceil(cycle / every - 1e-9) if every == every and cycle == cycle else float("nan")
-        out.append({"Isla": lib.ISLAND_LABEL[isl], "Descarga (unidades/h)": units_h, "Una unidad cada (min)": every,
-                    "Viaje ida (min)": trip, "Ciclo del camión (min)": cycle, "Camiones necesarios": n,
-                    "Hoy": g(f"ops.truck.{isl}.count")})
+        out.append({"Isla": lib.ISLAND_LABEL[isl], "Equipo (t/día)": ls.equip_t_per_day,
+                    "Ciclo camión (min)": ls.cycle_min, "Camiones hoy": ls.trucks_today,
+                    "Camiones necesarios": ls.trucks_needed, "Camiones escenario": ls.trucks,
+                    "Descarga (t/día)": ls.t_per_day, "Manda": ls.binding_label})
     return out

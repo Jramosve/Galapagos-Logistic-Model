@@ -94,7 +94,7 @@ with lib.section(4, "Calendario de inversión (parte con dato, media de las simu
         a = np.nanmean(np.sum(np.nan_to_num(cf.values[:, :, capm & init]), axis=2), axis=0) / 1e6
         b = np.nanmean(np.sum(np.nan_to_num(cf.values[:, :, capm & ~init]), axis=2), axis=0) / 1e6
         fig = go.Figure([go.Bar(x=ys, y=a, name="Inversión inicial", marker_color=lib.NAVY),
-                         go.Bar(x=ys, y=b, name="Reposición", marker_color="#F2B134")])
+                         go.Bar(x=ys, y=b, name="Reposición", marker_color="#D9B65E")])
         fig.update_layout(barmode="stack", height=320, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="M USD",
                           legend=dict(orientation="h", y=1.1))
         st.plotly_chart(fig, width="stretch")

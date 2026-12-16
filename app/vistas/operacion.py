@@ -356,7 +356,7 @@ with exp1:
     lib.style_fig(fig, 260)
     fig.update_layout(yaxis_title="buques", margin=dict(l=60, r=30, t=20, b=40))
     fig.update_yaxes(dtick=1, rangemode="tozero")
-    fig.add_vline(x=year, line=dict(color="#C9D3DE", dash="dot"))
+    fig.add_vline(x=year, line=dict(color="#D6D0C6", dash="dot"))
     st.plotly_chart(fig, width="stretch")
 
 # ============================================================== 3 · secuencia de carga (con la carga por escala de cada línea)
@@ -452,9 +452,9 @@ with exp3:
                 t_["start"] = t_["start"].clip(lower=win[0])
                 t_["end"] = t_["end"].clip(upper=win[1])
                 t_["buque"] = t_["line"].map(LINE_LABEL) + " · buque " + (t_["vessel"] + 1).astype(str)
-                stage_col = {"Espera en Guayaquil": "#C9D3DE", "Carga en Guayaquil": lib.NAVY, "Navegación y retorno": "#9CC3E6",
-                             "Espera en el hub": "#C9D3DE", "Carga en el hub": lib.TEAL,
-                             "Escala de retorno (vacíos)": "#F2C38F"}
+                stage_col = {"Espera en Guayaquil": "#D6D0C6", "Carga en Guayaquil": lib.NAVY, "Navegación y retorno": "#A9C6CC",
+                             "Espera en el hub": "#D6D0C6", "Carga en el hub": lib.TEAL,
+                             "Escala de retorno (vacíos)": "#E2C9A6"}
                 fig = go.Figure()
                 order = sorted(t_["buque"].unique(), reverse=True)
                 for stage in ["Navegación y retorno", "Espera en Guayaquil", "Carga en Guayaquil", "Espera en el hub", "Carga en el hub",
@@ -473,7 +473,7 @@ with exp3:
                 lib.style_fig(fig, 80 + 46 * max(1, len(order)))
                 fig.update_layout(barmode="overlay", bargap=0.35, xaxis_title="día del año simulado", margin=dict(l=150, r=30, t=50, b=40))
                 fig.update_yaxes(categoryorder="array", categoryarray=order, showgrid=False, tickformat="")
-                fig.update_xaxes(showgrid=True, gridcolor="#EEF2F6", range=list(win))
+                fig.update_xaxes(showgrid=True, gridcolor="#F1EDE6", range=list(win))
                 st.plotly_chart(fig, width="stretch")
                 st.markdown('<div class="gls-note">Una simulación. La barra azul claro es el viaje completo; encima, las escalas. '
                             'Gris: espera en Guayaquil hasta el embarque; azul marino: carga.</div>', unsafe_allow_html=True)

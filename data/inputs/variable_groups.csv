@@ -86,6 +86,7 @@ ops.prod.principal.itabaca_muelle,Operación,B3,Descarga en las islas,30,,Assump
 ops.prod.principal.baltra_hub,Operación,B3,Descarga en las islas,30,,Assumption ALG
 ops.prod.feeder,Operación,B3,Descarga en las islas,30,,Assumption ALG
 ops.prod.ruta3.floreana_fondeo,Operación,B3,Descarga en las islas,30,,Assumption ALG
+ops.truck.auto,Operación,B3,Requisitos de servicio (los fija el cliente),41,,Input
 ops.truck.crossing,Operación,B2,Transporte terrestre y patios,60,,Assumption ALG
 ops.sched.principal.caraguay.G0.fleet,Operación,B3,Calendario y flota,10,,Input
 cost.wage.island_premium,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Assumption ALG

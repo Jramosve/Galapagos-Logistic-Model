@@ -76,11 +76,15 @@ tr = cadena.trucks(sv["lines"], sv["reg"])
 if tr:
     import pandas as pd
 
-    lib.label("Camiones del muelle al centro de desconsolidación")
-    lib.grid(lib.table(pd.DataFrame(tr), {"Descarga (unidades/h)": 1, "Una unidad cada (min)": 0, "Viaje ida (min)": 0,
-                                          "Ciclo del camión (min)": 0, "Camiones necesarios": 0, "Hoy": 0}))
+    lib.label("Cadena del muelle: medio de descarga y camiones")
+    lib.grid(lib.table(pd.DataFrame(tr), {"Equipo (t/día)": 0, "Ciclo camión (min)": 0, "Camiones hoy": 0,
+                                          "Camiones necesarios": 0, "Camiones escenario": 0, "Descarga (t/día)": 0}))
     g_ = lambda pid: float(sv["reg"].get(pid))
-    st.markdown('<div class="gls-note">Camiones necesarios para que la descarga nunca espere a un camión = ciclo del camión ÷ minutos '
-                f"entre dos unidades descargadas, redondeado hacia arriba. Ciclo = enganche en el muelle ({lib.fmt(g_('ops.truck.hook_minutes'))} min) "
-                f"+ ida + cambio de plataforma en el centro ({lib.fmt(g_('ops.truck.drop_minutes'))} min) + vuelta. En el muelle sale una unidad "
-                "cada vez que la descarga la deja en tierra, y nunca más rápido que el enganche.</div>", unsafe_allow_html=True)
+    auto = g_("ops.truck.auto") == 1
+    st.markdown('<div class="gls-note">La descarga va al ritmo del eslabón más lento: el medio de descarga del sistema (gabarra en '
+                "fondeo, grúas en muelle o rampa RoRo) o los camiones que llevan las unidades al centro de desconsolidación. Mejorar "
+                "solo el muelle no basta si los camiones no dan abasto. Camiones necesarios = ciclo del camión ÷ minutos entre dos "
+                f"unidades descargadas, redondeado hacia arriba; ciclo = enganche ({lib.fmt(g_('ops.truck.hook_minutes'))} min) + ida "
+                f"+ cambio de plataforma ({lib.fmt(g_('ops.truck.drop_minutes'))} min) + vuelta. "
+                + ("En este escenario el modelo pone los camiones necesarios (nunca menos que hoy)."
+                   if auto else "En este escenario se quedan los camiones de hoy.") + "</div>", unsafe_allow_html=True)

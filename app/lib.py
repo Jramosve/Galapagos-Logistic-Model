@@ -24,11 +24,14 @@ from gls.network import run as network_run
 from gls.network.engine import evaluate
 from gls.orchestrator import run_demand
 
-# Paleta ALG (láminas del proyecto): azules, blanco y acentos suaves.
-NAVY, BLUE, LIGHT, PALE, TEAL = "#0A2F5C", "#0070C0", "#5B9BD5", "#EAF3FB", "#00A99D"
-GREY, RED, GREEN, AMBER = "#8A9BB0", "#D9534F", "#2E9E6B", "#F0A04B"
+# Paleta «cuaderno de expedición» (Javi, 16/12/2026): azul Pacífico dominante, verde palo santo, coral puntual
+# (solo para destacar un valor) y arena de fondo. NAVY = azul petróleo profundo de títulos y menú.
+NAVY, BLUE, LIGHT, PALE, TEAL = "#173F49", "#1F5C6B", "#8FB3BC", "#E6EEEF", "#6E8B5A"
+GREY, RED, GREEN, AMBER = "#8C918F", "#B85F48", "#5E7D4C", "#C99A4B"
 ASSETS = Path(__file__).resolve().parent / "assets"
-FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif'
+FONT = 'Manrope, "Helvetica Neue", Arial, sans-serif'
+SERIF = '"Instrument Serif", Georgia, serif'  # solo títulos grandes
+INK, MUTED, LINE, SAND, CARD = "#1D2A2E", "#67737A", "#E3DED6", "#F4F1EC", "#FFFFFF"
 ISLAND_LABEL = {"santa_cruz": "Santa Cruz", "san_cristobal": "San Cristóbal", "isabela": "Isabela", "floreana": "Floreana"}
 SCENARIO_LABEL = {"high_case": "High case (crecimiento orgánico)", "base": "Base (crecimiento limitado)",
                   "restringido": "Restringido (crecimiento restringido)"}
@@ -66,29 +69,30 @@ NODE_TEXTPOS = {"sc_fondeo": "bottom right", "sc_muelle": "bottom left", "sc_des
 
 
 PILL = {  # estados con color (texto + fondo suave)
-    "PASS": (GREEN, "#E7F4EE"), "WARN": (AMBER, "#FDF1E4"), "FAIL": (RED, "#FBE9E8"), "SKIP": ("#6B7B8F", "#EEF2F6"),
-    "Operativo": (GREEN, "#E7F4EE"), "Pendiente": ("#6B7B8F", "#EEF2F6"),
-    "verificado": (GREEN, "#E7F4EE"), "estimado": (BLUE, "#E6F0FA"), "supuesto": (AMBER, "#FDF1E4"),
-    "pendiente": ("#6B7B8F", "#EEF2F6"), "alta": (RED, "#FBE9E8"), "media": (AMBER, "#FDF1E4"), "baja": ("#6B7B8F", "#EEF2F6"),
-    "fase posterior": ("#6B7B8F", "#EEF2F6"), "sí": (GREEN, "#E7F4EE"), "no": ("#6B7B8F", "#EEF2F6"),
+    "PASS": (GREEN, "#EDF1E8"), "WARN": (AMBER, "#F8F0E2"), "FAIL": (RED, "#F8EBE6"), "SKIP": ("#67737A", "#F1EDE6"),
+    "Operativo": (GREEN, "#EDF1E8"), "Pendiente": ("#67737A", "#F1EDE6"),
+    "verificado": (GREEN, "#EDF1E8"), "estimado": (BLUE, "#E6EEEF"), "supuesto": (AMBER, "#F8F0E2"),
+    "pendiente": ("#67737A", "#F1EDE6"), "alta": (RED, "#F8EBE6"), "media": (AMBER, "#F8F0E2"), "baja": ("#67737A", "#F1EDE6"),
+    "fase posterior": ("#67737A", "#F1EDE6"), "sí": (GREEN, "#EDF1E8"), "no": ("#67737A", "#F1EDE6"),
 }
 _NUM = __import__("re").compile(r"^[+\-−]?[\d.]+(,\d+)?\s?%?$|^—$")
 TABLE_CSS = f"""
 <style>
-  .gls-tw {{border:1px solid #DCE3EB; border-radius:6px; overflow:auto; margin: 4px 0 14px 0;}}
-  table.gls-t {{border-collapse:collapse; width:100%; font-family:{FONT}; font-size:.84rem; color:#26364A;}}
-  table.gls-t thead th {{position:sticky; top:0; background:{NAVY}; color:#FFFFFF; font-weight:600; font-size:.76rem;
-                        letter-spacing:.3px; text-align:left; padding:7px 10px; white-space:nowrap; z-index:1;}}
+  .gls-tw {{border:1px solid #E3DED6; border-radius:16px; overflow:auto; margin: 4px 0 14px 0; background:#FFFFFF;
+            box-shadow: 0 1px 2px rgba(40,30,20,.04), 0 6px 18px rgba(40,30,20,.05);}}
+  table.gls-t {{border-collapse:collapse; width:100%; font-family:{FONT}; font-size:.84rem; color:#1D2A2E;}}
+  table.gls-t thead th {{position:sticky; top:0; background:#F7F4EF; color:{NAVY}; font-weight:700; font-size:.72rem;
+                        letter-spacing:.6px; text-transform:uppercase; border-bottom:1px solid #E3DED6; text-align:left; padding:9px 12px; white-space:nowrap; z-index:1;}}
   table.gls-t thead th.num {{text-align:right;}}
-  table.gls-t td {{padding:6px 10px; border-top:1px solid #EEF2F6; vertical-align:top;}}
-  table.gls-t tbody tr:nth-child(even) td {{background:#F7FAFD;}}
-  table.gls-t tbody tr:hover td {{background:#EAF3FB;}}
+  table.gls-t td {{padding:8px 12px; border-top:1px solid #F1EDE6; vertical-align:top;}}
+  table.gls-t tbody tr:nth-child(even) td {{background:#FAF8F4;}}
+  table.gls-t tbody tr:hover td {{background:#E6EEEF;}}
   table.gls-t td.num {{text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap;}}
   table.gls-t td.first {{color:{NAVY}; font-weight:600; white-space:nowrap;}}
-  table.gls-t td.na {{color:#A7B3C2;}}
-  table.gls-t tbody tr td.best {{background:#E7F4EE; color:{GREEN}; font-weight:700;}}
-  table.gls-t tbody tr td.worst {{background:#FBE9E8; color:{RED}; font-weight:700;}}
-  .gls-pill {{display:inline-block; padding:1px 8px; border-radius:10px; font-size:.74rem; font-weight:600; white-space:nowrap;}}
+  table.gls-t td.na {{color:#A9AEAB;}}
+  table.gls-t tbody tr td.best {{background:#EDF1E8; color:{GREEN}; font-weight:700;}}
+  table.gls-t tbody tr td.worst {{background:#F8EBE6; color:{RED}; font-weight:700;}}
+  .gls-pill {{display:inline-block; padding:2px 10px; border-radius:99px; font-size:.74rem; font-weight:600; white-space:nowrap;}}
 </style>
 """
 
@@ -175,12 +179,12 @@ def table(df: pd.DataFrame, decimals: dict[str, int]) -> pd.DataFrame:
 
 
 MODE_STYLE = {"maritimo_principal": (BLUE, "solid", 3), "maritimo_feeder": (TEAL, "dash", 2), "maritimo_ruta3": (AMBER, "dash", 2),
-              "gabarra": ("#9CC3E6", "dot", 2), "terrestre": (GREY, "solid", 1), "cruce_canal": (TEAL, "dashdot", 2)}
+              "gabarra": ("#A9C6CC", "dot", 2), "terrestre": (GREY, "solid", 1), "cruce_canal": (TEAL, "dashdot", 2)}
 MODE_LABEL = {"maritimo_principal": "Buque principal (rutas 1/2)", "maritimo_feeder": "Feeder desde Baltra",
               "maritimo_ruta3": "Ruta 3 (Isabela y Floreana)", "gabarra": "Gabarra / barcaza", "terrestre": "Camión",
               "cruce_canal": "Cruce del canal de Itabaca"}
-KIND_COLOR = {"fondeo": "#FFD166", "puerto_isla": "#FFFFFF", "puerto_origen": "#FFFFFF", "centro_consolidacion": "#9CC3E6",
-              "almacen": "#9CC3E6", "centro_distribucion": "#9CC3E6", "hub": TEAL}
+KIND_COLOR = {"fondeo": "#FFD166", "puerto_isla": "#FFFFFF", "puerto_origen": "#FFFFFF", "centro_consolidacion": "#A9C6CC",
+              "almacen": "#A9C6CC", "centro_distribucion": "#A9C6CC", "hub": TEAL}
 KIND_LABEL = {"fondeo": "Fondeadero", "puerto_isla": "Muelle", "puerto_origen": "Puerto de origen",
               "centro_consolidacion": "Patio de consolidación", "almacen": "Patio / desconsolidación",
               "centro_distribucion": "Patio de destino", "hub": "Hub logístico"}
@@ -217,7 +221,7 @@ def fmt(v, d=0) -> str:
 
 # ------------------------------------------------------------------------ B1
 CHUNK = 1000            # simulaciones por tanda (el cubo mensual de 1.000 simulaciones ocupa ~115 MB)
-ISLAND_COLOR = {"santa_cruz": "#2F6DB5", "san_cristobal": "#D9822B", "isabela": "#23977F", "floreana": "#8E6BBF"}  # validada (CVD)
+ISLAND_COLOR = {"santa_cruz": "#1F5C6B", "san_cristobal": "#C9765F", "isabela": "#A9BE92", "floreana": "#D9B65E"}  # validada (CVD)
 
 
 @st.cache_data(show_spinner="Ejecutando el Monte Carlo de demanda…", max_entries=6)
@@ -310,39 +314,67 @@ def checks(scenario: str) -> pd.DataFrame:
 
 
 # ------------------------------------------------------------------ estilo
-FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif'
+# Colores base y fuentes en .streamlit/config.toml (tema); aquí, lo que el tema no cubre: tarjetas, cabecera con foto,
+# títulos en Instrument Serif y el menú lateral. Fotos de cabecera: app/static/cabecera/ (ver LEEME.md de esa carpeta).
 CSS = f"""
 <style>
   html, body, [class*="css"], .stMarkdown, .stDataFrame {{font-family: {FONT};}}
-  .block-container {{padding-top: 2.6rem; padding-bottom: 3rem; max-width: 1320px;}}
-  h1 {{font-size: 1.65rem !important; font-weight: 600 !important; color: {NAVY}; letter-spacing: -.2px; margin-bottom: .1rem;}}
-  h2, h3 {{font-size: 1.05rem !important; font-weight: 600 !important; color: {NAVY}; text-transform: uppercase;
-          letter-spacing: .8px; border-bottom: 1px solid #DCE3EB; padding-bottom: 6px; margin-top: 1.6rem !important;}}
-  p, li {{color: #26364A; font-size: .94rem;}}
-  [data-testid="stSidebar"] {{background: #FFFFFF; border-right: 1px solid #E3E8EE;}}
-  [data-testid="stSidebar"] label p {{font-size: .82rem; color: #4A5A6E;}}
-  [data-testid="stMetric"] {{padding: 4px 0 6px 0; border-top: 2px solid {NAVY};}}
-  [data-testid="stMetricLabel"] p {{font-size: .74rem !important; text-transform: uppercase; letter-spacing: .7px; color: #6B7B8F;}}
-  [data-testid="stMetricValue"] {{color: {NAVY}; font-weight: 600; font-size: 1.55rem;}}
-  [data-testid="stMetricDelta"] {{font-size: .8rem; background: none !important; color: #6B7B8F !important; padding-left: 0;}}
-  .stTabs [data-baseweb="tab-list"] {{gap: 28px; border-bottom: 1px solid #DCE3EB;}}
-  .stTabs [data-baseweb="tab"] {{font-size: .9rem; color: #4A5A6E; padding: 6px 0;}}
-  .stTabs [aria-selected="true"] {{color: {NAVY}; font-weight: 600;}}
-  .gls-header {{display:flex; align-items:center; justify-content:space-between; padding: 0 0 14px 0;
-               border-bottom: 1px solid {NAVY}; margin-bottom: 22px;}}
+  .block-container {{padding-top: 2rem; padding-bottom: 3rem; max-width: 1320px;}}
+  h1 {{font-family: {SERIF} !important; font-size: 2.4rem !important; font-weight: 400 !important; color: {NAVY};
+       letter-spacing: 0; line-height: 1.08 !important; margin-bottom: .1rem;}}
+  h2, h3 {{font-family: {FONT} !important; font-size: 1.02rem !important; font-weight: 700 !important; color: {NAVY};
+          letter-spacing: 0; border-bottom: 1px solid {LINE}; padding-bottom: 8px; margin-top: 1.8rem !important;}}
+  p, li {{color: {INK}; font-size: .94rem;}}
+  /* Menú lateral azul petróleo con la página activa en píldora */
+  [data-testid="stSidebar"] {{border-right: none;}}
+  [data-testid="stSidebarNav"] [data-testid="stNavSectionHeader"] p {{font-size: .68rem; font-weight: 600; letter-spacing: 1.2px;
+          text-transform: uppercase; color: rgba(228,236,238,.55) !important;}}
+  [data-testid="stSidebarNavLink"] {{border-radius: 12px; padding-top: 3px; padding-bottom: 3px; margin: 1px 0;}}
+  [data-testid="stSidebarNavLink"] p {{color: #C9D8DB !important; font-size: .9rem;}}
+  [data-testid="stSidebarNavLink"] [data-testid="stIconMaterial"] {{color: #9DB7BD !important; font-size: 1.2rem;}}
+  [data-testid="stSidebarNavLink"]:hover {{background: #1F4D58;}}
+  [data-testid="stSidebarNavLink"][aria-current="page"] {{background: #2C7384;}}
+  [data-testid="stSidebarNavLink"][aria-current="page"] p {{color: #FFFFFF !important; font-weight: 600;}}
+  [data-testid="stSidebarNavLink"][aria-current="page"] [data-testid="stIconMaterial"] {{color: #FFFFFF !important;}}
+  [data-testid="stSidebar"] p {{color: #C9D8DB;}}
+  [data-testid="stSidebarNavSeparator"] {{border-color: rgba(255,255,255,.12);}}
+  [data-testid="stSidebar"] label p {{font-size: .82rem; color: #C9D8DB;}}
+  [data-testid="stSidebarHeader"] {{padding-top: 20px; padding-bottom: 8px; height: auto;}}
+  [data-testid="stSidebarLogo"], [data-testid="stHeaderLogo"] {{height: 46px !important; max-width: 220px;}}
+  /* Tarjetas: métricas, gráficas y contenedores con borde */
+  [data-testid="stMetric"] {{background: {CARD}; border: 1px solid {LINE}; border-radius: 16px; padding: 14px 18px 12px 18px;
+          box-shadow: 0 1px 2px rgba(40,30,20,.04), 0 6px 18px rgba(40,30,20,.05);}}
+  [data-testid="stMetricLabel"] p {{font-size: .7rem !important; text-transform: uppercase; letter-spacing: 1px; color: {MUTED};}}
+  [data-testid="stMetricValue"] {{color: {BLUE}; font-weight: 700; font-size: 1.6rem; font-variant-numeric: tabular-nums;}}
+  [data-testid="stMetricDelta"] {{font-size: .8rem; background: none !important; color: {MUTED} !important; padding-left: 0;}}
+  [data-testid="stPlotlyChart"] {{background: {CARD}; border: 1px solid {LINE}; border-radius: 16px; padding: 6px 4px 2px 4px;
+          box-shadow: 0 1px 2px rgba(40,30,20,.04), 0 6px 18px rgba(40,30,20,.05); overflow: hidden;}}
+  [data-testid="stExpander"] details {{background: {CARD}; border-radius: 16px;}}
+  .stTabs [data-baseweb="tab-list"] {{gap: 28px; border-bottom: 1px solid {LINE};}}
+  .stTabs [data-baseweb="tab"] {{font-size: .9rem; color: #47555A; padding: 6px 0;}}
+  .stTabs [aria-selected="true"] {{color: {NAVY}; font-weight: 700;}}
+  /* Cabecera: logos de los socios y banda con foto, título y subtítulo */
+  .gls-header {{display:flex; align-items:center; justify-content:space-between; padding: 0 0 14px 0; margin-bottom: 4px;}}
   .gls-logos {{display:flex; align-items:center;}}
-  .gls-logos img {{height: 34px; margin-right: 22px; padding-right: 22px; border-right: 1px solid #DCE3EB;}}
+  .gls-logos img {{height: 30px; margin-right: 20px; padding-right: 20px; border-right: 1px solid {LINE};}}
   .gls-logos img:last-child {{border-right: none; margin-right: 0; padding-right: 0;}}
-  .gls-logos img.wide {{height: 24px;}}
-  .gls-logos img.tall {{height: 48px;}}
-  .gls-sub {{color:#6B7B8F; font-size:.76rem; text-align:right; line-height:1.45; letter-spacing:.3px;}}
+  .gls-logos img.wide {{height: 22px;}}
+  .gls-logos img.tall {{height: 42px;}}
+  .gls-sub {{color:{MUTED}; font-size:.74rem; text-align:right; line-height:1.5; letter-spacing:.3px;}}
   .gls-sub b {{color:{NAVY}; font-weight:600;}}
-  .gls-label {{font-size:.72rem; text-transform:uppercase; letter-spacing:.8px; color:#6B7B8F; margin: 14px 0 4px 0;}}
-  .gls-status {{font-size:.92rem; color:#26364A; padding: 8px 0 10px 0; border-bottom: 1px solid #E3E8EE; margin-bottom: 8px;}}
+  .gls-hero {{position:relative; border-radius: 24px; min-height: 168px; margin: 0 0 22px 0; padding: 26px 32px 24px 32px;
+             display:flex; flex-direction:column; justify-content:flex-end; color:#FFFFFF; overflow:hidden;
+             background: linear-gradient(90deg, rgba(14,36,42,.86) 0%, rgba(14,36,42,.55) 45%, rgba(14,36,42,.12) 80%),
+                         var(--gls-photo, linear-gradient(120deg, {NAVY}, {BLUE})) center 55% / cover no-repeat;}}
+  .gls-hero .eyebrow {{font-size:.68rem; letter-spacing:1.6px; text-transform:uppercase; opacity:.85; margin-bottom:6px;}}
+  .gls-hero .t {{font-family:{SERIF}; font-size:2.6rem; line-height:1.05; margin:0; color:#FFFFFF;}}
+  .gls-hero .s {{font-size:.9rem; opacity:.92; margin-top:6px; max-width: 760px; line-height:1.45;}}
+  .gls-label {{font-size:.7rem; text-transform:uppercase; letter-spacing:1px; color:{MUTED}; margin: 14px 0 4px 0;}}
+  .gls-status {{font-size:.92rem; color:{INK}; padding: 8px 0 10px 0; border-bottom: 1px solid {LINE}; margin-bottom: 8px;}}
   .gls-status .tag {{font-weight:600;}}
   .gls-list {{margin: 4px 0 10px 0; padding-left: 18px; font-size:.88rem;}}
   .gls-list li {{margin-bottom: 3px;}}
-  .gls-note {{font-size:.8rem; color:#6B7B8F;}}
+  .gls-note {{font-size:.8rem; color:{MUTED};}}
   [data-testid="stBaseButton-primary"], [data-testid="stBaseButton-primary"] p {{color:#FFFFFF !important;}}
   /* Desplegables: el texto completo de cada opción, en varias líneas si hace falta (lista de react-aria) */
   div:has(> [role="listbox"]) {{width:auto !important; min-width:var(--trigger-width) !important; max-width:min(620px, 94vw) !important;}}
@@ -350,8 +382,21 @@ CSS = f"""
   [role="listbox"] [role="option"] > div {{white-space:normal !important; overflow:visible !important; text-overflow:clip !important;
                                           line-height:1.3;}}
   .stSelectbox input {{text-overflow:ellipsis;}}
+  /* Móvil */
+  @media (max-width: 760px) {{
+    .block-container {{padding-left: 1rem; padding-right: 1rem; padding-top: 3.4rem;}}
+    .gls-header {{flex-direction: column; align-items: flex-start; gap: 8px;}}
+    .gls-sub {{text-align: left;}}
+    .gls-logos img {{height: 24px; margin-right: 14px; padding-right: 14px;}}
+    .gls-logos img.tall {{height: 32px;}}
+    .gls-logos img.wide {{height: 18px;}}
+    .gls-hero {{border-radius: 18px; min-height: 140px; padding: 18px 20px;}}
+    .gls-hero .t {{font-size: 2rem;}}
+    h1 {{font-size: 2rem !important;}}
+  }}
 </style>
 """
+HERO_DIR = Path(__file__).resolve().parent / "static" / "cabecera"
 
 
 def _logo(name: str, alt: str, cls: str = "") -> str:
@@ -362,16 +407,29 @@ def _logo(name: str, alt: str, cls: str = "") -> str:
     return ""
 
 
-def header(title: str, subtitle: str = "") -> None:
-    """Cabecera común: logos (app/assets/logos) y título de la página."""
+def hero_photo(page: str = "") -> str | None:
+    """Foto de la cabecera (servida como estático): `<página>.jpg` si existe; si no, la primera por orden alfabético."""
+    fotos = sorted(f for f in HERO_DIR.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) if HERO_DIR.exists() else []
+    if not fotos:
+        return None
+    propia = [f for f in fotos if f.stem == page]
+    return f"app/static/cabecera/{(propia or fotos)[0].name}"
+
+
+def header(title: str, subtitle: str = "", page: str = "") -> None:
+    """Cabecera común: logos (app/assets/logos) y banda con foto (app/static/cabecera), título y subtítulo."""
     st.markdown(CSS, unsafe_allow_html=True)
     logos = _logo("alg", "ALG") + _logo("caf", "CAF", "tall") + _logo("galapagos", "Galápagos", "wide")
     st.markdown(f'<div class="gls-header"><div class="gls-logos">{logos}</div>'
                 f'<div class="gls-sub"><b>APP · Sistema logístico de abastecimiento de Galápagos</b><br>'
                 f'Modelo de alternativas · versión preliminar · resultados en revisión</div></div>', unsafe_allow_html=True)
     if title:
-        st.title(title)
-    if subtitle:
+        foto = hero_photo(page)
+        style = f' style="--gls-photo: url(\'{foto}\')"' if foto else ""
+        sub = f'<div class="s">{subtitle}</div>' if subtitle else ""
+        st.markdown(f'<div class="gls-hero"{style}><div class="eyebrow">APP · Terminales comerciales multipropósito</div>'
+                    f'<div class="t">{title}</div>{sub}</div>', unsafe_allow_html=True)
+    elif subtitle:
         st.markdown(f'<div class="gls-note">{subtitle}</div>', unsafe_allow_html=True)
 
 
@@ -387,14 +445,14 @@ def bullet_list(items: list[str], color: str | None = None) -> None:
 
 def style_fig(fig, height: int = 380):
     """Estilo de gráfico sobrio: fondo blanco, rejilla fina, tipografía del documento."""
-    fig.update_layout(height=height, template="none", paper_bgcolor="white", plot_bgcolor="white",
-                      font=dict(family=FONT, size=12, color="#4A5A6E"), margin=dict(t=36, b=36, l=64, r=96),
+    fig.update_layout(height=height, template="none", paper_bgcolor="#FFFFFF", plot_bgcolor="#FFFFFF",
+                      font=dict(family=FONT, size=12, color="#47555A"), margin=dict(t=36, b=36, l=64, r=96),
                       legend=dict(orientation="h", y=1.08, x=0, yanchor="bottom", font=dict(size=11), bgcolor="rgba(0,0,0,0)"),
-                      separators=",.", hoverlabel=dict(bgcolor="white", bordercolor="#C9D3DE", font=dict(family=FONT, size=12, color=NAVY)))
-    fig.update_xaxes(showgrid=False, showline=True, linecolor="#C9D3DE", linewidth=1, ticks="outside", ticklen=4,
-                     tickcolor="#C9D3DE", tickfont=dict(size=11))
-    fig.update_yaxes(gridcolor="#EEF2F6", gridwidth=1, showline=False, zeroline=False, tickformat=",.0f",
-                     tickfont=dict(size=11), title_font=dict(size=11, color="#6B7B8F"))
+                      separators=",.", hoverlabel=dict(bgcolor="white", bordercolor="#D6D0C6", font=dict(family=FONT, size=12, color=NAVY)))
+    fig.update_xaxes(showgrid=False, showline=True, linecolor="#D6D0C6", linewidth=1, ticks="outside", ticklen=4,
+                     tickcolor="#D6D0C6", tickfont=dict(size=11))
+    fig.update_yaxes(gridcolor="#F1EDE6", gridwidth=1, showline=False, zeroline=False, tickformat=",.0f",
+                     tickfont=dict(size=11), title_font=dict(size=11, color="#67737A"))
     return fig
 
 
@@ -530,7 +588,7 @@ def satellite_map(plan, view_id: str, height: int = 560, feeder_stops: list[str]
                                zoom=float(v["zoom"])),
                       height=height, margin=dict(t=0, b=0, l=0, r=0),
                       font=dict(family=FONT),
-                      legend=dict(bgcolor="rgba(255,255,255,0.9)", bordercolor="#DCE3EB", borderwidth=1, x=0.01, y=0.99,
+                      legend=dict(bgcolor="rgba(255,255,255,0.9)", bordercolor="#E3DED6", borderwidth=1, x=0.01, y=0.99,
                                   font=dict(color=NAVY, size=11)))
     return fig, sorted(missing)
 
@@ -680,15 +738,15 @@ def variables_dictionary(scenario: str = "base"):
 # ------------------------------------------------------------ B2: pasos, mensajes y cadena
 def step(n: int, title: str, note: str = "") -> None:
     """Encabezado de paso numerado (número grande)."""
-    st.markdown(f'<div style="display:flex;align-items:center;gap:14px;margin:26px 0 8px 0;border-bottom:1px solid #DCE3EB;'
-                f'padding-bottom:8px"><div style="font-size:2.4rem;font-weight:700;color:{BLUE};line-height:1;min-width:1.4rem">{n}</div>'
+    st.markdown(f'<div style="display:flex;align-items:center;gap:14px;margin:26px 0 8px 0;border-bottom:1px solid #E3DED6;'
+                f'padding-bottom:8px"><div style="font-family:Instrument Serif,Georgia,serif;font-size:3rem;font-weight:400;color:{BLUE};line-height:.9;min-width:1.6rem">{n}</div>'
                 f'<div><div style="font-size:1.02rem;font-weight:600;color:{NAVY};text-transform:uppercase;letter-spacing:.8px;line-height:1.3">{title}</div>'
                 + (f'<div class="gls-note">{note}</div>' if note else "") + "</div></div>", unsafe_allow_html=True)
 
 
 def divider(title: str, note: str = "") -> None:
     """Separata entre bloques de la página (p. ej. decisiones y resultados)."""
-    st.markdown(f'<div style="margin:34px 0 6px 0;padding:10px 14px;background:{NAVY};color:#FFFFFF;border-radius:3px;'
+    st.markdown(f'<div style="margin:34px 0 6px 0;padding:10px 14px;background:{NAVY};color:#FFFFFF;border-radius:12px;'
                 f'font-size:.86rem;font-weight:600;letter-spacing:1.4px;text-transform:uppercase">{title}'
                 + (f'<span style="font-weight:400;letter-spacing:.2px;text-transform:none;opacity:.85;margin-left:14px">{note}</span>' if note else "")
                 + "</div>", unsafe_allow_html=True)
@@ -698,20 +756,20 @@ def section(n: int, title: str, expanded: bool = False):
     """Paso numerado plegable: mismo aspecto que `step` (número grande y título), sin caja; se abre y se cierra."""
     key = f"glssec{n}"
     st.markdown(f"""<style>
-      .st-key-{key} [data-testid="stExpander"] details {{border:none !important; border-bottom:1px solid #DCE3EB !important;
+      .st-key-{key} [data-testid="stExpander"] details {{border:none !important; border-bottom:1px solid #E3DED6 !important;
           border-radius:0 !important; background:transparent !important;}}
       .st-key-{key} [data-testid="stExpander"] summary {{padding:14px 0 8px 0 !important; background:transparent !important;}}
       .st-key-{key} [data-testid="stExpander"] summary:hover p {{color:{BLUE} !important;}}
       .st-key-{key} [data-testid="stExpander"] summary p {{display:flex; align-items:center; gap:14px; margin:0;
           font-size:1.02rem !important; font-weight:600; color:{NAVY}; text-transform:uppercase; letter-spacing:.8px;}}
-      .st-key-{key} [data-testid="stExpander"] summary p::before {{content:"{n}"; font-size:2.4rem; font-weight:700; color:{BLUE};
+      .st-key-{key} [data-testid="stExpander"] summary p::before {{content:"{n}"; font-family:{SERIF}; font-size:3rem; font-weight:400; color:{BLUE};
           line-height:1; min-width:1.4rem; letter-spacing:0;}}
       .st-key-{key} [data-testid="stExpanderDetails"] {{padding-left:0 !important; padding-right:0 !important;}}
-      .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] details {{border:1px solid #DCE3EB !important;
+      .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] details {{border:1px solid #E3DED6 !important;
           border-radius:6px !important;}}
       .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary {{padding:8px 12px !important;}}
       .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary p {{font-size:.9rem !important; font-weight:400;
-          color:#26364A; text-transform:none; letter-spacing:normal;}}
+          color:#1D2A2E; text-transform:none; letter-spacing:normal;}}
       .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] summary p::before {{content:none;}}
       .st-key-{key} [data-testid="stExpanderDetails"] [data-testid="stExpander"] [data-testid="stExpanderDetails"] {{padding:0 12px 12px 12px !important;}}
     </style>""", unsafe_allow_html=True)
@@ -802,7 +860,7 @@ def studies(plan) -> list[tuple[str, str]]:
 
 
 MODE_BOX = {"maritimo_principal": ("Buque principal", NAVY), "maritimo_ruta3": ("Buque de la Ruta 3", AMBER),
-            "maritimo_feeder": ("Feeder desde Baltra", TEAL), "gabarra": ("Transbordo a gabarra", "#5B9BD5"),
+            "maritimo_feeder": ("Feeder desde Baltra", TEAL), "gabarra": ("Transbordo a gabarra", "#8FB3BC"),
             "cruce_canal": ("Cruce del canal", TEAL), "terrestre": ("Camión", GREY)}
 
 
@@ -1115,7 +1173,7 @@ def journey_figure(actors: dict, T: float, view: str, step: float = 0.25):
 # ------------------------------------------------------------ Resumen: visor del sistema (animación de un año)
 VIEWER_VIEWS = ["ruta", "guayaquil", "archipielago", "san_cristobal", "santa_cruz", "isabela", "floreana"]
 LINE_NAME = {"principal": "Rutas 1-2", "ruta3": "Ruta 3", "feeder": "Feeder desde Baltra"}
-LINE_COLOR = {"principal": "#1F6FB2", "ruta3": "#D9822B", "feeder": TEAL}
+LINE_COLOR = {"principal": "#1F5C6B", "ruta3": "#C9765F", "feeder": TEAL}
 
 
 @st.cache_data(show_spinner="Simulando el año de operación de esta solución…", max_entries=12)
@@ -1239,7 +1297,7 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
             if berth in xy:
                 cyc_h = par.get(f"ops.barge.{node}.cycle_hours", float("nan"))
                 n = par.get(f"net.barge.{fleet}.{node}.count", float("nan"))
-                tr_items.append({"kind": "barge", "pts": _r(path_between(node, berth, xy)[0]), "windows": wins, "color": "#9CC3E6",
+                tr_items.append({"kind": "barge", "pts": _r(path_between(node, berth, xy)[0]), "windows": wins, "color": "#A9C6CC",
                                  "cycle": None if math.isnan(cyc_h) else cyc_h / 24, "n": 1 if math.isnan(n) else int(n),
                                  "trip_t": None if (math.isnan(trip_t) or math.isnan(n)) else trip_t})   # solo gabarras con datos
         dest = next((l["to"] for l in links if l["from"] == berth and l["mode"] == "terrestre"), None)
@@ -1248,7 +1306,7 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
             cyc_m = par.get(f"ops.truck.{isl}.cycle_minutes", float("nan"))
             n = par.get(f"ops.truck.{isl}.count", float("nan"))
             lag = 0.0 if kind == "truck" else 0.02
-            tr_items.append({"kind": "truck", "pts": _r(path_between(berth, dest, xy)[0]), "color": "#E8ECF1",
+            tr_items.append({"kind": "truck", "pts": _r(path_between(berth, dest, xy)[0]), "color": "#EDE8DF",
                              "windows": [[a + lag, b + lag, q] for a, b, q in wins],
                              "cycle": None if math.isnan(cyc_m) else cyc_m / 1440, "n": 1 if math.isnan(n) else int(n)})
     islands = [{"id": i, "label": ISLAND_LABEL[i], "color": ISLAND_COLOR[i], "deliv": sorted(isl_deliv[i])} for i in DESTINATION_ISLANDS]
@@ -1265,7 +1323,7 @@ def viewer_html(panels: list[dict], year: int, autonomy: float, t_per_container:
     vv = [{"id": k, "label": label[k], "lat": float(v.loc[k, "lat"]), "lon": float(v.loc[k, "lon"]),
            "zoom": int(round(float(v.loc[k, "zoom"]) + (0.4 if k == "ruta" else 1)))} for k in VIEWER_VIEWS if k in v.index]
     legend = [(LINE_COLOR["principal"], "Buque de las rutas 1-2", True), (LINE_COLOR["ruta3"], "Buque de la Ruta 3", True),
-              ("#9CC3E6", "Gabarra (fondeo → muelle)", True), ("#E8ECF1", "Camión (muelle → patio)", True),
+              ("#A9C6CC", "Gabarra (fondeo → muelle)", True), ("#EDE8DF", "Camión (muelle → patio)", True),
               (MODE_STYLE["maritimo_principal"][0], "Derrota rutas 1-2", False), (MODE_STYLE["maritimo_ruta3"][0], "Derrota Ruta 3", False),
               (MODE_STYLE["maritimo_feeder"][0], "Feeder desde Baltra (recorrido triangular)", False),
               (MODE_STYLE["terrestre"][0], "Carretera", False)]
@@ -1415,25 +1473,42 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
 # ------------------------------------------------------------ B2: cadena logística visual (cifras grandes)
 CARD_CSS = f"""<style>
   .gls-cards {{display:grid; gap:14px; margin:6px 0 14px 0;}}
-  .gls-card {{border-top:3px solid {NAVY}; padding:10px 2px 6px 2px; min-width:0;}}
-  .gls-card .t {{font-size:.74rem; text-transform:uppercase; letter-spacing:.7px; color:#6B7B8F; font-weight:600;}}
-  .gls-card .big {{font-size:2.1rem; font-weight:700; color:{NAVY}; line-height:1.15; font-variant-numeric:tabular-nums;}}
-  .gls-card .big small {{font-size:.95rem; font-weight:600; color:#4A5A6E; margin-left:4px;}}
-  .gls-card .row {{display:flex; justify-content:space-between; gap:10px; border-top:1px solid #EEF2F6; padding:5px 0; font-size:.86rem;}}
-  .gls-card .row span:first-child {{color:#6B7B8F;}}
-  .gls-card .row span:last-child {{color:#26364A; font-weight:600; text-align:right;}}
-  .gls-card .flow {{font-size:.86rem; color:#26364A; line-height:1.45; padding:6px 0 2px 0;}}
+  .gls-card {{--c:{NAVY}; background:#FFFFFF; border:1px solid #E3DED6; border-radius:16px; padding:14px 18px 10px 18px; min-width:0;
+              box-shadow: 0 1px 2px rgba(40,30,20,.04), 0 6px 18px rgba(40,30,20,.05);}}
+  .gls-card {{overflow:hidden;}}
+  .gls-card .t {{font-size:.72rem; text-transform:uppercase; letter-spacing:1px; color:var(--ct, #FFFFFF); font-weight:700;
+                background:var(--c); margin:-14px -18px 0 -18px; padding:11px 18px; line-height:1.3;
+                min-height:calc(2.6em + 22px); display:flex; align-items:center;}}
+  .gls-card .big {{font-size:2.1rem; font-weight:700; color:{BLUE}; margin-top:12px; line-height:1.15; font-variant-numeric:tabular-nums;}}
+  .gls-card .big small {{font-size:.95rem; font-weight:600; color:#47555A; display:block; margin:2px 0 6px 0; line-height:1.3;}}
+  .gls-card .row {{display:flex; justify-content:space-between; gap:10px; border-top:1px solid #F1EDE6; padding:5px 0; font-size:.86rem;}}
+  .gls-card .row span:first-child {{color:#67737A;}}
+  .gls-card .row span:last-child {{color:#1D2A2E; font-weight:600; text-align:right;}}
+  .gls-card .flow {{font-size:.86rem; color:#1D2A2E; line-height:1.45; padding:6px 0 2px 0;}}
   .gls-seq {{display:flex; gap:4px; margin:4px 0 4px 0;}}
-  .gls-seq div {{color:#FFFFFF; font-weight:600; font-size:.84rem; text-align:center; padding:12px 6px; border-radius:2px;}}
-  .gls-seqdays {{display:flex; gap:4px; font-size:.74rem; color:#6B7B8F;}}
+  .gls-seq div {{color:#FFFFFF; font-weight:600; font-size:.84rem; text-align:center; padding:12px 6px; border-radius:10px;}}
+  .gls-seqdays {{display:flex; gap:4px; font-size:.74rem; color:#67737A;}}
   .gls-seqdays div {{text-align:center;}}
+  @media (max-width: 1000px) {{ .gls-cards {{grid-template-columns: repeat(2, minmax(0, 1fr)) !important;}} }}
+  @media (max-width: 640px) {{ .gls-cards {{grid-template-columns: minmax(0, 1fr) !important;}} }}
 </style>"""
 
 
-def card(title: str, big: str, unit: str = "", rows: list[tuple[str, str]] = (), color: str = NAVY, flow: str = "") -> str:
+def _ink_on(color: str) -> str:
+    """Texto blanco sobre fondos oscuros y azul petróleo sobre fondos claros (contraste de la franja de la tarjeta)."""
+    try:
+        r, g, b = (int(color.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    except ValueError:
+        return "#FFFFFF"
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return NAVY if lum > 0.55 else "#FFFFFF"
+
+
+def card(title: str, big: str, unit: str = "", rows: list[tuple[str, str]] = (), color: str = BLUE, flow: str = "") -> str:
     r = "".join(f'<div class="row"><span>{k}</span><span>{v}</span></div>' for k, v in rows)
-    return (f'<div class="gls-card" style="border-top-color:{color}"><div class="t">{title}</div>'
-            f'<div class="big">{big}<small>{unit}</small></div>' + (f'<div class="flow">{flow}</div>' if flow else "") + r + "</div>")
+    return (f'<div class="gls-card" style="--c:{color};--ct:{_ink_on(color)}"><div class="t">{title}</div>'
+            f'<div class="big">{big}<small>{unit or flow or "&nbsp;"}</small></div>'
+            + (f'<div class="flow">{flow}</div>' if flow and unit else "") + r + "</div>")
 
 
 def cards(items: list[str], n_cols: int | None = None) -> str:

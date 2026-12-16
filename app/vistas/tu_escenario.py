@@ -63,9 +63,9 @@ div[class*="st-key-ini-col-"] {{background:rgba(255,255,255,.74); backdrop-filte
 .ini-h .n {{width:30px; height:30px; border-radius:50%; background:{N}; color:#fff; font-weight:700; display:flex;
            align-items:center; justify-content:center;}}
 .ini-h b {{color:{N}; font-size:1.15rem;}}
-.ini-svg {{height:172px; border-radius:12px; overflow:hidden; background:#F7FAFD;}}
+.ini-svg {{height:172px; border-radius:12px; overflow:hidden; background:#FAF8F4;}}
 .ini-svg svg {{width:100%; height:100%; display:block;}}
-.ini-desc {{color:#26364A; font-size:.84rem; min-height:5em; margin:8px 0 6px 0;}}
+.ini-desc {{color:#1D2A2E; font-size:.84rem; min-height:5em; margin:8px 0 6px 0;}}
 .ini-sum {{color:#fff; font-size:1.05rem; text-align:center; margin:22px 0 10px 0; text-shadow:0 1px 8px rgba(0,0,0,.4);}}
 .ini-foot {{color:#E6EEF7; font-size:.85rem; text-align:center; margin-top:8px; text-shadow:0 1px 6px rgba(0,0,0,.4);}}
 </style>
@@ -79,13 +79,13 @@ def head_(n: int, title: str) -> None:
 
 
 # ------------------------------------------------------------------ ilustraciones
-SEA = f"""<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#EAF3FB"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
-<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B9BD5"/><stop offset="1" stop-color="#0A2F5C"/></linearGradient></defs>
+SEA = f"""<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E6EEEF"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+<linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FB3BC"/><stop offset="1" stop-color="#173F49"/></linearGradient></defs>
 <rect width="320" height="180" fill="url(#sky)"/>"""
 WAVES = """<rect y="128" width="320" height="52" fill="url(#sea)"/>
 <path d="M0 132 q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t20 0" fill="none" stroke="#FFFFFF" stroke-opacity=".55" stroke-width="1.5"/>
 <path d="M0 150 q12 -3 24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0 t24 0" fill="none" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="1.2"/>"""
-BOX_COLORS = ["#0070C0", "#D9822B", "#00A99D", "#0A2F5C", "#C0392B", "#5B9BD5", "#2E9E6B", "#F0A04B"]
+BOX_COLORS = ["#1F5C6B", "#C9765F", "#6E8B5A", "#173F49", "#D9B65E", "#8FB3BC", "#A9BE92", "#C99A4B"]
 
 
 def boxes(x0, x1, y_base, rows, w=18, h=10, seed=0):
@@ -100,13 +100,13 @@ def boxes(x0, x1, y_base, rows, w=18, h=10, seed=0):
 
 
 def bridge(x, y_deck, w=36, h=34):
-    win = "".join(f'<rect x="{x + 4 + i * 8}" y="{y_deck - h + 6}" width="5" height="4" fill="#0A2F5C"/>' for i in range(int((w - 6) / 8)))
-    return (f'<rect x="{x}" y="{y_deck - h}" width="{w}" height="{h}" fill="#FFFFFF" stroke="#0A2F5C" stroke-width="1.2"/>{win}'
-            f'<rect x="{x + 8}" y="{y_deck - h - 12}" width="9" height="12" fill="#D9822B"/>'
-            f'<rect x="{x - 3}" y="{y_deck - h - 2}" width="{w + 6}" height="3" fill="#0A2F5C"/>')
+    win = "".join(f'<rect x="{x + 4 + i * 8}" y="{y_deck - h + 6}" width="5" height="4" fill="#173F49"/>' for i in range(int((w - 6) / 8)))
+    return (f'<rect x="{x}" y="{y_deck - h}" width="{w}" height="{h}" fill="#FFFFFF" stroke="#173F49" stroke-width="1.2"/>{win}'
+            f'<rect x="{x + 8}" y="{y_deck - h - 12}" width="9" height="12" fill="#C9765F"/>'
+            f'<rect x="{x - 3}" y="{y_deck - h - 2}" width="{w + 6}" height="3" fill="#173F49"/>')
 
 
-def hull(color="#0A2F5C", deck=100):
+def hull(color="#173F49", deck=100):
     return (f'<path d="M14 {deck} L306 {deck} L290 136 L30 136 Z" fill="{color}"/>'
             f'<path d="M24 126 L296 126 L290 136 L30 136 Z" fill="#B03A2E"/>'
             f'<rect x="14" y="{deck - 3}" width="292" height="3" fill="#FFFFFF" opacity=".8"/>')
@@ -115,32 +115,32 @@ def hull(color="#0A2F5C", deck=100):
 def ship_mp() -> str:
     cranes = ""
     for cx in (130, 215):
-        cranes += (f'<rect x="{cx - 3}" y="58" width="6" height="42" fill="#F0A04B"/>'
-                   f'<line x1="{cx}" y1="62" x2="{cx + 46}" y2="40" stroke="#F0A04B" stroke-width="4" stroke-linecap="round"/>'
-                   f'<line x1="{cx + 44}" y1="41" x2="{cx + 44}" y2="70" stroke="#26364A" stroke-width="1"/>'
-                   f'<rect x="{cx + 40}" y="70" width="9" height="6" fill="#D9822B"/>')
+        cranes += (f'<rect x="{cx - 3}" y="58" width="6" height="42" fill="#C99A4B"/>'
+                   f'<line x1="{cx}" y1="62" x2="{cx + 46}" y2="40" stroke="#C99A4B" stroke-width="4" stroke-linecap="round"/>'
+                   f'<line x1="{cx + 44}" y1="41" x2="{cx + 44}" y2="70" stroke="#1D2A2E" stroke-width="1"/>'
+                   f'<rect x="{cx + 40}" y="70" width="9" height="6" fill="#C9765F"/>')
     return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">{SEA}{hull()}{boxes(84, 300, 100, 2, seed=1)}'
             f'{bridge(30, 100)}{cranes}{WAVES}</svg>')
 
 
 def ship_lolo() -> str:
-    gantry = ('<rect x="0" y="30" width="5" height="100" fill="#26364A"/><rect x="0" y="30" width="120" height="6" fill="#26364A"/>'
-              '<line x1="90" y1="36" x2="90" y2="54" stroke="#26364A" stroke-width="1.2"/><rect x="83" y="54" width="15" height="8" fill="#00A99D"/>')
+    gantry = ('<rect x="0" y="30" width="5" height="100" fill="#1D2A2E"/><rect x="0" y="30" width="120" height="6" fill="#1D2A2E"/>'
+              '<line x1="90" y1="36" x2="90" y2="54" stroke="#1D2A2E" stroke-width="1.2"/><rect x="83" y="54" width="15" height="8" fill="#6E8B5A"/>')
     return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">{SEA}{hull()}{boxes(80, 302, 100, 4, seed=2)}'
             f'{bridge(44, 100, 34, 46)}{gantry}{WAVES}</svg>')
 
 
 def ship_roro() -> str:
-    win = "".join(f'<rect x="{x}" y="72" width="7" height="5" fill="#0A2F5C"/>' for x in range(60, 282, 13))
-    truck = ('<g transform="translate(2,104) rotate(-14)"><rect x="0" y="0" width="30" height="13" fill="#0070C0"/>'
-             '<rect x="30" y="4" width="10" height="9" fill="#0A2F5C"/><circle cx="7" cy="15" r="3" fill="#26364A"/>'
-             '<circle cx="33" cy="15" r="3" fill="#26364A"/></g>')
+    win = "".join(f'<rect x="{x}" y="72" width="7" height="5" fill="#173F49"/>' for x in range(60, 282, 13))
+    truck = ('<g transform="translate(2,104) rotate(-14)"><rect x="0" y="0" width="30" height="13" fill="#1F5C6B"/>'
+             '<rect x="30" y="4" width="10" height="9" fill="#173F49"/><circle cx="7" cy="15" r="3" fill="#1D2A2E"/>'
+             '<circle cx="33" cy="15" r="3" fill="#1D2A2E"/></g>')
     return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">{SEA}'
-            '<path d="M40 56 L292 56 L306 100 L290 136 L40 136 Z" fill="#FFFFFF" stroke="#0A2F5C" stroke-width="1.5"/>'
-            '<path d="M40 120 L296 120 L290 136 L40 136 Z" fill="#0A2F5C"/><path d="M40 128 L293 128 L290 136 L40 136 Z" fill="#B03A2E"/>'
-            f'{win}<rect x="236" y="40" width="50" height="16" fill="#FFFFFF" stroke="#0A2F5C" stroke-width="1.5"/>'
-            '<rect x="242" y="45" width="38" height="5" fill="#0A2F5C"/><rect x="250" y="26" width="10" height="14" fill="#D9822B"/>'
-            '<path d="M40 104 L8 126 L12 130 L42 112 Z" fill="#8A9BB0"/>'
+            '<path d="M40 56 L292 56 L306 100 L290 136 L40 136 Z" fill="#FFFFFF" stroke="#173F49" stroke-width="1.5"/>'
+            '<path d="M40 120 L296 120 L290 136 L40 136 Z" fill="#173F49"/><path d="M40 128 L293 128 L290 136 L40 136 Z" fill="#B03A2E"/>'
+            f'{win}<rect x="236" y="40" width="50" height="16" fill="#FFFFFF" stroke="#173F49" stroke-width="1.5"/>'
+            '<rect x="242" y="45" width="38" height="5" fill="#173F49"/><rect x="250" y="26" width="10" height="14" fill="#C9765F"/>'
+            '<path d="M40 104 L8 126 L12 130 L42 112 Z" fill="#8C918F"/>'
             f'{truck}{WAVES}</svg>')
 
 
@@ -172,7 +172,7 @@ def net_svg(fam: str) -> str:
 
     land = "".join(f'<ellipse cx="{XY[k][0]}" cy="{XY[k][1]}" rx="{rx}" ry="{ry}" fill="#E9DFC7" stroke="#C9B994"/>'
                    for k, (_, rx, ry) in ISL.items())
-    labels = "".join(f'<text x="{XY[k][0]}" y="{XY[k][1] + ry + 11}" font-size="9" text-anchor="middle" fill="#26364A">{n}</text>'
+    labels = "".join(f'<text x="{XY[k][0]}" y="{XY[k][1] + ry + 11}" font-size="9" text-anchor="middle" fill="#1D2A2E">{n}</text>'
                      for k, (n, rx, ry) in ISL.items())
     lines, marks = "", ""
     trunk, r3, feed = B, A, T
@@ -180,7 +180,7 @@ def net_svg(fam: str) -> str:
         lines = seg("gye", "sc", trunk) + seg("sc", "sz", trunk) + seg("gye", "flo", r3, "6 4") + seg("flo", "isa", r3, "6 4")
     elif fam in ("2", "5"):
         lines = (seg("gye", "baltra", trunk) + seg("baltra", "sc", feed, "4 3") + seg("sc", "flo", feed, "4 3")
-                 + seg("flo", "isa", feed, "4 3") + seg("baltra", "sz", "#8A9BB0", "2 2"))
+                 + seg("flo", "isa", feed, "4 3") + seg("baltra", "sz", "#8C918F", "2 2"))
         marks += f'<rect x="{XY["baltra"][0] - 7}" y="{XY["baltra"][1] - 7}" width="14" height="14" fill="{T}" rx="3"/>'
         marks += f'<text x="{XY["baltra"][0]}" y="{XY["baltra"][1] - 11}" font-size="9" text-anchor="middle" fill="{N}" font-weight="700">Hub Baltra</text>'
     elif fam == "6":
@@ -193,8 +193,8 @@ def net_svg(fam: str) -> str:
     gx, gy = XY["gye"]
     gye = (f'<circle cx="{gx}" cy="{gy}" r="9" fill="{N if new_t else "#FFFFFF"}" stroke="{N}" stroke-width="2"/>'
            f'<text x="{gx}" y="{gy + 22}" font-size="9.5" text-anchor="middle" fill="{N}" font-weight="700">Guayaquil</text>'
-           f'<text x="{gx}" y="{gy + 33}" font-size="8.5" text-anchor="middle" fill="#5A6B80">{"terminal nueva" if new_t else "como hoy"}</text>')
-    return (f'<svg viewBox="0 0 270 150" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="270" height="150" fill="#EAF3FB"/>'
+           f'<text x="{gx}" y="{gy + 33}" font-size="8.5" text-anchor="middle" fill="#56646A">{"terminal nueva" if new_t else "como hoy"}</text>')
+    return (f'<svg viewBox="0 0 270 150" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="270" height="150" fill="#E6EEEF"/>'
             f'{land}{lines}{marks}{labels}{gye}</svg>')
 
 
@@ -221,16 +221,16 @@ def demand_svg(sc: str, ymin: float, ymax: float) -> str:
     pts = [(20 + 280 * i / (n - 1), 150 - 120 * (v - ymin) / (ymax - ymin)) for i, v in enumerate(y)]
     poly = " ".join(f"{x:.1f},{yy:.1f}" for x, yy in pts)
     color = {"base": B, "high_case": A, "restringido": T}.get(sc, B)
-    return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="180" fill="#F7FAFD"/>'
+    return (f'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg"><rect width="320" height="180" fill="#FAF8F4"/>'
             f'<polygon points="20,150 {poly} 300,150" fill="{color}" fill-opacity=".14"/>'
             f'<polyline points="{poly}" fill="none" stroke="{color}" stroke-width="3.5" stroke-linejoin="round"/>'
-            f'<line x1="20" y1="150" x2="300" y2="150" stroke="#C9D3DE"/>'
-            f'<text x="20" y="168" font-size="11" fill="#5A6B80">2025</text>'
-            f'<text x="300" y="168" font-size="11" fill="#5A6B80" text-anchor="end">{years[-1]}</text>'
+            f'<line x1="20" y1="150" x2="300" y2="150" stroke="#D6D0C6"/>'
+            f'<text x="20" y="168" font-size="11" fill="#56646A">2025</text>'
+            f'<text x="300" y="168" font-size="11" fill="#56646A" text-anchor="end">{years[-1]}</text>'
             f'<circle cx="{pts[-1][0]:.1f}" cy="{pts[-1][1]:.1f}" r="5" fill="{color}"/>'
             f'<text x="{pts[-1][0] - 8:.1f}" y="{pts[-1][1] - 10:.1f}" font-size="13" font-weight="700" fill="{N}" text-anchor="end">'
             f'{lib.fmt(y[-1] / 1000)} mil t</text>'
-            f'<text x="26" y="{pts[0][1] - 10:.1f}" font-size="12" fill="#26364A">{lib.fmt(y[0] / 1000)} mil t</text></svg>')
+            f'<text x="26" y="{pts[0][1] - 10:.1f}" font-size="12" fill="#1D2A2E">{lib.fmt(y[0] / 1000)} mil t</text></svg>')
 
 
 

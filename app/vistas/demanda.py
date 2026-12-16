@@ -40,13 +40,13 @@ fig.add_trace(go.Scatter(x=years, y=P50, name="P50", line=dict(color=lib.NAVY, w
 h = lib.history()
 if h is not None:
     fig.add_trace(go.Scatter(x=list(h.index), y=h["t"], name="Histórico SPTMF", mode="lines+markers",
-                             line=dict(color="#8A9BB0", width=1.5), marker=dict(size=8, color="#8A9BB0", line=dict(color="white", width=2)),
+                             line=dict(color="#8C918F", width=1.5), marker=dict(size=8, color="#8C918F", line=dict(color="white", width=2)),
                              hovertemplate="%{x}<br>%{y:,.0f} t (SPTMF)<extra></extra>"))
-fig.add_vline(x=2025, line=dict(color="#C9D3DE", width=1, dash="dot"))
-fig.add_annotation(x=2025, y=1, yref="paper", text="año base", showarrow=False, xanchor="left", xshift=4, font=dict(size=10, color="#8A9BB0"))
+fig.add_vline(x=2025, line=dict(color="#D6D0C6", width=1, dash="dot"))
+fig.add_annotation(x=2025, y=1, yref="paper", text="año base", showarrow=False, xanchor="left", xshift=4, font=dict(size=10, color="#8C918F"))
 lib.style_fig(fig, 430)
-for y, lab, col in ((P90[-1], f"P90 {lib.fmt(P90[-1])}", "#6B7B8F"), (P50[-1], f"P50 {lib.fmt(P50[-1])}", lib.NAVY),
-                    (P10[-1], f"P10 {lib.fmt(P10[-1])}", "#6B7B8F")):
+for y, lab, col in ((P90[-1], f"P90 {lib.fmt(P90[-1])}", "#67737A"), (P50[-1], f"P50 {lib.fmt(P50[-1])}", lib.NAVY),
+                    (P10[-1], f"P10 {lib.fmt(P10[-1])}", "#67737A")):
     lib.end_label(fig, years[-1], y, lab, col)
 fig.update_layout(yaxis_title="t/año de entrada", hovermode="x")
 st.plotly_chart(fig, width="stretch")
@@ -64,9 +64,9 @@ c1, c2 = st.columns([3, 2], vertical_alignment="center")
 tur_eq = pop_stat - np.median(res, axis=0)
 f2 = go.Figure()
 f2.add_trace(go.Scatter(x=years, y=np.median(res, axis=0), name="Residentes", stackgroup="p", line=dict(width=0.5, color="white"),
-                        fillcolor="#2F6DB5", hovertemplate="%{x}<br>Residentes %{y:,.0f}<extra></extra>"))
+                        fillcolor="#1F5C6B", hovertemplate="%{x}<br>Residentes %{y:,.0f}<extra></extra>"))
 f2.add_trace(go.Scatter(x=years, y=tur_eq, name="Turistas equivalentes (× 8 noches × 1,1 / 365)", stackgroup="p",
-                        line=dict(width=0.5, color="white"), fillcolor="#9CC3E6", hovertemplate="%{x}<br>Turistas equivalentes %{y:,.0f}<extra></extra>"))
+                        line=dict(width=0.5, color="white"), fillcolor="#A9C6CC", hovertemplate="%{x}<br>Turistas equivalentes %{y:,.0f}<extra></extra>"))
 lib.style_fig(f2, 330)
 lib.end_label(f2, years[-1], pop_stat[-1], f"{lib.fmt(pop_stat[-1])} hab. eq.")
 f2.update_layout(yaxis_title="habitantes equivalentes", hovermode="x")
@@ -96,7 +96,7 @@ cum = 0
 for k in order:
     i = s["islands"][k]
     if isl[-1, k] / isl[-1].sum() > 0.05:
-        lib.end_label(f3, years[-1], cum + isl[-1, k] / 2, f"{lib.ISLAND_LABEL[i]} {isl[-1, k] / isl[-1].sum():.0%}", "#4A5A6E")
+        lib.end_label(f3, years[-1], cum + isl[-1, k] / 2, f"{lib.ISLAND_LABEL[i]} {isl[-1, k] / isl[-1].sum():.0%}", "#47555A")
     cum += isl[-1, k]
 f3.update_layout(yaxis_title="t/año (P50)", hovermode="x", xaxis_title="año")
 PAIR = dict(t=64, b=64)            # mismas márgenes fijos: los ejes X de las dos gráficas quedan a la misma altura
@@ -104,12 +104,12 @@ f3.update_layout(margin=dict(PAIR, l=64, r=110), margin_autoexpand=False)
 c1.plotly_chart(f3, width="stretch")
 cat = pd.Series(s["cat"][0], index=s["cats"]).sort_values()
 f4 = go.Figure(go.Bar(x=cat.values, y=[c.replace("_", " ").capitalize() for c in cat.index], orientation="h",
-                      marker=dict(color="#2F6DB5", line=dict(width=0)),
+                      marker=dict(color="#1F5C6B", line=dict(width=0)),
                       text=[f"{v / cat.sum():.0%}" for v in cat.values], textposition="outside", cliponaxis=False,
                       hovertemplate="%{y}<br>%{x:,.0f} t en 2025<extra></extra>"))
 lib.style_fig(f4, 340)
 f4.update_layout(margin=dict(PAIR, l=110, r=40), margin_autoexpand=False, bargap=0.35, xaxis_title="t en 2025")
-f4.update_xaxes(showgrid=True, gridcolor="#EEF2F6", tickformat=",.0f")
+f4.update_xaxes(showgrid=True, gridcolor="#F1EDE6", tickformat=",.0f")
 f4.update_yaxes(showgrid=False, tickformat="")
 c2.plotly_chart(f4, width="stretch")
 c2.markdown('<div class="gls-note">Composición 2019 de OIM (peso bruto); todas las categorías siguen la misma senda.</div>',

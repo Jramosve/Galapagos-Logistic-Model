@@ -89,12 +89,12 @@ queda es ruido del Monte Carlo y la senda de residentes.
     r = rec[rec["escenario"] == scn].drop(columns="escenario")
     lib.grid(lib.table(r, {c: 0 for c in r.columns if c != "paso"}), hide_index=True, width="stretch")
     rr = r.iloc[::-1]
-    fig = go.Figure(go.Bar(x=rr["P50 2060"], y=rr["paso"], orientation="h", marker=dict(color="#2F6DB5", line=dict(width=0)),
+    fig = go.Figure(go.Bar(x=rr["P50 2060"], y=rr["paso"], orientation="h", marker=dict(color="#1F5C6B", line=dict(width=0)),
                            text=[lib.fmt(v) for v in rr["P50 2060"]], textposition="outside", cliponaxis=False,
                            hovertemplate="%{y}<br>P50 2060: %{x:,.0f} t<extra></extra>"))
     lib.style_fig(fig, 300)
     fig.update_layout(margin=dict(l=330, r=60, t=20, b=36), bargap=0.4, xaxis_title="P50 2060 (t)")
-    fig.update_xaxes(range=[rr["P50 2060"].min() * 0.9, rr["P50 2060"].max() * 1.04], showgrid=True, gridcolor="#EEF2F6", tickformat=",.0f")
+    fig.update_xaxes(range=[rr["P50 2060"].min() * 0.9, rr["P50 2060"].max() * 1.04], showgrid=True, gridcolor="#F1EDE6", tickformat=",.0f")
     fig.update_yaxes(showgrid=False, tickformat="")
     st.plotly_chart(fig, width="stretch")
 
@@ -113,7 +113,7 @@ else:
     x["mes"] = pd.to_datetime(dict(year=x["year"], month=x["month"], day=1))
     order = x.groupby("vessel")["route"].first().sort_values(ascending=False).index.tolist()   # plotly dibuja de abajo arriba
     piv = x.pivot_table(index="vessel", columns="mes", values="t", aggfunc="sum").reindex(order)
-    fig = go.Figure(go.Heatmap(z=piv.values, x=piv.columns, y=[v.title() for v in piv.index], colorscale=[[0, "#EAF3FB"], [1, lib.NAVY]],
+    fig = go.Figure(go.Heatmap(z=piv.values, x=piv.columns, y=[v.title() for v in piv.index], colorscale=[[0, "#E6EEEF"], [1, lib.NAVY]],
                                xgap=2, ygap=2, colorbar=dict(title=dict(text="t/mes", font=dict(size=11)), thickness=10),
                                hovertemplate="%{y}<br>%{x|%b %Y}<br>%{z:,.0f} t<extra></extra>"))
     lib.style_fig(fig, 300)

@@ -182,8 +182,8 @@ def banner() -> None:
              (cur is not None and cur.get("sc", "base") != sc.get("sc", "base")))
     lock = " · protegido" if sc.get("bloqueado") else ""
     st.markdown(f'<div class="gls-status">Escenario: <b>{sc["nombre"]}</b>{lock}'
-                + (' · <span style="color:#F0A04B">con cambios sin guardar</span>' if dirty else "")
-                + (f' · <span style="color:#F0A04B">{len(lib.current_edits())} dato(s) editado(s) en «Datos y fuentes»</span>'
+                + (' · <span style="color:#C99A4B">con cambios sin guardar</span>' if dirty else "")
+                + (f' · <span style="color:#C99A4B">{len(lib.current_edits())} dato(s) editado(s) en «Datos y fuentes»</span>'
                    if lib.current_edits() else "")
                 + f'<br><span class="gls-note">Solución: {sol["name"]} · demanda: {lib.SCENARIO_LABEL.get(sol.get("sc", "base"), sol.get("sc"))}'
                 f' · modelo {model_version()}</span></div>', unsafe_allow_html=True)
@@ -286,9 +286,9 @@ def show_diagnostics(items: list[tuple[str, str]]) -> None:
     html = ""
     for lvl, txt in sorted(items, key=lambda x: order[x[0]]):
         lab, col = LEVEL[lvl]
-        html += (f'<div style="display:flex;gap:12px;padding:6px 0;border-top:1px solid #EEF2F6;font-size:.88rem">'
-                 f'<span class="gls-pill" style="color:{col};background:#F7FAFD;min-width:128px;text-align:center">{lab}</span>'
-                 f'<span style="color:#26364A">{txt}</span></div>')
+        html += (f'<div style="display:flex;gap:12px;padding:6px 0;border-top:1px solid #F1EDE6;font-size:.88rem">'
+                 f'<span class="gls-pill" style="color:{col};background:#FAF8F4;min-width:128px;text-align:center">{lab}</span>'
+                 f'<span style="color:#1D2A2E">{txt}</span></div>')
     st.markdown(lib.TABLE_CSS + html, unsafe_allow_html=True)
 
 
@@ -455,8 +455,10 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
         designs[line_label(role, sol["cfg"])] = {"modo": f"{buques} · {criterio}", **d.as_dict()}
         vt = ln.vessel_type
         for st_ in ln.patterns[0].stops:
-            if st_.islands and not _m.isnan(st_.prod_t_per_day):
-                ov[f"ops.prod.{role}.{st_.node}.{st_.option}.t_per_day"] = st_.prod_t_per_day
+            # ritmo del medio de descarga (el tope de los camiones se vuelve a aplicar al construir las líneas)
+            prod = st_.landside.equip_t_per_day if st_.landside is not None else st_.prod_t_per_day
+            if st_.islands and not _m.isnan(prod):
+                ov[f"ops.prod.{role}.{st_.node}.{st_.option}.t_per_day"] = prod
         ov.update({f"ops.sched.{base_id}.headway_days": d.headway_days, f"ops.sched.{base_id}.fleet": d.fleet,
                    f"ops.load.{base_id}.days": d.load_days, f"ops.loadprod.{base_id}.t_per_day": lp,
                    f"net.vessel.{vt}.capacity_t": d.capacity_t, f"net.vessel.{vt}.payload_t": d.cargo_per_call_t,

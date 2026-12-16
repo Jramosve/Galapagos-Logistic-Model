@@ -12,17 +12,19 @@ reg = load_scenario("base").resolved_registry()
 tb = lib.tables()
 end_year = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
 CSS = f"""<style>
-  .blk {{border-left: 3px solid {lib.BLUE}; padding: 4px 0 4px 16px; margin: 4px 0 18px 0; font-size: .95rem; color:#26364A; line-height:1.6}}
+  .blk {{border-left: 3px solid {lib.BLUE}; padding: 4px 0 4px 16px; margin: 4px 0 18px 0; font-size: .95rem; color:#1D2A2E; line-height:1.6}}
   .acts {{display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 12px; margin: 6px 0 22px 0;}}
-  .act {{background:#F7FAFD; border-radius: 8px; padding: 12px 14px; font-size:.84rem; color:#4A5A6E;}}
+  .act {{background:#FFFFFF; border: 1px solid #E3DED6; border-radius: 16px; padding: 14px 16px; font-size:.84rem; color:#47555A;}}
   .act b {{display:block; color:{lib.NAVY}; font-size:.92rem; margin-bottom: 3px;}}
   .alts {{display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin: 6px 0 10px 0;}}
-  .alt {{border: 1px solid #DCE3EB; border-top: 3px solid {lib.NAVY}; border-radius: 8px; padding: 14px 16px; font-size:.84rem; color:#4A5A6E;}}
+  .alt {{background:#FFFFFF; border: 1px solid #E3DED6; border-radius: 16px; padding: 16px 18px;
+         box-shadow: 0 1px 2px rgba(40,30,20,.04), 0 6px 18px rgba(40,30,20,.05); font-size:.84rem; color:#47555A;}}
   .alt .n {{font-size: 1.4rem; font-weight: 700; color: {lib.BLUE}; line-height: 1;}}
   .alt b {{display:block; color:{lib.NAVY}; font-size:.95rem; margin: 6px 0 4px 0;}}
   .alt .ves {{margin-top: 8px; font-size: .76rem; color: {lib.TEAL}; font-weight: 600;}}
+  @media (max-width: 760px) {{ .acts, .alts {{grid-template-columns: minmax(0,1fr);}} .flow {{flex-wrap: wrap;}} }}
   .flow {{display:flex; gap: 8px; align-items: stretch; margin: 6px 0 10px 0;}}
-  .flow div {{flex: 1; background: {lib.NAVY}; color: #FFFFFF; border-radius: 6px; padding: 12px 12px; font-size: .82rem;}}
+  .flow div {{flex: 1; background: {lib.NAVY}; color: #FFFFFF; border-radius: 14px; padding: 14px 14px; font-size: .82rem;}}
   .flow div b {{display:block; font-size: .95rem; margin-bottom: 4px;}}
   @media (max-width: 900px) {{ .acts, .alts {{grid-template-columns: 1fr;}} .flow {{flex-direction: column;}} }}
 </style>"""
@@ -82,7 +84,7 @@ for sc in scs:
 h = lib.history()
 if h is not None:
     fig.add_trace(go.Scatter(x=list(h.index), y=h["t"], name="Histórico SPTMF", mode="lines+markers",
-                             line=dict(color="#8A9BB0", width=1.5), marker=dict(size=6, color="#8A9BB0"),
+                             line=dict(color="#8C918F", width=1.5), marker=dict(size=6, color="#8C918F"),
                              hovertemplate="%{x}: %{y:,.0f} t<extra>Histórico</extra>"))
 lib.style_fig(fig, 400)
 for sc, (yrs, p50) in ends.items():
