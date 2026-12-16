@@ -6,7 +6,7 @@ Cadena (ver `docs/b4_model_spec.md`):
    colocado en el año anterior al inicio de la operación; costes indirectos como % de su base; reposición en los
    múltiplos de la vida útil dentro del horizonte.
 3. OpEx por línea = coste unitario × driver [sim, año] (× factor), o % de un CapEx o de otras líneas de OpEx;
-   tramo marítimo × (1 + margen del armador).
+   margen sobre el coste de operación de toda la cadena (Javi 16/12/2026).
 Costes unitarios: `cost.capex.<partida>[.<sitio>]` y `cost.opex.<partida>` del registro, sorteados por simulación
 según su distribución (fixed o triangular) con la semilla `cost.mc.seed`. Lo que falta queda en NaN y en `pending`.
 """
@@ -28,12 +28,16 @@ LIFE = DATA_DIR / "inputs" / "costs" / "useful_life.csv"
 
 
 def _sampler(reg: Registry, n: int):
+    """Sorteo de cada coste unitario con su propio generador (semilla común + id), para que un mismo coste salga igual en
+    todas las alternativas aunque cada una pida los costes en otro orden (Javi 16/12/2026: los costes comunes deben coincidir)."""
+    import zlib
+
     seed = rget(reg, "cost.mc.seed")
-    rng = np.random.default_rng(None if math.isnan(seed) else int(seed))
     cache: dict[str, np.ndarray] = {}
 
     def draw(pid: str) -> np.ndarray:
         if pid not in cache:
+            rng = np.random.default_rng(None if math.isnan(seed) else [int(seed), zlib.crc32(pid.encode())])
             if pid not in reg or reg.param(pid).base is None:
                 cache[pid] = np.full(n, NAN)
             else:
@@ -231,8 +235,8 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
         L1 = pd.DataFrame(lines)
         V = np.stack(vals, axis=2)
         if r["driver_key"] == "margin":
-            m = ((L1["tramo"] == "maritimo") & (L1["kind"] == "opex") & (L1["grupo"] == "COGS")) | \
-                ((L1["partida"] == "Overheads") & (L1["actor"] == "armador"))
+            # margen sobre el coste de operación end to end (Javi 16/12/2026), sin transferencias
+            m = (L1["kind"] == "opex") & (L1["naturaleza"] != "transferencia")
             uid = "cost.maritime.margin"
         else:
             spec = r["driver_key"].split(":", 1)[1]

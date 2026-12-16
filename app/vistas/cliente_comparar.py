@@ -110,7 +110,9 @@ else:
 
 # ---------------------------------------------------------------- inversión y coste de operación por tramo (Javi 16/12/2026)
 
-PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C"}
+OPEX_ORDER = ("Guayaquil", "Transporte marítimo", "Galápagos", "Margen")
+CAPEX_ORDER = ("Guayaquil", "Galápagos", "Contingencias")
+PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C", "Margen": "#B8AE9C"}
 names = list(details)
 for key, title, unit in (("capex_by", "Inversión por tramo", "M USD"),
                          ("opex_by", f"Coste de operación {year} por tramo", "M USD/año")):
@@ -128,6 +130,58 @@ for key, title, unit in (("capex_by", "Inversión por tramo", "M USD"),
         fig.update_yaxes(autorange="reversed", automargin=True, tickformat="")
         fig.update_xaxes(title_text=unit, tickformat=",.0f")
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+
+# ---------------------------------------------------------------- desglose end to end por partida (Javi 16/12/2026)
+lib.label("Desglose de costes end to end por partida")
+kind_lab = st.radio("Ver", [f"Coste de operación {year} (miles USD/año)", "Inversión inicial (miles USD)"], horizontal=True,
+                    key="cmp:e2e_kind")
+kind = "opex" if kind_lab.startswith("Coste") else "capex"
+CHAIN_SHORT = {"1": "Actual", "2": "Hub Baltra", "3": "Baltra + PuertoGal", "4": "PuertoGal + muelles"}
+VESSEL_SHORT = {"multipropósito": "MP", "RoRo": "RoRo", "LoLo": "LoLo"}
+
+
+def short_name(n: str) -> str:
+    """Cabecera corta para la tabla por partida: «3 · Baltra + PuertoGal · MP» (los escenarios guardados, con su nombre)."""
+    p = [x.strip() for x in n.split("·")]
+    if what == "Alternativas predefinidas" and len(p) >= 3 and p[0] in CHAIN_SHORT:
+        return f"{p[0]} · {CHAIN_SHORT[p[0]]} · {VESSEL_SHORT.get(p[-1], p[-1])}"
+    return n
+
+
+default_cols = [n for n in names if "multipropósito" in n][:4] or names[:4]
+cols_e2e = st.multiselect("Alternativas en la tabla (hasta 4 para leerla bien)", names, default=default_cols, key="cmp:e2e_cols")
+frames = []
+for n in cols_e2e:
+    b = details[n]["costs"].get("by_line")
+    if b is not None and len(b):
+        frames.append(b[b["kind"] == kind].set_index(["Tramo", "Partida"])["valor"].rename(short_name(n)))
+if frames:
+    names_e = [f.name for f in frames]
+    tab = pd.concat(frames, axis=1)
+    if not advanced:      # partida que no existe en una alternativa = sin coste
+        tab = tab.fillna(0.0)
+    order = list(OPEX_ORDER if kind == "opex" else CAPEX_ORDER)
+    tab = tab.reset_index()
+    tab["_o"] = tab["Tramo"].map({t: i for i, t in enumerate(order)}).fillna(len(order))
+    vals = tab[names_e].to_numpy(dtype=float)
+    keep = (np.nan_to_num(np.abs(vals)) > 0.5).any(axis=1) | (advanced & np.isnan(vals).any(axis=1))
+    tab = tab[keep].sort_values(["_o", "Tramo"], kind="stable")
+    out = []
+    for t, g in tab.groupby("Tramo", sort=False):
+        sub = g[names_e].sum(min_count=1)
+        out.append({"Tramo": t, "Partida": f"Total {t}", **(sub / 1e3).to_dict()})
+        out += [{"Tramo": "", "Partida": r["Partida"], **{n: r[n] / 1e3 for n in names_e}} for _, r in g.iterrows()]
+    tot = tab[names_e].sum(min_count=1) / 1e3
+    out.append({"Tramo": "", "Partida": "TOTAL END TO END", **tot.to_dict()})
+    e2e = pd.DataFrame(out)
+    lib.grid(lib.table(e2e, {n: 0 for n in names_e}), first_bold=False)
+    st.markdown('<div class="gls-note">Todas las partidas de coste de cada alternativa, de la terminal de Guayaquil a los centros de '
+                "desconsolidación de las islas, con los mismos costes unitarios en todas. "
+                + ("Coste de operación del año: personal, mantenimiento, combustible, seguros y servicios de cada tramo, y el margen "
+                   "del operador aplicado una sola vez sobre el coste total de la cadena. "
+                   if kind == "opex" else "Inversión inicial: obras y equipos de cada alternativa, con el recargo insular en Galápagos y "
+                   "las contingencias, sin reposiciones. ")
+                + "Se muestran solo las partidas con coste en alguna alternativa.</div>", unsafe_allow_html=True)
 
 lib.label("Detalle por isla")
 pick = st.selectbox("Alternativa", list(details), key="cmp:pick")

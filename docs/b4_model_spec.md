@@ -157,3 +157,20 @@ validar por ALG» (estado `supuesto`) o derivados de datos de Javi (`estimado`);
   Galápagos (con el recargo insular) y contingencias. En la vista Estándar sin estado de los datos.
 - El orquestador aún no dimensiona la flota de las alternativas nuevas: su OpEx marítimo sale en la app (flota de
   `gestion.default_fleet`), no en `python -m gls.checks` (WARN `B4.cobertura`). El canon (OX066) es una transferencia y lo fija B5.
+
+### 13.1 Notas de Javi al desglose end to end (16/12/2026)
+- **Margen:** coste de operación end to end + 35 % (`cost.maritime.margin`) sobre el total de la cadena, no solo sobre el
+  tramo marítimo (línea OX047, tramo `general`). No se calcula el coste por contenedor a la vez.
+- **Consumos:** 7,5 t/día navegando y 2 t/día en puerto (SFOC del motor MAN B&W 7L27/38 de 3.190 kW del Paola).
+- **Operativa actual en fondeo:** gabarras 1 M/año por las dos (OX036, fijo); cuadrillas 16 FTE y tripulación de gabarras
+  6 FTE (lectura: 8 por isla y 3 por gabarra), con el recargo de Galápagos del 50 %.
+- **Mantenimiento de infraestructura:** 0,5 % del CapEx (continente e islas).
+- **Sin grúas móviles** (CX049, CX018) **ni equipos en las islas** (CX050–CX057 solo en PuertoGal; camiones de la isla
+  subcontratados, OX063).
+- **Hubs tratados igual:** sin coste propio de cross-dock (fuera OX080) ni stock de seguridad (fuera OX082); verificación
+  ABG y desratización (OX081) en todos los hubs: Baltra (cadenas 2 y 3) y San Cristóbal (cadena 4).
+- **Terminal nueva:** personal de estiba y operación propio (OX001B, 20 FTE); en Caraguay va en la tarifa del terminal.
+- **Seguro de la carga** igual en todas las cadenas (OX067 en USD/t), en lugar del 1 % del CapEx.
+- **Acarreo Baltra–canal:** litros extra por t de Santa Cruz que pasa por el hub (OX059B).
+- **Mismos sorteos:** cada coste unitario se sortea con su propio generador (semilla + id), así los costes comunes salen
+  idénticos en todas las cadenas.
