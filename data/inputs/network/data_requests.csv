@@ -88,3 +88,4 @@ net.vessel.lolo.draft_m,m,Calado del buque lolo,1-LOLO;2-LOLO;3-LOLO;4-LOLO;5-LO
 net.vessel.multiproposito.draft_m,m,Calado del buque multiproposito,1-MP;2-MP;3-MP;4-MP;5-MP;6-MP,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
 net.vessel.roro.draft_m,m,Calado del buque roro,1-RORO;2-RORO;3-RORO;4-RORO;5-RORO;6-RORO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
 net.vessel.ruta3.draft_m,m,Calado del buque ruta3,1-MP;1-RORO;1-LOLO;3-MP;3-RORO;3-LOLO;4-MP;4-RORO;4-LOLO,ALG / armadores (buques); batimetría Bloque 2 / INOCAR (nodos),fase posterior,pendiente
+ops.recv.reefer.share,fraction,"Cuota de carga refrigerada en la carga de entrada (se recibe justo antes del zarpe)",todas,ABG / SPTMF / navieras,media,pendiente

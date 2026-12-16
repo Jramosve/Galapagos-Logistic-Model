@@ -77,7 +77,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
         cf.pending["cost.capex.construction_years"] = "Años de obra antes del inicio de la operación (calendario de inversión)"
     elif int(start) - n_build < t.coords["year"][0]:
         cf.notes.append(f"Obra de {n_build} años recortada al primer año del cubo de demanda ({t.coords['year'][0]})")
-    size = Sizing(reg, plan, design)
+    size = Sizing(reg, plan, design, ops)
     drv = Drivers(reg, plan, ops, demand, years, op_mask)
     life = pd.read_csv(LIFE, dtype=str, keep_default_na=False).set_index("vida_util")
     lines, vals = [], []
