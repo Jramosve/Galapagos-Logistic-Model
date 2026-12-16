@@ -1211,9 +1211,17 @@ def _r(pts):
     return [[round(a, 5), round(b, 5)] for a, b in pts]
 
 
-def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
-    """Datos de un panel del visor: red, buques (tramos y escalas en días del año), gabarras, camiones e islas."""
+def viewer_panel(run: dict, title: str, subtitle: str, line_name=None) -> dict:
+    """Datos de un panel del visor: red, buques (tramos y escalas en días del año), gabarras, camiones e islas.
+
+    Una isla servida por feeder se abastece cuando el feeder descarga en ella, no cuando el troncal deja su carga en el
+    hub (Javi 16/12/2026): los días sin recibir carga y lo descargado en el año cuentan solo las descargas en la isla.
+    `line_name(role)` da el nombre de cada línea según la alternativa (por defecto, `LINE_NAME`)."""
     tb = tables()
+    line_name = line_name or (lambda r: LINE_NAME.get(r, r))
+    roles = {ln["role"] for ln in run["lines"]}
+    hub_node = next((ln["origin"] for ln in run["lines"] if ln["role"] == "feeder"), None)
+    short = {"principal": "T" if "feeder" in roles else "R1-2", "ruta3": "R3", "feeder": "F"}
     xy = _coords(tb)
     plan, par = run["plan"], run["params"]
     legs = []
@@ -1239,7 +1247,7 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
     nodes = [{"lat": xy[n][0], "lon": xy[n][1], "name": nd.loc[n, "name"], "color": KIND_COLOR.get(nd.loc[n, "kind"], "#FFFFFF")}
              for n in plan.active_nodes if n in xy]
     tr = pd.DataFrame(run["trace"]).rename(columns={"from": "src"})
-    for col in ("src", "to", "node", "islands", "t", "start_dis", "end_dis"):
+    for col in ("src", "to", "node", "islands", "hub_islands", "delivered", "t", "start_dis", "end_dis"):
         if col not in tr.columns:
             tr[col] = np.nan
     vessels, transfers = [], []
@@ -1270,12 +1278,17 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
                     elif stage.startswith("Escala "):
                         tons_before = segs[-1]["tons"] if segs else 0.0
                         t_here = float(x.t) if not pd.isna(x.t) else 0.0
-                        segs.append({"t0": x.start, "t1": x.end, "kind": "escala", "at": at,
-                                     "text": f"descarga en {NODE_SHORT.get(x.node, x.node)}", "tons": tons_before,
+                        to_hub = [i for i in str(x.hub_islands or "").split(";") if i in ISLAND_LABEL]
+                        text = f"descarga en {NODE_SHORT.get(x.node, x.node)}"
+                        if to_hub:
+                            text += " (carga de " + ", ".join(ISLAND_LABEL[i] for i in to_hub) + " para el feeder)"
+                        segs.append({"t0": x.start, "t1": x.end, "kind": "escala", "at": at, "text": text, "tons": tons_before,
                                      "tons_after": max(0.0, tons_before - t_here)})
+                        got = x.delivered if isinstance(x.delivered, dict) else None
                         for i in str(x.islands or "").split(";"):
                             if i in isl_deliv and not pd.isna(x.end_dis):
-                                isl_deliv[i].append([round(float(x.end_dis), 3), round(t_here, 1)])
+                                q_i = float(got.get(i, 0.0)) if got is not None else t_here
+                                isl_deliv[i].append([round(float(x.end_dis), 3), round(q_i, 1)])
                         if tb.node(x.node)["kind"] == "fondeo" and not pd.isna(x.start_dis):
                             transfers.append(("barge", x.node, float(x.start_dis), float(x.end_dis), t_here))
                         else:
@@ -1285,8 +1298,9 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
                         segs.append({"t0": x.start, "t1": x.end, "kind": "origen", "at": at, "text": stage[0].lower() + stage[1:],
                                      "tons": tons, "tons_after": tons})
             home = home or (segs[0].get("at") if segs and segs[0].get("at") else list(xy.get(plan.origin, (0, 0))))
-            vessels.append({"name": f"{LINE_NAME.get(line, line)} · buque {vessel + 1}", "short": f"{ {'principal': 'R1-2', 'ruta3': 'R3', 'feeder': 'F'}.get(line, line) }·{vessel + 1}",
-                            "color": LINE_COLOR.get(line, NAVY), "home": home, "segs": segs})
+            vessels.append({"name": f"{line_name(line)} · buque {vessel + 1}", "short": f"{short.get(line, line)}·{vessel + 1}",
+                            "color": LINE_COLOR.get(line, NAVY), "home": home, "segs": segs,
+                            "home_text": f"En el hub de {NODE_SHORT.get(hub_node, hub_node)}" if line == "feeder" and hub_node else "En Guayaquil"})
     # gabarras (fondeo → muelle) y camiones (muelle → patio) durante cada descarga
     links = tb.links.to_dict("records")
     fleet = plan.config.get("flota_transbordo", "")
@@ -1315,7 +1329,10 @@ def viewer_panel(run: dict, title: str, subtitle: str) -> dict:
                              "windows": [[a + lag, b + lag, q] for a, b, q in wins],
                              "cycle": None if math.isnan(cyc_m) else cyc_m / 1440, "n": 1 if math.isnan(n) else int(n)})
     islands = [{"id": i, "label": ISLAND_LABEL[i], "color": ISLAND_COLOR[i], "deliv": sorted(isl_deliv[i])} for i in DESTINATION_ISLANDS]
-    return {"title": title, "subtitle": subtitle, "legs": legs, "nodes": nodes, "vessels": vessels, "transfers": tr_items, "islands": islands}
+    order = [r for r in ("principal", "ruta3", "feeder") if r in roles]
+    line_legend = [[LINE_COLOR.get(r, NAVY), f"Buque: {line_name(r)}"] for r in order]
+    return {"title": title, "subtitle": subtitle, "legs": legs, "nodes": nodes, "vessels": vessels, "transfers": tr_items, "islands": islands,
+            "line_legend": line_legend}
 
 
 def viewer_html(panels: list[dict], year: int, autonomy: float, t_per_container: float) -> str:
@@ -1327,14 +1344,23 @@ def viewer_html(panels: list[dict], year: int, autonomy: float, t_per_container:
              "santa_cruz": "Santa Cruz", "isabela": "Isabela", "floreana": "Floreana"}
     vv = [{"id": k, "label": label[k], "lat": float(v.loc[k, "lat"]), "lon": float(v.loc[k, "lon"]),
            "zoom": int(round(float(v.loc[k, "zoom"]) + (0.4 if k == "ruta" else 1)))} for k in VIEWER_VIEWS if k in v.index]
-    legend = [(LINE_COLOR["principal"], "Buque de las rutas 1-2", True), (LINE_COLOR["ruta3"], "Buque de la Ruta 3", True),
-              ("#A9C6CC", "Gabarra (fondeo → muelle)", True), ("#EDE8DF", "Camión (muelle → patio)", True),
-              (MODE_STYLE["maritimo_principal"][0], "Derrota rutas 1-2", False), (MODE_STYLE["maritimo_ruta3"][0], "Derrota Ruta 3", False),
-              (MODE_STYLE["maritimo_feeder"][0], "Feeder desde Baltra (recorrido triangular)", False),
-              (MODE_STYLE["terrestre"][0], "Carretera", False)]
+    ships = []                                   # un buque por línea presente en algún panel, con el nombre de su alternativa
+    for p in panels:
+        for c, lab in p.get("line_legend", []):
+            if [c, lab, True] not in ships:
+                ships.append([c, lab, True])
+    has = lambda c: any(c in lab for _, lab, _ in ships)
+    legend = ships + [("#A9C6CC", "Gabarra (fondeo → muelle)", True), ("#EDE8DF", "Camión (muelle → patio)", True),
+                      (MODE_STYLE["maritimo_principal"][0], "Derrota del troncal", False)]
+    if has("Ruta 3"):
+        legend.append((MODE_STYLE["maritimo_ruta3"][0], "Derrota Ruta 3", False))
+    if has("Feeder"):
+        legend.append((MODE_STYLE["maritimo_feeder"][0], "Derrota del feeder desde el hub (recorrido triangular)", False))
+    legend.append((MODE_STYLE["terrestre"][0], "Carretera", False))
     data = {"panels": panels, "year": year, "autonomy": autonomy, "t_per_container": t_per_container, "views": vv, "legend": legend,
             "map_h1": 560, "map_h2": 470,
-            "note": "Días sin recibir carga: tiempo desde la última descarga en la isla. La barra va de 0 al doble de la autonomía; "
+            "note": "Días sin recibir carga: tiempo desde la última descarga en la isla. Con hub, la carga que el troncal deja en el hub "
+                    "no abastece a su isla hasta que el feeder la descarga allí. La barra va de 0 al doble de la autonomía; "
                     "la raya negra marca la autonomía de los perecederos: si la barra la pasa (rojo), la isla lleva más días sin carga de "
                     "los que aguantan sus perecederos; ámbar a partir del 70 %. Un año simulado (SimPy) con la demanda media del escenario. Gabarras y camiones se mueven a su ritmo real a "
                     "velocidades bajas (1 a 6 horas por segundo); más rápido, el trayecto se ilumina mientras hay descarga. "

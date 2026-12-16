@@ -69,6 +69,8 @@ class Line:
     origin_delay_days: float = 0.0    # retraso del zarpe porque la consolidación en PuertoGal no acaba a tiempo
     reception_mean_days: float = NAN  # espera media de la carga en el patio de origen hasta el zarpe (NaN: ventana / 2)
     source_hub: str = ""              # feeder: la carga sale del stock del hub que deja el buque principal (no de la demanda diaria)
+    hub_days: float = 0.0             # feeder desde un hub insular: verificación ABG en el hub + desratización (días por viaje)
+    sync_hub: bool = False            # feeder: zarpa en cuanto el troncal deja carga nueva en el hub (`ops.feeder.sync`)
 
     @property
     def islands(self) -> list[str]:
@@ -212,6 +214,7 @@ def build_lines(reg: Registry, tables: NetworkTables, plan, annual_t: dict[str, 
 TRUNK_VESSELS_ID = "ops.trunk.vessels"
 HUB_ABG_ID = "ops.hub.abg_check_days"
 FEEDER_DERAT_ID = "ops.feeder.deratting_days"
+FEEDER_SYNC_ID = "ops.feeder.sync"
 
 
 def _island_hub(tables: NetworkTables, plan) -> bool:
@@ -283,7 +286,8 @@ def _feeder_lines(reg: Registry, tables: NetworkTables, plan, gov: dict, annual_
                 load_days=(payload / lp if lp == lp and lp else NAN) + hub_days, reception_days=0.0,
                 speed_kn=look(f"net.vessel.{vt}.speed_kn", "Velocidad del feeder"), payload_t=payload,
                 capacity_t=look(f"net.vessel.{vt}.capacity_t", "Capacidad por escala del feeder"),
-                patterns=[pat], headway_source=src, load_t_per_day=lp, source_hub=drop or hub)
+                patterns=[pat], headway_source=src, load_t_per_day=lp, source_hub=drop or hub, hub_days=hub_days,
+                sync_hub=look(FEEDER_SYNC_ID, "", optional=True, default=1.0) == 1)
     if math.isnan(line.fleet):
         rot = line.load_days + _pattern_days(pat, line)
         line.fleet = math.ceil(rot / line.headway_days) if not (math.isnan(rot) or math.isnan(line.headway_days)) else NAN

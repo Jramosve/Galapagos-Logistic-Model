@@ -149,7 +149,7 @@ function vesselAt(v, t) {
     }
     prev = s;
   }
-  if (!prev) return {pos: v.home, state: "origen", text: "En Guayaquil", tons: 0};
+  if (!prev) return {pos: v.home, state: "origen", text: v.home_text || "En Guayaquil", tons: 0};
   return {pos: prev.geo ? prev.pts[prev.pts.length - 1] : prev.at, state: prev.kind === "mar" ? "escala" : prev.kind, text: prev.text, tons: prev.tons_after};
 }
 let lastText = 0;
@@ -187,7 +187,7 @@ function render(ts) {
     });
     if (!textNow) return;
     p.statsEl.innerHTML = [
-      [`${sea} / ${port} / ${gye}`, "Buques navegando / en escala / en Guayaquil"],
+      [`${sea} / ${port} / ${gye}`, "Buques navegando / en escala / en su puerto de origen"],
       [`${fmt(aboard)} t`, `A bordo (≈ ${fmt(aboard / D.t_per_container)} contenedores)`],
       [active ? "en descarga" : "sin descarga", `Gabarras · ${fmt(trips)} viajes en el año (ida y vuelta)`],
     ].map(([v, k]) => `<div class="stat"><div class="v">${v}</div><div class="k">${k}</div></div>`).join("");

@@ -8,6 +8,11 @@ Modelo (v0.1, calendario):
 - La carga de cada isla llega a diario (demanda mensual de B1 de esa simulación). En el zarpe se embarca lo
   acumulado desde el zarpe anterior que sirvió a esa isla; si supera la capacidad del buque, el exceso espera
   al siguiente (cola en Guayaquil).
+- Feeder desde un hub (`source_hub`): reparte la carga que el troncal deja en el hub; una isla servida por feeder no
+  se abastece hasta que el feeder descarga en ella. Con `sync_hub` (`ops.feeder.sync` = 1, Javi 16/12/2026) el feeder
+  empieza a cargar en cuanto el troncal termina de descargar carga nueva en el hub (más la verificación ABG y la
+  desratización si el hub es insular) y zarpa al acabar, nunca antes del intervalo desde su zarpe anterior; con 0, sale
+  por su propio calendario (cada intervalo) con lo que haya en el hub.
 - Cada escala es un recurso de capacidad 1 (un buque descargando a la vez); la descarga dura
   max(estancia mínima, t / productividad) y después la permanencia (vacíos). La escala de retorno para vacíos
   se suma antes del regreso.
@@ -48,6 +53,7 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
     # Hub: la carga de las islas servidas en feeder queda en el hub (lotes: disponible, t, recepción media, recepción mínima)
     hub_isl = {i: ln.source_hub for ln in lines if ln.source_hub for i in ln.islands}
     hub_batches = {i: [] for i in hub_isl}
+    hub_signal = {"ev": env.event()}         # se dispara cada vez que el troncal deja carga nueva en un hub
 
     def wait0(line: Line) -> float:            # espera media de la carga en el patio de origen hasta el zarpe
         m = line.reception_mean_days
@@ -79,9 +85,12 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                 leave = env.now
             stops.append({"line": line.role, "voyage": vid, "vessel": vessel, "node": s.node, "arrive": arr, "start": start,
                           "end_discharge": end_dis, "leave": leave, "queue_days": start - arr, "t": t_here})
+            to_hub = [i for i in s.islands if cargo.get(i, 0.0) > 0 and not line.source_hub and hub_isl.get(i) == s.node]
             for i in s.islands:
-                if cargo.get(i, 0.0) > 0 and not line.source_hub and hub_isl.get(i) == s.node:
+                if i in to_hub:
                     hub_batches[i].append([end_dis, cargo[i], depart - wait0(line), depart - line.reception_days])
+                    if not hub_signal["ev"].triggered:
+                        hub_signal["ev"].succeed()
                     continue
                 if cargo.get(i, 0.0) > 0 and meta and i in meta:      # feeder: plazo desde la recepción en PuertoGal
                     rm, r0 = meta[i]
@@ -98,7 +107,11 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
             if record_trace:
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Escala {s.node}", "start": arr, "end": leave,
                               "node": s.node, "start_dis": start, "end_dis": end_dis, "t": t_here,
-                              "islands": ";".join(i for i in s.islands if cargo.get(i, 0.0) > 0)})
+                              # islas abastecidas en esta escala; la carga que se queda en el hub para el feeder no abastece
+                              # a su isla hasta que el feeder la descarga allí (Javi 16/12/2026)
+                              "islands": ";".join(i for i in s.islands if cargo.get(i, 0.0) > 0 and i not in to_hub),
+                              "hub_islands": ";".join(to_hub),
+                              "delivered": {i: cargo[i] for i in s.islands if cargo.get(i, 0.0) > 0 and i not in to_hub}})
             aboard -= t_here
             prev = s.node
         ret_call = sum(s.return_call_days for s in pattern.stops)
@@ -131,8 +144,29 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
         weights = np.array([p.weight for p in line.patterns], dtype=float)
         weights = weights / weights.sum()
         k = 0
+        sync = bool(line.source_hub) and line.sync_hub
+        hub_days = line.hub_days if not _isnan(line.hub_days) else 0.0
+        seen_until, last_sched = -float("inf"), -float("inf")
         while True:
-            sched = k * line.headway_days + (rng.uniform(-jitter, jitter) if jitter else 0.0)
+            if sync:                              # feeder sincronizado con el troncal: espera a que haya carga nueva en el hub
+                while True:
+                    new = [b[0] for i in line.islands for b in hub_batches[i] if b[0] > seen_until]
+                    if new:
+                        break
+                    if env.now >= horizon:
+                        return
+                    hub_signal["ev"] = env.event() if hub_signal["ev"].triggered else hub_signal["ev"]
+                    yield hub_signal["ev"] | env.timeout(max(1e-6, horizon - env.now))
+                ready = max(min(new) + hub_days, last_sched + line.headway_days)
+                if ready > env.now:
+                    yield env.timeout(ready - env.now)
+                seen_until = max(b[0] for i in line.islands for b in hub_batches[i])
+                last_sched = ready
+                if ready >= horizon:
+                    return
+            else:
+                ready = None
+            sched = ready if sync else k * line.headway_days + (rng.uniform(-jitter, jitter) if jitter else 0.0)
             if sched >= horizon:
                 return
             prod = line.load_t_per_day
@@ -148,6 +182,11 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
 
             per_voyage = not _isnan(prod) and prod > 0
             dur = load_time(sched) if per_voyage else line.load_days
+            if sync:                              # carga desde que la carga está lista en el hub y zarpa al acabar
+                if per_voyage:
+                    for _ in range(3):
+                        dur = load_time(sched + dur)
+                sched = sched + dur
             wait_until = max(0.0, sched - dur)
             if env.now < wait_until:
                 yield env.timeout(wait_until - env.now)

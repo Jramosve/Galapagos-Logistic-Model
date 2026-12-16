@@ -69,7 +69,7 @@ cost.vessel_value,OpEx,B4,Valor de los buques (mantenimiento y seguros),25,,Assu
 cost.wage,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Input
 ops.trunk,Operación,B3,Troncal de la alternativa 6,11,,Assumption ALG
 ops.hub,Operación,B3,"Hub de la alternativa 6 (cross-dock, ABG)",12,,Assumption ALG
-ops.feeder,Operación,B3,Feeder de la alternativa 6,13,,Assumption ALG
+ops.feeder,Operación,B3,Feeder desde el hub,13,,Assumption ALG
 ops.resilience,Operación,B3,"Redundancia (stock de seguridad, sustitución)",14,,Assumption ALG
 dem.visitors.stay_nights,Demanda,B1,"Turistas: llegadas, estancia y alojamiento",30,,Assumption ALG
 dem.pop.res.floreana,Demanda,B1,Población residente,20,,Assumption ALG

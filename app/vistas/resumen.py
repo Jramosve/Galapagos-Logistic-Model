@@ -1,4 +1,5 @@
 """Resumen · visor del sistema: un año de operación animado de la solución definida en B2 y B3 (y, si se quiere, de otra)."""
+import gestion
 import lib
 import numpy as np
 import streamlit as st
@@ -19,8 +20,9 @@ st.markdown('<div class="gls-note">' + (
     (f"Flota y valores operativos definidos en B3 (año {flota['year']}: "
      + (", ".join(lib.LINE_NAME.get(x, x) for x in flota["lines"]) or "ninguna línea completa todavía") + ")."
      if fleet_ok else
-     "Aún no has definido la flota en B3 para esta solución: se usan los valores del registro (calendario actual)."))
-    + " Para cambiar la solución, vuelve a B2; para la flota, a B3.</div>", unsafe_allow_html=True)
+     ("Operativa actual: buques y calendario de hoy (registro)." if str(sol["family"]) == "1" else
+      "Flota dimensionada por el modelo para esta alternativa (troncal y feeder con la misma frecuencia), como en el Resumen.")))
+    + (" Para cambiar la solución, vuelve a B2; para la flota, a B3." if advanced else "") + "</div>", unsafe_allow_html=True)
 
 c = st.columns([3, 2, 1])
 cmp_opts = ["—"] + list(tb.menu_ids)
@@ -34,9 +36,15 @@ reg0 = load_scenario(sc).resolved_registry()
 year = int(lib.sticky(c[2].number_input, "Año", "vis:year", min_value=2025, max_value=2061,
                       value=int(flota["year"]) if fleet_ok else int(reg0.get("ops.sim.eval_year")), step=1))
 
-runs = [("Solución definida", sol["cfg"], sol["family"], {**sol["tests"], **(flota["overrides"] if fleet_ok else {})}, sol["name"])]
+# Flota: la fijada en B3 o en «Configurar escenario» si es de esta solución; si no, la que el modelo dimensiona para la
+# alternativa (troncal, feeder y Ruta 3 con la frecuencia del cliente), la misma del Resumen y de Comparar. Sin ella, el
+# feeder de las alternativas con hub no tiene buque y no se anima (Javi 16/12/2026).
+fl_a = gestion.fleet_for(sol, year)
+runs = [("Solución definida", sol["cfg"], sol["family"], {**sol["tests"], **(fl_a["overrides"] if fl_a else {})}, sol["name"])]
 if sol_b != "—":
-    runs.append((sol_b, tb.preset(sol_b), alts.loc[sol_b, "family"], {}, tb.preset_label(sol_b)))
+    sol_b_ = {"preset": sol_b, "cfg": tb.preset(sol_b), "family": str(alts.loc[sol_b, "family"]), "tests": {}, "sc": sc, "name": sol_b}
+    fl_b = gestion.default_fleet(sol_b_, year)[0]
+    runs.append((sol_b, sol_b_["cfg"], sol_b_["family"], dict(fl_b["overrides"]) if fl_b else {}, tb.preset_label(sol_b)))
 
 panels, problems = [], []
 for tag, cfg, family, extra0, title in runs:
@@ -63,12 +71,12 @@ for tag, cfg, family, extra0, title in runs:
         problems.append(f"{title}: " + ((simpy[0] if simpy else "faltan datos de diseño para simularla (define la flota en B3).") if advanced
                                         else "la animación de esta combinación se muestra en la siguiente versión del modelo."))
     animated = {x["line"] for x in run["trace"]}
-    fleets = ", ".join(f"{lib.LINE_NAME.get(l['role'], l['role'])}: {lib.fmt(l['fleet'])} buques cada {lib.fmt(l['headway_days'], 1)} d"
-                       if l["role"] in animated else f"{lib.LINE_NAME.get(l['role'], l['role'])}: sin animar" + (" (faltan datos de diseño)" if advanced else "")
+    name = lambda r, cfg=cfg: gestion.line_label(r, cfg)
+    fleets = ", ".join(f"{name(l['role'])}: {lib.fmt(l['fleet'])} buques cada {lib.fmt(l['headway_days'], 1)} d"
+                       if l["role"] in animated else f"{name(l['role'])}: sin animar" + (" (faltan datos de diseño)" if advanced else "")
                        for l in run["lines"])
-    sub = (f"{lib.STATUS_LABEL[plan.status]}" + (f" · {fleets}" if fleets else "")
-           + (" · islas servidas por feeder sin animar (B3 aún no simula feeders)" if any("Feeders" in n for n in run["notes"]) else ""))
-    panels.append(lib.viewer_panel(run, title, sub))
+    sub = f"{lib.STATUS_LABEL[plan.status]}" + (f" · {fleets}" if fleets else "")
+    panels.append(lib.viewer_panel(run, title, sub, name))
 
 for p_ in problems:
     st.markdown(f'<div class="gls-note" style="color:{lib.RED}">{p_}</div>', unsafe_allow_html=True)
