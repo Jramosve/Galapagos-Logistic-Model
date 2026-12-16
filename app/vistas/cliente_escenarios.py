@@ -101,12 +101,11 @@ with r1[1].container(border=True, height=H1):
     block("Red logística", "B2 · Red", "Qué infraestructura se construye y cómo llega la carga a cada isla.")
     alt_sel = st.selectbox("Alternativa de inversión", alt_ids, index=alt_ids.index(str(alts_t.loc[cur_id, "alternativa"])),
                            format_func=ALT_LABEL.get, key="cli:alt")
-    alt6 = {}
     desc = alts_t[alts_t["alternativa"].astype(str) == alt_sel]["description"].iloc[0]
     st.markdown(f'<div class="gls-note">{desc}</div>', unsafe_allow_html=True)
 
 r2 = st.columns(2)
-H2 = 340 + (80 if alt_sel == "4" else 0)
+H2 = 340
 with r2[0].container(border=True, height=H2):
     block("Operación", "B3 · Operación", "Con qué buque y qué nivel de servicio se abastece a las islas.")
     ves_sel = st.selectbox("Tipo de buque", ves_ids, index=ves_ids.index(str(alts_t.loc[cur_id, "buque"])),
@@ -119,9 +118,9 @@ with r2[0].container(border=True, height=H2):
         st.markdown(f'<div class="gls-note"><b>No es viable con esta alternativa.</b> {"; ".join(ev.violations[:2])}</div>',
                     unsafe_allow_html=True)
     co = st.columns(2)
-    hw = co[0].number_input("Frecuencia mínima (días)", 3.0, 30.0,
+    hw = co[0].number_input("Frecuencia (días entre escalas)", 3.0, 30.0,
                             float(tests.get("ops.contour.max_headway_days", reg0.get("ops.contour.max_headway_days"))), 0.5, format="%.1f", key="cli:hw",
-                            help="Requisito de servicio: cada cuántos días, como máximo, llega un buque a cada isla (intervalo máximo entre escalas)")
+                            help="Cada cuántos días sale un buque en cada línea (troncal y feeder); el modelo calcula los buques que hacen falta")
     e2e_max = co[1].number_input("Plazo máximo de entrega (días)", 5.0, 60.0,
                                  float(tests.get("ops.contour.e2e_max_days", reg0.get("ops.contour.e2e_max_days"))), 1.0, format="%.0f", key="cli:e2e",
                                  help="Desde la entrega en PuertoGal hasta el patio de la isla")
@@ -130,11 +129,6 @@ with r2[0].container(border=True, height=H2):
     trucks_auto = st.radio("Camiones del muelle al centro de desconsolidación", list(TRUCKS), format_func=TRUCKS.get,
                            index=0 if tr0 == 1 else 1, horizontal=True, key="cli:trucks",
                            help="Con los de hoy, si no dan abasto, frenan la descarga aunque el muelle sea más rápido")
-    if alt_sel == "4" and viable:
-        nv0 = int(tests.get("ops.trunk.vessels", reg0.get("ops.trunk.vessels")))
-        alt6["ops.trunk.vessels"] = st.radio("Buques del troncal", [1, 2], index=[1, 2].index(nv0) if nv0 in (1, 2) else 1,
-                                             horizontal=True, key="cli:nv6",
-                                             help="Con 1 buque y salida semanal hacen falta ≥14 kn sobre ~1.400 mn")
 with r2[1].container(border=True, height=H2):
     block("Finanzas", "B4–B5 · Costes y financiero", "Quién invierte, opera y cobra, y bajo qué régimen de visitantes.")
     st.selectbox("Perímetro contractual", ["Sistema completo (hipótesis de partida)"], disabled=True, key="cli:per",
@@ -144,8 +138,6 @@ with r2[1].container(border=True, height=H2):
 if st.button("Aplicar supuestos", type="primary", disabled=not viable):
     tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max, "ops.truck.auto": trucks_auto})
     cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
-    if alt6:
-        tests["ops.trunk.vessels"] = float(alt6["ops.trunk.vessels"])
     st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
                                     "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
                                     "name": tb.preset_label(alt_new)}

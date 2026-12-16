@@ -511,21 +511,31 @@ def line_label(role: str, cfg: dict | None = None) -> str:
 
 # ------------------------------------------------------------------ flota por defecto (dimensionada por el modelo)
 @st.cache_data(show_spinner="Dimensionando la flota de cada línea…", max_entries=64)
-def _default_fleet(sc: str, cfg_items: tuple, family: str, tests_items: tuple, preset: str, year: int):
+def _default_fleet(sc: str, cfg_items: tuple, family: str, tests_items: tuple, preset: str, year: int, freq: float):
     sol = {"preset": preset, "cfg": dict(cfg_items), "family": family, "tests": dict(tests_items), "sc": sc, "name": preset}
-    flota, rows = auto_fleet(sol, year, 50, "nuevos", "servicio", 7.0)
+    flota, rows = auto_fleet(sol, year, 50, "nuevos", "escalas", freq, freq)
     return flota, rows
 
 
-def default_fleet(sol: dict, year: int) -> tuple[dict | None, list[dict]]:
-    """Flota con la que el cliente ve cada alternativa si no ha fijado otra: la operativa actual (alternativa 1) con los
-    buques y el calendario de hoy (registro); el resto, con buques nuevos que el modelo dimensiona para la carga P50 del
-    año y el intervalo máximo entre escalas del cliente (criterio «servicio»)."""
-    if str(sol.get("family", "")) == "1":
+def frequency(sol: dict) -> float:
+    """Frecuencia de escalas de la solución (días): la del cliente si la fijó; si no, la del requisito del registro."""
+    reg = lib.load_scenario(sol.get("sc", "base")).resolved_registry()
+    return float(sol.get("tests", {}).get(FREQ_ID, reg.get(FREQ_ID)))
+
+
+FREQ_ID = "ops.contour.max_headway_days"
+
+
+def default_fleet(sol: dict, year: int, today_for_1: bool = True) -> tuple[dict | None, list[dict]]:
+    """Flota con la que el cliente ve cada alternativa si no ha fijado otra. Todas las líneas (troncal, feeder y Ruta 3)
+    salen con la misma frecuencia (`FREQ_ID`, la del cliente) y el modelo dimensiona los buques nuevos para la carga P50
+    del año: el número de buques es un resultado (comparación homogénea, Javi 16/12/2026). Con `today_for_1`, la operativa
+    actual (alternativa 1) va con los buques y el calendario de hoy (registro)."""
+    if today_for_1 and str(sol.get("family", "")) == "1":
         return None, []
     tests = tuple(sorted((k, float(v)) for k, v in sol.get("tests", {}).items()))
     return _default_fleet(sol.get("sc", "base"), tuple(sorted(sol["cfg"].items())), str(sol["family"]), tests,
-                          str(sol.get("preset", "")), int(year))
+                          str(sol.get("preset", "")), int(year), frequency(sol))
 
 
 def fleet_for(sol: dict, year: int) -> dict | None:
