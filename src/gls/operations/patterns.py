@@ -66,6 +66,7 @@ class Line:
     headway_source: str = ""
     pending: dict[str, str] = field(default_factory=dict)
     load_t_per_day: float = NAN       # productividad de carga en el origen: si se conoce, cada viaje carga su carga ÷ productividad
+    origin_delay_days: float = 0.0    # retraso del zarpe porque la consolidación en PuertoGal no acaba a tiempo
     reception_mean_days: float = NAN  # espera media de la carga en el patio de origen hasta el zarpe (NaN: ventana / 2)
     source_hub: str = ""              # feeder: la carga sale del stock del hub que deja el buque principal (no de la demanda diaria)
 

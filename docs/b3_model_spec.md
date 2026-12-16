@@ -191,3 +191,21 @@ ventanas sueltas de la terminal nueva (`ops.reception.*.gye_terminal_nueva.*`, 5
   / (densidad × utilización) × bruto/neto, en lugar de t/día × permanencia. Sigue en NaN mientras falten densidad,
   utilización, bruto/neto y factor punta.
 - Carga refrigerada: B1 no la separa. Sin `ops.recv.reefer.share` (pedida en data_requests) viaja con la carga media.
+
+## 17. Consolidación en PuertoGal (Javi, 16/12/2026)
+
+La carga llega suelta a PuertoGal y se consolida en contenedores desde que entra. Hoy: unos 2 contenedores/h ≈ 26 t/h
+durante 8 h al día (`ops.consol.t_per_hour`, `ops.consol.hours_per_day`; una cuadrilla equivalente, `ops.consol.crews`).
+Es el principal cuello de botella de hoy: 208 t/día de capacidad frente a ~240 t/día de carga media en 2025 (utilización
+1,15; 1,34 en 2045). Que hoy funcione indica más horas o más gente de lo indicado: dato a confirmar.
+
+- Terminal nueva (regla de recepción, §16): se consolida por orden de llegada a la capacidad de las cuadrillas (fluido).
+  Ritmo necesario para acabar cada escala antes del zarpe = máx. sobre s de (carga que entra desde s) / (ventana − s), y
+  nunca menos que la carga media por día. Con la regla por defecto, 0,63 × carga por escala / 4 días: la ventana
+  concentra el trabajo, así que pide más ritmo que la media diaria.
+- `ops.consol.auto` = 1: el modelo pone las cuadrillas enteras que hacen falta (sin retraso del zarpe). 0: las de hoy,
+  repartidas entre líneas por toneladas; el zarpe se retrasa lo que tarde en acabar (`Line.origin_delay_days`, se suma a
+  la espera en origen y al máximo); si la carga supera la capacidad, la línea no se simula (NaN y nota).
+- Operación actual (Caraguay): solo se informa la utilización; la calibración con los itinerarios SPTMF ya lo incluye.
+- Salida: `OpsResults.extras["consolidation"]` por línea (t/día, t por escala, ritmo necesario, cuadrillas, capacidad,
+  retraso). Pendiente para B4: coste de las cuadrillas (personal) y superficie de consolidación.

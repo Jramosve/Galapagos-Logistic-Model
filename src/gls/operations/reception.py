@@ -147,3 +147,77 @@ def load_rule(reg: Registry) -> ReceptionRule:
 def uses_rule(origin: str) -> bool:
     """La regla se aplica a las líneas que salen de la terminal nueva de PuertoGal (alternativas 3 a 6)."""
     return origin == NEW_TERMINAL
+
+
+# ------------------------------------------------------------------ consolidación en PuertoGal (Javi, 16/12/2026)
+CONSOL_RATE_ID = "ops.consol.t_per_hour"
+CONSOL_HOURS_ID = "ops.consol.hours_per_day"
+CONSOL_CREWS_ID = "ops.consol.crews"
+CONSOL_AUTO_ID = "ops.consol.auto"
+
+
+@dataclass
+class Consolidation:
+    """La carga llega suelta a PuertoGal y se consolida en contenedores desde que entra, a `t_per_hour` por cuadrilla
+    durante `hours_per_day` horas al día. Con `auto` = 1 el modelo pone las cuadrillas que hacen falta para que la
+    consolidación de cada escala acabe antes del zarpe; con 0 se queda con `crews` (las de hoy)."""
+    t_per_hour: float
+    hours_per_day: float
+    crews: float
+    auto: bool
+    pending: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def crew_t_per_day(self) -> float:
+        return self.t_per_hour * self.hours_per_day
+
+
+def load_consolidation(reg: Registry) -> Consolidation:
+    vals = {pid: _get(reg, pid) for pid in (CONSOL_RATE_ID, CONSOL_HOURS_ID, CONSOL_CREWS_ID, CONSOL_AUTO_ID)}
+    pending = {pid: "Consolidación de la carga en PuertoGal" for pid, v in vals.items() if math.isnan(v)}
+    return Consolidation(vals[CONSOL_RATE_ID], vals[CONSOL_HOURS_ID], vals[CONSOL_CREWS_ID],
+                         bool(vals[CONSOL_AUTO_ID] == 1), pending)
+
+
+def arrival_curve(rule: ReceptionRule, cat_share: dict[str, float], x: np.ndarray) -> np.ndarray:
+    """Fracción de la carga de una escala recibida en x días desde que abre su ventana (0 → 1)."""
+    sh = rule.shares(cat_share)
+    out = np.zeros_like(x, dtype=float)
+    for g in rule.groups:
+        a, b = g.first_day - 1, g.last_day
+        out += sh[g.name] * np.clip((x - a) / max(b - a, 1e-9), 0.0, 1.0)
+    return out
+
+
+def required_rate(rule: ReceptionRule, cat_share: dict[str, float], t_per_call: float, headway: float) -> float:
+    """t/día de consolidación para acabar cada escala antes del zarpe: máx. sobre s de (carga que entra desde s) /
+    (ventana − s), y nunca menos que el ritmo medio de llegada (carga por escala / intervalo)."""
+    W = rule.window_days
+    s = np.arange(0.0, W, 0.01)
+    need = (1 - arrival_curve(rule, cat_share, s)) / (W - s)
+    if not (t_per_call == t_per_call and headway == headway and headway > 0):
+        return NAN
+    return float(max(need.max() * t_per_call, t_per_call / headway))
+
+
+def consolidation_delay(rule: ReceptionRule, cat_share: dict[str, float], t_per_call: float, headway: float,
+                        rate_t_per_day: float, cycles: int = 40, dt: float = 0.02) -> float:
+    """Días que la consolidación de una escala acaba después del cierre de la ventana, en régimen (fluido: la carga
+    se consolida por orden de llegada a `rate_t_per_day`; lo que no da tiempo pasa a la escala siguiente). Infinito si
+    la carga media que llega supera la capacidad (la cola crece sin límite)."""
+    if not (t_per_call == t_per_call and rate_t_per_day == rate_t_per_day and headway == headway and headway > 0):
+        return NAN
+    if t_per_call / headway >= rate_t_per_day * (1 - 1e-9):
+        return float("inf")
+    W = rule.window_days
+    t = np.arange(0.0, cycles * headway + W, dt)
+    A = sum(t_per_call * arrival_curve(rule, cat_share, t - k * headway) for k in range(cycles))   # llegadas acumuladas
+    D = np.empty_like(A)                                                                           # consolidado acumulado
+    done = 0.0
+    for n, a in enumerate(A):
+        done = min(a, done + rate_t_per_day * dt) if n else 0.0
+        D[n] = done
+    k = cycles - 2                                                         # una escala en régimen
+    target = (k + 1) * t_per_call
+    finish = t[np.searchsorted(D, target - 1e-6)] - k * headway
+    return max(0.0, float(finish - W))

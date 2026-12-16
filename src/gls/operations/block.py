@@ -17,7 +17,7 @@ from gls.config.registry import Registry
 from gls.contracts import DemandCube, Design, OpsResults, ServicePlan, new_cube
 
 from .patterns import build_lines
-from .reception import load_rule, uses_rule
+from .reception import consolidation_delay, load_consolidation, load_rule, required_rate, uses_rule
 from .sim import simulate
 
 DAYS = np.array([31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31])
@@ -56,6 +56,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     cat_share = dict(zip(t.coords["category"], by_cat / by_cat.sum())) if by_cat.sum() > 0 else None
     lines, notes = build_lines(reg, tables, plan, annual_mean, cat_share)
     out.notes += notes
+    _consolidation(reg, out, lines, annual_mean, cat_share)
     out.pending = {k: v for ln in lines for k, v in ln.pending.items()}
     out.lines = [{"role": ln.role, "type": ln.vessel_type, "headway_days": ln.headway_days, "headway_source": ln.headway_source,
                   "fleet": ln.fleet, "load_days": ln.load_days, "reception_days": ln.reception_days, "islands": ln.islands,
@@ -63,7 +64,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
                  for ln in lines]
     ok = [ln for ln in lines if not any(math.isnan(x) for x in (ln.headway_days, ln.fleet,
                                                                      ln.load_days if math.isnan(ln.load_t_per_day) else ln.load_t_per_day,
-                                                                     ln.reception_days,
+                                                                     ln.reception_days, ln.origin_delay_days,
                                                                      ln.speed_kn) + tuple(s.prod_t_per_day for p in ln.patterns
                                                                                           for s in p.stops if s.islands))]
     for ln in lines:
@@ -168,7 +169,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     F["vessel_occupancy"].values[:] = vocc
     F["contour_compliance"].values[:] = comp
     F["p_gap_gt_autonomy"].values[:] = pgap
-    out.extras = {"e2e_max_days": res["e2e_max"]}
+    out.extras["e2e_max_days"] = res["e2e_max"]
     _reception(reg, out, ok, monthly, islands, cat_share, design)
     out.calibration = cal_rows
     out.n_simulated = n
@@ -211,3 +212,47 @@ def _reception(reg: Registry, out: OpsResults, lines, monthly: np.ndarray, islan
                                                               "headway_days": H, "t_per_call_design": t_design,
                                                               "peak_design_t": rule.peak_t(t_design, H, cat_share)})
     out.extras["reception"] = table
+
+
+def _consolidation(reg: Registry, out: OpsResults, lines, annual_t: dict, cat_share: dict | None) -> None:
+    """Consolidación de la carga suelta en contenedores en PuertoGal (Javi, 16/12/2026), con la carga media del año.
+
+    Terminal nueva: la carga entra por tipos según la regla de recepción y se consolida desde que llega. Con
+    `ops.consol.auto` = 1, cuadrillas = las que hacen falta para acabar cada escala antes del zarpe (sin retraso); con 0,
+    las de hoy, repartidas entre líneas por toneladas, y el zarpe se retrasa lo que tarde en acabar. Si la carga que llega
+    supera la capacidad, la línea no se puede operar (NaN y nota). Operación actual (Caraguay): solo se informa la
+    utilización (la calibración con los itinerarios SPTMF ya incluye lo que tarda hoy)."""
+    rule, cons = load_rule(reg), load_consolidation(reg)
+    if cons.pending or not cat_share:
+        for ln in lines:
+            if uses_rule(ln.origin) and not ln.source_hub:
+                ln.pending.update(cons.pending)
+        return
+    own = [ln for ln in lines if not ln.source_hub]
+    rate_line = {ln.role: sum(annual_t.get(i, 0.0) for i in ln.islands) / 365 for ln in own}
+    total = sum(rate_line.values())
+    rows = []
+    for ln in own:
+        H = ln.headway_days
+        t_call = rate_line[ln.role] * H
+        row = {"line": ln.role, "origin": ln.origin, "t_per_day": rate_line[ln.role], "t_per_call": t_call,
+               "crew_t_per_day": cons.crew_t_per_day, "crews_today": cons.crews,
+               "utilization_today": total / (cons.crews * cons.crew_t_per_day)}
+        if uses_rule(ln.origin) and rule.ok:
+            need = required_rate(rule, cat_share, t_call, H)
+            if cons.auto:
+                crews = math.ceil(need / cons.crew_t_per_day - 1e-9) if need == need else np.nan
+                rate = crews * cons.crew_t_per_day
+            else:
+                crews = cons.crews * rate_line[ln.role] / total if total else np.nan
+                rate = crews * cons.crew_t_per_day
+            delay = consolidation_delay(rule, cat_share, t_call, H, rate)
+            row.update({"required_t_per_day": need, "crews": crews, "rate_t_per_day": rate, "delay_days": delay})
+            if delay == float("inf"):
+                ln.origin_delay_days = np.nan
+                out.notes.append(f"Línea {ln.role}: la consolidación en PuertoGal ({cons.crew_t_per_day:.0f} t/día por cuadrilla) no da "
+                                 f"abasto a {rate_line[ln.role]:.0f} t/día: la carga se acumula sin límite")
+            elif delay == delay:
+                ln.origin_delay_days = delay
+        rows.append(row)
+    out.extras["consolidation"] = rows
