@@ -53,7 +53,7 @@ def town(p, nid, label, anchor="start", dx=14, dy=5):
             f'class="lbl">{label}</text>')
 
 
-SVG_STYLE = (f'<style>.lbl{{font:600 30px "Segoe UI",Arial,sans-serif;fill:#FFFFFF;paint-order:stroke;'
+SVG_STYLE = (f'<style>.lbl{{font:600 30px Manrope,Arial,sans-serif;fill:#FFFFFF;paint-order:stroke;'
              f'stroke:rgba(6,40,74,.55);stroke-width:6px}} .route{{animation:dash 2.5s linear infinite}}'
              f'@keyframes dash{{to{{stroke-dashoffset:-52}}}}</style>')
 
@@ -101,7 +101,7 @@ def svg_figures() -> str:
     p = proj((-94.8, -88.0, -2.3, 1.4))
     return (f'<svg viewBox="0 0 1300 900" preserveAspectRatio="xMidYMid slice">'
             f'<defs><linearGradient id="sea3" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#062A4D"/>'
-            f'<stop offset="1" stop-color="#00A99D"/></linearGradient></defs>'
+            f'<stop offset="1" stop-color="#2C7384"/></linearGradient></defs>'
             f'<rect width="1300" height="900" fill="url(#sea3)"/>'
             f'<path d="{path(coast["galapagos"], p)}" fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.35)" stroke-width="2"/></svg>')
 
@@ -165,9 +165,9 @@ css = f"""
   .slide .bg {{background-size: cover; background-position: center;}}
   .slide .lbl {{font: 600 30px {lib.FONT}; fill: #FFFFFF; paint-order: stroke; stroke: rgba(6,40,74,.55); stroke-width: 6px;}}
   .slide .route {{animation: dash 2.5s linear infinite;}}
-  .slide .shade {{position: absolute; inset: 0; background: linear-gradient(90deg, rgba(6,30,56,.78) 0%, rgba(6,30,56,.35) 42%, rgba(6,30,56,0) 62%);}}
+  .slide .shade {{position: absolute; inset: 0; background: linear-gradient(90deg, rgba(14,36,42,.80) 0%, rgba(14,36,42,.38) 42%, rgba(14,36,42,0) 62%);}}
   .slide .cap {{position: absolute; left: 6%; bottom: calc(26% + 56px); color: #FFFFFF; max-width: 46%; animation: capin {dur}s infinite; animation-delay: inherit;}}
-  .slide .cap h2 {{color: #FFFFFF; font-size: 2.2rem; font-weight: 700; margin: 0 0 8px 0; padding: 0; line-height: 1.15;}}
+  .slide .cap h2 {{color: #FFFFFF; font-family: {lib.SERIF}; font-size: 2.8rem; font-weight: 400; border: none; margin: 0 0 8px 0; padding: 0; line-height: 1.15;}}
   .slide .cap p {{color: rgba(255,255,255,.88); font-size: 1.05rem; margin: 0;}}
   .slide .credit {{position: absolute; right: 16px; bottom: 66px; color: rgba(255,255,255,.7); font-size: .7rem;}}
   @keyframes show {{0% {{opacity: 0}} {fade:.2f}% {{opacity: 1}} {vis_pct:.2f}% {{opacity: 1}} {vis_pct + fade:.2f}% {{opacity: 0}} 100% {{opacity: 0}}}}
@@ -175,24 +175,24 @@ css = f"""
   @keyframes capin {{0% {{opacity: 0}} {fade * 1.6:.2f}% {{opacity: 1}} {vis_pct - fade * 0.3:.2f}% {{opacity: 1}} {vis_pct:.2f}% {{opacity: 0}} 100% {{opacity: 0}}}}
   .top {{position: absolute; left: 6%; top: 9%; z-index: 5; color: #FFFFFF; max-width: 60%;}}
   .top .k {{font-size: .78rem; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(255,255,255,.85);}}
-  .top h1 {{color: #FFFFFF; font-size: 3rem; font-weight: 800; line-height: 1.05; margin: 12px 0 0 0; padding: 0;}}
+  .top h1 {{color: #FFFFFF; font-family: {lib.SERIF}; font-size: 3.8rem; font-weight: 400; line-height: 1.02; margin: 12px 0 0 0; padding: 0;}}
   .go {{position: absolute; left: 6%; bottom: calc(9% + 56px); z-index: 6; display: flex; gap: 14px; width: min(640px, 60%);}}
   .go a {{flex: 1;}}
   .go a {{display: block; text-decoration: none !important; background: rgba(255,255,255,.95); color: {lib.NAVY} !important;
-          border-radius: 12px; padding: 18px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: transform .15s, background .15s;}}
+          border-radius: 16px; padding: 18px 22px; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: transform .15s, background .15s;}}
   .go a:hover {{transform: translateY(-3px); background: #FFFFFF;}}
   .go a b {{display: block; font-size: 1.25rem; color: {lib.NAVY};}}
-  .go a span {{display: block; font-size: .86rem; color: #4A5A6E; margin-top: 2px;}}
-  .go a.alt {{background: {lib.TEAL}; }} .go a.alt b, .go a.alt span {{color: #FFFFFF;}}
+  .go a span {{display: block; font-size: .86rem; color: #47555A; margin-top: 2px;}}
+  .go a.alt {{background: {lib.BLUE}; }} .go a.alt b, .go a.alt span {{color: #FFFFFF;}}
   .dots {{position: absolute; right: 5%; bottom: calc(9% + 56px); z-index: 5; display: flex; gap: 8px;}}
   .dots i {{width: 26px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); position: relative; overflow: hidden;}}
   .dots i::after {{content: ""; position: absolute; inset: 0; background: #FFFFFF; opacity: 0; animation: show {dur}s infinite; animation-delay: inherit;}}
   .foot {{position: absolute; left: 0; right: 0; bottom: 0; height: 56px; z-index: 7; display: flex; align-items: center;
           justify-content: space-between; padding: 0 6%; background: rgba(255,255,255,.94);}}
   .foot img {{height: 30px; margin-right: 22px;}} .foot img.tall {{height: 42px;}} .foot img.wide {{height: 22px;}}
-  .foot span {{font-size: .74rem; color: #6B7B8F;}}
+  .foot span {{font-size: .74rem; color: #67737A;}}
   @media (max-width: 900px) {{ .go {{left: 6%; right: 6%; width: auto; bottom: 22%;}} .slide .cap {{max-width: 88%; bottom: 46%;}}
-                              .top h1 {{font-size: 2rem;}} .top {{max-width: 88%;}} }}
+                              .top h1 {{font-size: 2.6rem;}} .top {{max-width: 88%;}} }}
   @media (prefers-reduced-motion: reduce) {{ .slide, .slide .bg, .dots i::after, .slide .route {{animation: none;}} .slide:first-of-type {{opacity: 1;}} }}
 </style>"""
 

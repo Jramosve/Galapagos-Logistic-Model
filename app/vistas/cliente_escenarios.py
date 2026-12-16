@@ -64,7 +64,7 @@ BLOCK_CSS = f"""<style>
 .gls-blk {{display:flex; align-items:baseline; gap:8px; margin:0 0 2px 0;}}
 .gls-blk b {{color:{lib.NAVY}; font-size:1.0rem; letter-spacing:.2px;}}
 .gls-blk span {{font-size:.72rem; font-weight:600; color:{lib.BLUE}; background:{lib.PALE}; padding:1px 8px; border-radius:10px;}}
-.gls-blk-t {{font-size:.8rem; color:#5A6B80; margin:0 0 8px 0; min-height:2.4em;}}
+.gls-blk-t {{font-size:.8rem; color:#56646A; margin:0 0 8px 0; min-height:2.4em;}}
 </style>"""
 
 
@@ -237,9 +237,9 @@ changes, metrics = gestion.explain(cur, base_sol, k_cur, k_base)
 if not changes:
     st.markdown('<div class="gls-note">Este escenario no cambia ningún supuesto del caso base.</div>', unsafe_allow_html=True)
 for ch in changes:
-    chips = " ".join(f'<span class="gls-pill" style="color:{lib.NAVY};background:#EAF3FB">{b}</span>' for b in ch["bloques"])
-    st.markdown(lib.TABLE_CSS + f'<div style="border-top:1px solid #EEF2F6;padding:8px 0"><b>{ch["input"]}</b>: {ch["base"]} → '
-                f'<b>{ch["ahora"]}</b><br><span style="font-size:.88rem;color:#26364A">{ch["por qué"]}</span><br>{chips}</div>',
+    chips = " ".join(f'<span class="gls-pill" style="color:{lib.NAVY};background:#E6EEEF">{b}</span>' for b in ch["bloques"])
+    st.markdown(lib.TABLE_CSS + f'<div style="border-top:1px solid #F1EDE6;padding:8px 0"><b>{ch["input"]}</b>: {ch["base"]} → '
+                f'<b>{ch["ahora"]}</b><br><span style="font-size:.88rem;color:#1D2A2E">{ch["por qué"]}</span><br>{chips}</div>',
                 unsafe_allow_html=True)
 if metrics:
     lib.label(f"Cifras clave · {year}")

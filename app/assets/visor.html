@@ -3,37 +3,39 @@
 <style>/*LEAFLET_CSS*/</style>
 <script>/*LEAFLET_JS*/</script>
 <style>
-  :root { --navy:#0B2545; --grey:#6B7B8F; --line:#DCE3EB; --red:#C0392B; --amber:#D9822B; --green:#2E8B57; }
+  :root { --navy:#173F49; --grey:#67737A; --line:#E3DED6; --red:#B85F48; --amber:#C9765F; --green:#5E7D4C; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif; color:#26364A; background:#FFFFFF; }
+  @font-face { font-family:Manrope; src:url(app/static/fonts/manrope-latin-400-normal.woff2); font-weight:400; }
+  @font-face { font-family:Manrope; src:url(app/static/fonts/manrope-latin-600-normal.woff2); font-weight:600; }
+  body { margin:0; font-family:Manrope,"Helvetica Neue",Arial,sans-serif; color:#1D2A2E; background:#FFFFFF; }
   .bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:8px 2px 10px 2px; border-bottom:1px solid var(--line); }
   .bar button { font:inherit; font-size:.84rem; border:1px solid var(--navy); background:#FFFFFF; color:var(--navy);
                 border-radius:4px; padding:4px 12px; cursor:pointer; }
   .bar button.main { background:var(--navy); color:#FFFFFF; min-width:96px; }
-  .bar button.on { background:#EAF1F8; font-weight:600; }
+  .bar button.on { background:#E6EEEF; font-weight:600; }
   .bar select { font:inherit; font-size:.84rem; padding:3px 6px; border:1px solid var(--line); border-radius:4px; }
   .bar input[type=range] { flex:1; min-width:180px; accent-color:var(--navy); }
   .clock { font-variant-numeric:tabular-nums; font-weight:600; color:var(--navy); min-width:150px; }
   .lbl { font-size:.72rem; text-transform:uppercase; letter-spacing:.7px; color:var(--grey); }
   .views { display:flex; flex-wrap:wrap; gap:6px; padding:8px 0; }
-  .views button { font:inherit; font-size:.78rem; border:1px solid var(--line); background:#FFFFFF; color:#26364A; border-radius:12px; padding:2px 10px; cursor:pointer; }
+  .views button { font:inherit; font-size:.78rem; border:1px solid var(--line); background:#FFFFFF; color:#1D2A2E; border-radius:12px; padding:2px 10px; cursor:pointer; }
   .views button.on { border-color:var(--navy); color:var(--navy); font-weight:600; }
   .panels { display:flex; gap:14px; }
   .panel { flex:1; min-width:0; }
   .ptitle { font-weight:600; color:var(--navy); font-size:.92rem; margin:2px 0 2px 0; }
   .psub { font-size:.76rem; color:var(--grey); margin-bottom:6px; }
   .map { height:var(--maph); border:1px solid var(--line); border-radius:4px; }
-  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px 14px; padding:8px 0 4px 0; border-bottom:1px solid #EEF2F6; }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:6px 14px; padding:8px 0 4px 0; border-bottom:1px solid #F1EDE6; }
   .stat .v { font-weight:600; color:var(--navy); font-size:.98rem; font-variant-numeric:tabular-nums; }
   .stat .k { font-size:.7rem; color:var(--grey); text-transform:uppercase; letter-spacing:.5px; }
   table { width:100%; border-collapse:collapse; font-size:.8rem; margin-top:4px; }
-  td, th { padding:4px 6px; border-top:1px solid #EEF2F6; text-align:left; }
+  td, th { padding:4px 6px; border-top:1px solid #F1EDE6; text-align:left; }
   th { font-size:.7rem; color:var(--grey); font-weight:600; text-transform:uppercase; letter-spacing:.4px; border-top:none; }
   td.n { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .gauge { height:8px; background:#EEF2F6; border-radius:4px; position:relative; min-width:90px; }
+  .gauge { height:8px; background:#F1EDE6; border-radius:4px; position:relative; min-width:90px; }
   .gauge i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; }
   .gauge b { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--navy); }
-  .legend { font-size:.74rem; color:#4A5A6E; display:flex; flex-wrap:wrap; gap:4px 14px; padding:6px 0 0 0; }
+  .legend { font-size:.74rem; color:#47555A; display:flex; flex-wrap:wrap; gap:4px 14px; padding:6px 0 0 0; }
   .legend span { display:inline-flex; align-items:center; gap:5px; }
   .legend i { display:inline-block; width:14px; height:3px; }
   .legend i.dot { width:9px; height:9px; border-radius:50%; }
@@ -95,7 +97,7 @@ const P = D.panels.map((pd, k) => {
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
               {maxZoom:19, attribution:"Imagen: Esri, Maxar, Earthstar Geographics"}).addTo(map);
   pd.legs.forEach(l => L.polyline(l.pts, {color:l.color, weight:l.w, opacity:.85, dashArray:l.dash || null}).bindTooltip(l.label).addTo(map));
-  pd.nodes.forEach(n => L.circleMarker([n.lat, n.lon], {radius:4, color:"#0B2545", weight:1, fillColor:n.color, fillOpacity:1})
+  pd.nodes.forEach(n => L.circleMarker([n.lat, n.lon], {radius:4, color:"#173F49", weight:1, fillColor:n.color, fillOpacity:1})
                           .bindTooltip(n.name).addTo(map));
   const vessels = pd.vessels.map((v, vi) => {
     v.segs.forEach(s => { if (s.pts) s.geo = prep(s.pts); });
@@ -106,7 +108,7 @@ const P = D.panels.map((pd, k) => {
   const transfers = pd.transfers.map(tr => {
     tr.geo = prep(tr.pts);
     tr.line = L.polyline(tr.pts, {color:tr.color, weight:5, opacity:0}).addTo(map);
-    tr.ms = Array.from({length: tr.n}, () => L.circleMarker(tr.pts[0], {radius:tr.kind === "barge" ? 6 : 4, color:"#0B2545", weight:1,
+    tr.ms = Array.from({length: tr.n}, () => L.circleMarker(tr.pts[0], {radius:tr.kind === "barge" ? 6 : 4, color:"#173F49", weight:1,
                                                                     fillColor:tr.color, fillOpacity:0}).addTo(map));
     return tr;
   });
@@ -195,7 +197,7 @@ function render(ts) {
       const since = lastT == null ? null : t - lastT;
       const ytd = past.reduce((a, d) => a + d[1], 0);
       const frac = since == null ? 0 : Math.min(1, since / (D.autonomy * 2));
-      const col = since == null ? "#C9D3DE" : since > D.autonomy ? "var(--red)" : since > 0.7 * D.autonomy ? "var(--amber)" : "var(--green)";
+      const col = since == null ? "#D6D0C6" : since > D.autonomy ? "var(--red)" : since > 0.7 * D.autonomy ? "var(--amber)" : "var(--green)";
       return `<tr><td style="color:${i.color};font-weight:600">${i.label}</td>
         <td class="n">${since == null ? "sin descarga aún" : fmt(since, 1) + " d"}</td>
         <td><div class="gauge"><i style="width:${frac * 100}%;background:${col}"></i><b style="left:50%"></b></div></td>

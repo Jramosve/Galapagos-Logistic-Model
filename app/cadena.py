@@ -22,8 +22,8 @@ from gls.operations.patterns import FEEDER_DERAT_ID, HUB_ABG_ID
 
 LAND_DAYS = {"gabarra": 0.15, "cruce_canal": 0.15, "terrestre": 0.2}      # como `lib.journey_timeline` (STEP)
 LAND_LABEL = {"gabarra": "Transbordo en gabarra", "cruce_canal": "Cruce del canal de Itabaca", "terrestre": "Camión al centro de desconsolidación"}
-STAGE_COLOR = {"recepcion": lib.NAVY, "reefer": lib.TEAL, "carga": lib.BLUE, "navegacion": "#9CC3E6", "descarga": lib.AMBER,
-               "hub": "#7FC8C1", "tierra": lib.GREY}
+STAGE_COLOR = {"recepcion": lib.NAVY, "reefer": lib.TEAL, "carga": lib.BLUE, "navegacion": "#A9C6CC", "descarga": lib.AMBER,
+               "hub": "#A9BE92", "tierra": lib.GREY}
 STAGE_LEGEND = {"recepcion": "Recepción en Guayaquil", "reefer": "Carga refrigerada", "carga": "Carga del buque",
                 "navegacion": "Navegación", "descarga": "Descarga", "hub": "Hub (cross-dock)", "tierra": "Transbordo y camión"}
 
@@ -158,16 +158,16 @@ def figure(panels: list[dict]) -> go.Figure:
             if i0 >= nr:
                 continue
             if i0 > 0:                       # línea de puntos sutil entre tramos
-                fig.add_hline(y=nr - i0 - 0.5, line=dict(color="#B8C4D2", width=1, dash="dot"), row=k, col=1)
+                fig.add_hline(y=nr - i0 - 0.5, line=dict(color="#CFC8BC", width=1, dash="dot"), row=k, col=1)
             fig.add_annotation(xref=f"x{k} domain" if k > 1 else "x domain", yref=f"y{k}" if k > 1 else "y", x=1, y=nr - 1 - i0,
-                               text=name, showarrow=False, xanchor="right", font=dict(size=10, color="#8A9BB0"))
+                               text=name, showarrow=False, xanchor="right", font=dict(size=10, color="#8C918F"))
         fig.update_yaxes(categoryorder="array", categoryarray=ys[::-1], row=k, col=1, tickfont=dict(size=11))
-    fig.update_xaxes(range=[0, math.ceil(x_max * 1.22) + 0.5], dtick=1 if x_max < 20 else 2, gridcolor="#EEF2F6", zeroline=False,
-                     showticklabels=True, ticks="outside", ticklen=3, tickcolor="#C9D3DE")
+    fig.update_xaxes(range=[0, math.ceil(x_max * 1.22) + 0.5], dtick=1 if x_max < 20 else 2, gridcolor="#F1EDE6", zeroline=False,
+                     showticklabels=True, ticks="outside", ticklen=3, tickcolor="#D6D0C6")
     fig.update_xaxes(title_text="días desde que empieza la recepción de la carga en Guayaquil", row=n, col=1)
     fig.update_layout(uniformtext_minsize=10, uniformtext_mode="show", barmode="overlay", bargap=0.35, height=height, margin=dict(l=10, r=10, t=40, b=40),
                       legend=dict(orientation="h", y=-0.12 if n > 1 else -0.25, x=0.5, xanchor="center", font=dict(size=11)),
-                      plot_bgcolor="white", paper_bgcolor="white", font=dict(family=lib.FONT, color="#26364A"))
+                      plot_bgcolor="white", paper_bgcolor="white", font=dict(family=lib.FONT, color="#1D2A2E"))
     for a in fig.layout.annotations:
         a.update(x=0, xanchor="left", font=dict(size=13, color=lib.NAVY))
     return fig
