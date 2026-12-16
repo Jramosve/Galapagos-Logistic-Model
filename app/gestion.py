@@ -455,8 +455,10 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
         designs[line_label(role, sol["cfg"])] = {"modo": f"{buques} · {criterio}", **d.as_dict()}
         vt = ln.vessel_type
         for st_ in ln.patterns[0].stops:
-            if st_.islands and not _m.isnan(st_.prod_t_per_day):
-                ov[f"ops.prod.{role}.{st_.node}.{st_.option}.t_per_day"] = st_.prod_t_per_day
+            # ritmo del medio de descarga (el tope de los camiones se vuelve a aplicar al construir las líneas)
+            prod = st_.landside.equip_t_per_day if st_.landside is not None else st_.prod_t_per_day
+            if st_.islands and not _m.isnan(prod):
+                ov[f"ops.prod.{role}.{st_.node}.{st_.option}.t_per_day"] = prod
         ov.update({f"ops.sched.{base_id}.headway_days": d.headway_days, f"ops.sched.{base_id}.fleet": d.fleet,
                    f"ops.load.{base_id}.days": d.load_days, f"ops.loadprod.{base_id}.t_per_day": lp,
                    f"net.vessel.{vt}.capacity_t": d.capacity_t, f"net.vessel.{vt}.payload_t": d.cargo_per_call_t,

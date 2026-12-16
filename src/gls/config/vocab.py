@@ -22,7 +22,7 @@ DISTRIBUTIONS = frozenset({"fixed", "triangular", "normal", "lognormal", "empiri
 DISTRIBUTIONS_NEED_RANGE = frozenset({"triangular", "normal", "lognormal"})
 
 UNITS = frozenset({
-    "persons", "visitors/year", "nights/year", "nights/visitor", "t/year", "t/month", "m3/year", "t/m3",
+    "persons", "t/m2", "visitors/year", "nights/year", "nights/visitor", "t/year", "t/month", "m3/year", "t/m3",
     "containers/month", "fraction", "ratio", "days", "hours", "year", "years", "count", "events/year",
     "percentile", "months", "nm", "m", "knots", "USD", "USD/t", "USD/year", "1/year",
     "t/call", "calls/year", "t/day", "t/h", "t/trip", "TEU/trip", "t/TEU", "containers/trip", "km", "minutes", "m2", "USD/TEU",
