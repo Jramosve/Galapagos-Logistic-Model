@@ -127,5 +127,5 @@ st.markdown("""<div class="flow">
   <div><b>1 · Demanda</b>Carga por isla, tipo y mes hasta el final de la concesión, con miles de simulaciones</div>
   <div><b>2 · Red</b>Terminales, buques, hub y muelles de cada alternativa; comprueba que sea viable</div>
   <div><b>3 · Operación</b>Simula un año de escalas, descargas y camiones: plazos, frecuencia y flota</div>
-""" + ("""  <div><b>4 · Costes</b>Inversión y costes de operación de cada alternativa</div>
-""" if advanced else "") + "</div>", unsafe_allow_html=True)
+  <div><b>4 · Costes</b>Inversión y costes de operación de cada alternativa</div>
+</div>""", unsafe_allow_html=True)

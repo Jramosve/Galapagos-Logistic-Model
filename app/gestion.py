@@ -190,11 +190,17 @@ def banner() -> None:
 
 
 # ------------------------------------------------------------------ cifras clave de un escenario
+CAPEX_PLACE = {"continente": "Guayaquil", "islas": "Galápagos", "general": "Contingencias"}
+OPEX_TRAMO = {"continente": "Guayaquil", "maritimo": "Transporte marítimo", "islas": "Galápagos"}
+
+
 def cost_summary(cf, year: int) -> dict:
-    """CapEx inicial y OpEx del año (media de las simulaciones, lente de sistema) y cobertura de las líneas de coste.
-    Con alguna línea pendiente el total es NaN: se informa también la parte ya calculada."""
+    """CapEx inicial y OpEx del año (media de las simulaciones, lente de sistema), su reparto por tramo y la cobertura de
+    las líneas de coste. El recargo insular (CX072) cuenta en Galápagos. Con alguna línea pendiente el total es NaN."""
+    empty = {"capex": np.nan, "opex": np.nan, "capex_known": np.nan, "opex_known": np.nan, "n": 0, "n_ok": 0,
+             "capex_by": {}, "opex_by": {}}
     if cf is None or cf.stub or not len(cf.lines):
-        return {"capex": np.nan, "opex": np.nan, "capex_known": np.nan, "opex_known": np.nan, "n": 0, "n_ok": 0}
+        return empty
     L = cf.lines
     init = ((L["kind"] == "capex") & (L["replacement"] == "")).to_numpy()
     real = (L["naturaleza"] != "transferencia").to_numpy()
@@ -202,11 +208,16 @@ def cost_summary(cf, year: int) -> dict:
     yi = cf.years.index(year) if year in cf.years else None
     cap = np.sum(cf.values[:, :, init & real], axis=(1, 2))
     capk = np.sum(np.nan_to_num(cf.values[:, :, init & real & ok]), axis=(1, 2))
-    op = np.sum(cf.values[:, yi, (L["kind"] == "opex").to_numpy() & real], axis=1) if yi is not None else np.full(len(cf.sims), np.nan)
-    opk = np.sum(np.nan_to_num(cf.values[:, yi, (L["kind"] == "opex").to_numpy() & real & ok]), axis=1) if yi is not None else op
+    opx = (L["kind"] == "opex").to_numpy() & real
+    op = np.sum(cf.values[:, yi, opx], axis=1) if yi is not None else np.full(len(cf.sims), np.nan)
+    opk = np.sum(np.nan_to_num(cf.values[:, yi, opx & ok]), axis=1) if yi is not None else op
     m = lambda a: float(np.mean(a)) if np.isfinite(a).all() else np.nan
+    place = np.where(L["item"] == "CX072", "islas", L["tramo"]).astype(object)
+    capex_by = {lab: m(np.sum(cf.values[:, :, init & real & (place == t)], axis=(1, 2))) for t, lab in CAPEX_PLACE.items()}
+    opex_by = ({lab: m(np.sum(cf.values[:, yi, opx & (L["tramo"] == t).to_numpy()], axis=1)) for t, lab in OPEX_TRAMO.items()}
+               if yi is not None else {})
     return {"capex": m(cap), "opex": m(op), "capex_known": float(np.mean(capk)), "opex_known": float(np.mean(opk)),
-            "n": int(len(L)), "n_ok": int(ok.sum())}
+            "n": int(len(L)), "n_ok": int(ok.sum()), "capex_by": capex_by, "opex_by": opex_by}
 
 
 def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> dict:
@@ -231,6 +242,8 @@ def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> 
     simulated = set(r["calibration"]["line"]) if not r["calibration"].empty else set()
     cf = lib.cost_run(sc, key_cfg, sol["family"], year, 50, tuple(sorted({k: float(v) for k, v in ov.items()}.items())))
     costs = cost_summary(cf, year)
+    d_y = float(np.percentile(s["total"][:, iy], 50))
+    costs["opex_per_t"] = costs["opex"] / d_y if d_y else np.nan
     return {"sc": sc, "year": year, "cfg": dict(sol["cfg"]), "costs": costs, "fleet_ok": fleet_ok,
             "fleet_origin": (flota or {}).get("origen", "") if fleet_ok else "", "plan": plan, "ops": r, "reg": reg,
             "demand_2025": float(np.percentile(s["total"][:, 0], 50)),
@@ -253,8 +266,8 @@ def diagnostics(k: dict) -> list[tuple[str, str]]:
     """Avisos en lenguaje de negocio para no leer resultados preliminares como definitivos."""
     out = []
     plan, r = k["plan"], k["ops"]
-    out.append(("incompleto", "Costes (CapEx y OpEx), resultados financieros (TIR, DSCR) y emisiones aún no se calculan: "
-                              "el modelo todavía no compara alternativas por coste."))
+    out.append(("incompleto", "Resultados financieros (TIR, DSCR, tarifa) y emisiones aún no se calculan: los costes (CapEx y "
+                              "OpEx) se comparan, pero todavía no hay ranking de alternativas."))
     if k["lines_missing"]:
         names = ", ".join(line_label(x, k.get("cfg", {})) for x in k["lines_missing"])
         out.append(("incompleto", f"Sin simular por falta de datos de diseño: {names}. Sus islas no tienen días hasta el patio."))
@@ -282,7 +295,7 @@ def show_diagnostics(items: list[tuple[str, str]]) -> None:
     order = {"incompleto": 0, "aviso": 1, "dato": 2}
     if st.session_state.get("modo") != "Avanzado":
         items = [(lvl, txt.replace("Sin simular por falta de datos de diseño", "Sin simular en esta versión del modelo"))
-                 for lvl, txt in items if lvl != "dato" and not txt.startswith("Costes (CapEx y OpEx)")]
+                 for lvl, txt in items if lvl != "dato" and not txt.startswith("Resultados financieros")]
     html = ""
     for lvl, txt in sorted(items, key=lambda x: order[x[0]]):
         lab, col = LEVEL[lvl]
@@ -349,6 +362,10 @@ def explain(cur: dict, base: dict, k_cur: dict, k_base: dict) -> tuple[list[dict
         row(f"Buques · {line_label(role, cur['cfg'])}", k_base["fleet"].get(role, np.nan), k_cur["fleet"].get(role, np.nan), "")
     row("Carga dentro del plazo", 100 * k_base["comp"], 100 * k_cur["comp"], "%", 0, "más")
     row("Intervalos por encima de la autonomía", 100 * k_base["pgap"], 100 * k_cur["pgap"], "%")
+    cb, cc = k_base["costs"], k_cur["costs"]
+    row("Inversión inicial", cb["capex"] / 1e6, cc["capex"] / 1e6, "M USD")
+    row(f"Coste de operación {k_cur['year']}", cb["opex"] / 1e6, cc["opex"] / 1e6, "M USD/año", 1)
+    row("Coste de operación por tonelada", cb.get("opex_per_t", np.nan), cc.get("opex_per_t", np.nan), "USD/t")
     return changes, metrics
 
 

@@ -1,4 +1,4 @@
-"""1 · Resumen: las cinco preguntas del cliente para el escenario activo."""
+"""1 · Resumen: las cinco preguntas del cliente para el escenario activo (carga, solución, flota, plazos y coste)."""
 import cadena
 import lib
 import gestion
@@ -30,8 +30,11 @@ cards = [
               ("Islas cubiertas", f"{k['coverage']:.0%} de la carga".replace(".", ",") if k["coverage"] == k["coverage"] else "—")]),
 ]
 advanced = st.session_state.get("modo") == "Avanzado"
+cs = k["costs"]
+cost_rows = [(f"Operación {year}", f"{lib.fmt(cs['opex'] / 1e6, 1)} M USD/año"), ("Operación por tonelada", f"{lib.fmt(cs.get('opex_per_t'), 0)} USD/t")]
 if advanced:          # de cara al cliente no se enseñan los bloques en preparación (Javi 14/12/2026)
-    cards.append(lib.card("¿Cuánto cuesta?", "pendiente", "", [("CapEx y OpEx", "B4, en preparación"), ("TIR y DSCR", "B5, pendiente")], lib.GREY))
+    cost_rows.append(("TIR y DSCR", "B5, pendiente"))
+cards.append(lib.card("¿Cuánto cuesta?", lib.fmt(cs["capex"] / 1e6, 0), "M USD de inversión", cost_rows))
 st.markdown(lib.cards(cards, len(cards)), unsafe_allow_html=True)
 
 c1, c2 = st.columns([3, 2], vertical_alignment="center")

@@ -177,3 +177,46 @@ def test_ratio_quantities_and_investment_calendar(monkeypatch):
     capex_years = [cf.years[j] for j in range(len(cf.years)) if cf.values[0, j, i] != 0]
     assert capex_years == [2026, 2027]                                 # dos años de obra antes de 2028
     np.testing.assert_allclose(cf.values[0, cf.years.index(2026), i], cf.values[0, cf.years.index(2027), i])
+
+
+def test_feeder_berths_in_isabela_floreana_for_baltra_hub(tb):
+    """Cadenas 2 y 3: el feeder de Baltra atraca directo en Villamil y Velasco Ibarra (Javi 16/12/2026) → muelle del feeder."""
+    for k in ("2-MP", "3-RORO"):
+        cx, _, _ = active_items(tb, tb.preset(k))
+        sub = cx[cx["id"] == "CX081"]
+        assert set(sub["site"]) == {"isabela", "floreana"}
+    cx, _, _ = active_items(tb, tb.preset("1-MP"))
+    assert "CX081" not in set(cx.get("id", []))
+
+
+def test_scaled_loa_for_vessels_sized_by_the_model():
+    """Sin eslora en el registro, la del buque dimensionado sale por semejanza con el multipropósito de hoy."""
+    from types import SimpleNamespace
+
+    from gls.config.scenario import load_scenario
+    from gls.costs.quantities import Sizing
+    reg = load_scenario("base").resolved_registry()
+    s = Sizing(reg, SimpleNamespace(config={}), SimpleNamespace())
+    ref_l, ref_c = reg.get("net.vessel.multiproposito.loa_m"), reg.get("net.vessel.multiproposito.capacity_t")
+    assert s._scaled_loa("multiproposito") == pytest.approx(ref_l)
+    assert np.isnan(s._scaled_loa("tipo_sin_capacidad"))
+
+
+def test_all_viable_cases_have_capex_and_opex():
+    """Con los costes del registro, el CapEx de las alternativas con obra no tiene NaN y la operativa actual da OpEx completo
+    (el OpEx marítimo de las nuevas necesita la flota que dimensiona la app; el orquestador aún no la itera)."""
+    from gls import orchestrator
+    from gls.config.scenario import load_scenario
+    sc = load_scenario("base")
+    sc.simulation.n_sims = 5
+    sc.alternatives = ["1-MP", "3-MP", "4-MP"]
+    res = orchestrator.run(sc)
+    for a, cf in res.costs.items():
+        L = cf.lines
+        real = (L["naturaleza"] != "transferencia").to_numpy()
+        cap = real & (L["kind"] == "capex").to_numpy()
+        assert not cf.stub and np.isfinite(cf.values[:, :, cap]).all(), a
+        if a == "1-MP":
+            assert np.isfinite(cf.values[:, :, real]).all()
+        else:
+            assert cf.values[:, :, cap].sum() > 0

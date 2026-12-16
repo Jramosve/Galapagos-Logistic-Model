@@ -110,7 +110,7 @@ def test_param_ids_used_in_src_exist_in_registry():
                 "ops.fuel.port_t_per_day", "ops.fuel.sea_t_per_day", "ops.yard.density_t_per_m2", "ops.yard.dwell_days",
                 "ops.yard.gross_net", "ops.yard.max_utilization", "ops.yard.peak_factor",
                 # B4: claves de drivers (no son ids del registro)
-                "cost.qty", "dem.t_year", "dem.t_year.islas", "ops.calls", "ops.port_days", "ops.sea_days",
+                "cost.qty", "dem.t_year", "dem.t_year.islas", "dem.t_waste", "ops.calls", "ops.port_days", "ops.sea_days",
                 "ops.transshipments", "ops.vessels"}  # B2: pendiente; se lee con Lookup y da NaN (data_requests)  # alternativas: senda/dem.vis.* o tasa constante
     from gls.config.sources.cost_inputs import DESIGN, PRIORITY
     optional |= {d[0] for d in DESIGN} | PRIORITY         # B4: pedidos en docs/b4_costes_unitarios.xlsx
