@@ -42,3 +42,5 @@ L_itm_pv,itabaca_muelle,puerto_villamil,maritimo_feeder,0,Feeder Itabaca → Pue
 L_itm_pvi,itabaca_muelle,puerto_velasco_ibarra,maritimo_feeder,0,Feeder Itabaca → Puerto Velasco Ibarra (atraque directo),Javi 11/12/2026 (alternativa 6),supuesto,
 L_pa_pv,puerto_ayora,puerto_villamil,maritimo_feeder,0,Feeder Puerto Ayora → Puerto Villamil (atraque directo),Javi 11/12/2026 (alternativa 6),supuesto,
 L_pa_pvi,puerto_ayora,puerto_velasco_ibarra,maritimo_feeder,0,Feeder Puerto Ayora → Puerto Velasco Ibarra (atraque directo),Javi 11/12/2026 (alternativa 6),supuesto,
+L_bh_pv,baltra_hub,puerto_villamil,maritimo_feeder,0,Feeder de Baltra a Puerto Villamil (atraque directo),Javi 16/12/2026 (sin transbordo en alta mar),supuesto,
+L_bh_pvi,baltra_hub,puerto_velasco_ibarra,maritimo_feeder,0,Feeder de Baltra a Puerto Velasco Ibarra (atraque directo),Javi 16/12/2026 (sin transbordo en alta mar),supuesto,

@@ -84,7 +84,7 @@ tests = dict(sol.get("tests", {}))
 H_BLK = 270          # misma altura en los bloques de cada fila (Javi cuida las alineaciones)
 
 alt_pre = st.session_state.get("cli:alt", str(alts_t.loc[cur_id, "alternativa"]))
-H1 = H_BLK + (85 if alt_pre == "6" else 0)
+H1 = H_BLK
 r1 = st.columns(2)
 with r1[0].container(border=True, height=H1):
     block("Escenario de demanda", "B1 · Demanda", "Carga = población equivalente (residentes y turistas) × consumo por habitante.")
@@ -102,18 +102,11 @@ with r1[1].container(border=True, height=H1):
     alt_sel = st.selectbox("Alternativa de inversión", alt_ids, index=alt_ids.index(str(alts_t.loc[cur_id, "alternativa"])),
                            format_func=ALT_LABEL.get, key="cli:alt")
     alt6 = {}
-    if alt_sel == "6":       # alternativa 6: hub insular (Javi, 11/12/2026)
-        hubs = [o for o in tb.options("ruta3") if o.startswith("feeder_desde_") and o != "feeder_desde_hub"]
-        HUB_LABEL = {"feeder_desde_sc": "San Cristóbal (La Predial)", "feeder_desde_itabaca": "Santa Cruz (Itabaca)",
-                     "feeder_desde_ayora": "Santa Cruz (feeder desde Puerto Ayora)"}
-        cur_hub = sol.get("cfg", {}).get("ruta3") if str(alts_t.loc[cur_id, "alternativa"]) == "6" else None
-        alt6["ruta3"] = st.selectbox("Hub del feeder a Isabela y Floreana", hubs, index=hubs.index(cur_hub) if cur_hub in hubs else 0,
-                                     format_func=lambda o: HUB_LABEL.get(o, o), key="cli:hub6")
     desc = alts_t[alts_t["alternativa"].astype(str) == alt_sel]["description"].iloc[0]
     st.markdown(f'<div class="gls-note">{desc}</div>', unsafe_allow_html=True)
 
 r2 = st.columns(2)
-H2 = 340 + (80 if alt_sel == "6" else 0)
+H2 = 340 + (80 if alt_sel == "4" else 0)
 with r2[0].container(border=True, height=H2):
     block("Operación", "B3 · Operación", "Con qué buque y qué nivel de servicio se abastece a las islas.")
     ves_sel = st.selectbox("Tipo de buque", ves_ids, index=ves_ids.index(str(alts_t.loc[cur_id, "buque"])),
@@ -137,7 +130,7 @@ with r2[0].container(border=True, height=H2):
     trucks_auto = st.radio("Camiones del muelle al centro de desconsolidación", list(TRUCKS), format_func=TRUCKS.get,
                            index=0 if tr0 == 1 else 1, horizontal=True, key="cli:trucks",
                            help="Con los de hoy, si no dan abasto, frenan la descarga aunque el muelle sea más rápido")
-    if alt_sel == "6" and viable:
+    if alt_sel == "4" and viable:
         nv0 = int(tests.get("ops.trunk.vessels", reg0.get("ops.trunk.vessels")))
         alt6["ops.trunk.vessels"] = st.radio("Buques del troncal", [1, 2], index=[1, 2].index(nv0) if nv0 in (1, 2) else 1,
                                              horizontal=True, key="cli:nv6",
@@ -152,7 +145,6 @@ if st.button("Aplicar supuestos", type="primary", disabled=not viable):
     tests.update({"ops.contour.max_headway_days": hw, "ops.contour.e2e_max_days": e2e_max, "ops.truck.auto": trucks_auto})
     cfg = tb.preset(alt_new) if alt_new != sol.get("preset") else sol["cfg"]
     if alt6:
-        cfg = {**cfg, "ruta3": alt6["ruta3"]}
         tests["ops.trunk.vessels"] = float(alt6["ops.trunk.vessels"])
     st.session_state["solucion"] = {"preset": alt_new, "cfg": dict(cfg), "family": tb.preset_family(alt_new), "tests": tests,
                                     "changed": sol.get("changed", []) if alt_new == sol.get("preset") else [], "sc": sc_new,
@@ -176,12 +168,10 @@ fam = str(sol.get("family", ""))
 SERVICE_TXT = {
     "1": "Hoy: dos rutas separadas desde Guayaquil. Las rutas 1-2 llevan la carga de San Cristóbal y Santa Cruz; la Ruta 3, la de "
          "Floreana e Isabela, con su propio buque.",
-    "2": "Una ruta troncal única de Guayaquil al hub de Baltra; desde allí un feeder rota por las islas y Santa Cruz se sirve por "
-         "el canal de Itabaca.",
-    "3": "Las mismas dos rutas de hoy, saliendo de la terminal nueva de PuertoGal.",
-    "4": "Las dos rutas de hoy desde la terminal nueva de PuertoGal, con atraque directo en San Cristóbal y Santa Cruz.",
-    "5": "Ruta troncal única desde la terminal nueva de PuertoGal al hub de Baltra; un feeder rota por las islas.",
-    "6": "Troncal directo de PuertoGal a San Cristóbal y Santa Cruz; desde el hub insular un feeder lleva la carga precintada a "
+    "2": "Una ruta troncal única de Guayaquil al hub de Baltra; desde allí un feeder con atraque directo rota por San Cristóbal, "
+         "Isabela y Floreana, y Santa Cruz se sirve por el canal de Itabaca.",
+    "3": "Ruta troncal única desde la terminal nueva de PuertoGal al hub de Baltra; un feeder con atraque directo rota por las islas.",
+    "4": "Troncal directo de PuertoGal a San Cristóbal y Santa Cruz; desde el hub de San Cristóbal un feeder lleva la carga precintada a "
          "Isabela y Floreana.",
 }
 st.markdown(f'<div class="gls-status">{SERVICE_TXT.get(fam, "")}</div>', unsafe_allow_html=True)

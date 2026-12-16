@@ -176,20 +176,20 @@ def net_svg(fam: str) -> str:
                      for k, (n, rx, ry) in ISL.items())
     lines, marks = "", ""
     trunk, r3, feed = B, A, T
-    if fam in ("1", "3", "4"):
+    if fam == "1":
         lines = seg("gye", "sc", trunk) + seg("sc", "sz", trunk) + seg("gye", "flo", r3, "6 4") + seg("flo", "isa", r3, "6 4")
-    elif fam in ("2", "5"):
+    elif fam in ("2", "3"):
         lines = (seg("gye", "baltra", trunk) + seg("baltra", "sc", feed, "4 3") + seg("sc", "flo", feed, "4 3")
                  + seg("flo", "isa", feed, "4 3") + seg("baltra", "sz", "#8C918F", "2 2"))
         marks += f'<rect x="{XY["baltra"][0] - 7}" y="{XY["baltra"][1] - 7}" width="14" height="14" fill="{T}" rx="3"/>'
         marks += f'<text x="{XY["baltra"][0]}" y="{XY["baltra"][1] - 11}" font-size="9" text-anchor="middle" fill="{N}" font-weight="700">Hub Baltra</text>'
-    elif fam == "6":
+    elif fam == "4":
         lines = seg("gye", "sc", trunk) + seg("sc", "sz", trunk) + seg("sc", "isa", feed, "4 3") + seg("isa", "flo", feed, "4 3")
         marks += f'<rect x="{XY["sc"][0] - 6}" y="{XY["sc"][1] - 6}" width="12" height="12" fill="{T}" rx="3"/>'
-    if fam in ("4", "6"):
+    if fam == "4":
         for k in ("sc", "sz"):
             marks += f'<rect x="{XY[k][0] - 4}" y="{XY[k][1] - 4}" width="8" height="8" fill="{N}"/>'
-    new_t = fam in ("3", "4", "5", "6")
+    new_t = fam in ("3", "4")
     gx, gy = XY["gye"]
     gye = (f'<circle cx="{gx}" cy="{gy}" r="9" fill="{N if new_t else "#FFFFFF"}" stroke="{N}" stroke-width="2"/>'
            f'<text x="{gx}" y="{gy + 22}" font-size="9.5" text-anchor="middle" fill="{N}" font-weight="700">Guayaquil</text>'
@@ -198,13 +198,11 @@ def net_svg(fam: str) -> str:
             f'{land}{lines}{marks}{labels}{gye}</svg>')
 
 
-ALT_TXT = {
+ALT_TXT = {      # cuatro cadenas logísticas sin transbordo en alta mar (Javi 16/12/2026)
     "1": ("Operativa actual", "Caraguay, fondeo con gabarras y Ruta 3 aparte"),
-    "2": ("Hub en Baltra", "Una escala en Baltra y feeder a las islas"),
-    "3": ("Mejora en PuertoGal", "Terminal nueva en Guayaquil; islas como hoy"),
-    "4": ("PuertoGal + muelles", "Terminal nueva y atraque directo en San Cristóbal y Santa Cruz"),
-    "5": ("Baltra + PuertoGal", "Terminal nueva y hub en Baltra con feeder"),
-    "6": ("Troncal directo + hub insular", "Atraque en San Cristóbal y Santa Cruz; feeder a Isabela y Floreana"),
+    "2": ("Hub en Baltra", "Una escala en Baltra y feeder con atraque directo en las islas"),
+    "3": ("Baltra + PuertoGal", "Terminal nueva en Guayaquil y hub en Baltra con feeder"),
+    "4": ("PuertoGal + muelles, hub en San Cristóbal", "Atraque directo en San Cristóbal y Santa Cruz; feeder a Isabela y Floreana"),
 }
 
 
