@@ -37,6 +37,40 @@ if advanced:          # de cara al cliente no se enseñan los bloques en prepara
 cards.append(lib.card("¿Cuánto cuesta?", lib.fmt(cs["capex"] / 1e6, 0), "M USD de inversión", cost_rows))
 st.markdown(lib.cards(cards, len(cards)), unsafe_allow_html=True)
 
+# ---------------------------------------------------------------- coste de operación en USD corrientes con IPC (Javi 16/12/2026)
+cp = k["cost_path"]
+y_end = int(k["reg"].get("fin.horizon.start_year") + k["reg"].get("fin.horizon.years") - 1)
+cp = cp[(cp["Año"] >= int(k["reg"].get("fin.horizon.start_year"))) & (cp["Año"] <= y_end)]
+if len(cp) and cp["OpEx nominal (USD)"].notna().any():
+    import plotly.graph_objects as go
+
+    y0_, y1_ = int(cp["Año"].iloc[0]), int(cp["Año"].iloc[-1])
+    lib.label(f"Coste de operación {y0_}–{y1_} · USD corrientes con IPC")
+    g1, g2 = st.columns([3, 2], vertical_alignment="center")
+    nom, con = cp["OpEx nominal (USD)"] / 1e6, cp["OpEx constante (USD)"] / 1e6
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=cp["Año"], y=con, name=f"USD constantes de {int(k['reg'].get('fin.cpi.base_year'))}", mode="lines",
+                             line=dict(color=lib.GREY, width=2, dash="dot"),
+                             hovertemplate="%{x}: %{y:,.1f} M USD constantes<extra></extra>"))
+    fig.add_trace(go.Scatter(x=cp["Año"], y=nom, name="USD corrientes (nominales)", mode="lines", line=dict(color=lib.BLUE, width=3),
+                             hovertemplate="%{x}: %{y:,.1f} M USD corrientes<extra></extra>"))
+    lib.style_fig(fig, height=340)
+    fig.update_layout(showlegend=False, margin=dict(t=34, b=36, l=64, r=130))
+    fig.update_yaxes(title_text="M USD al año", tickformat=",.0f", rangemode="tozero")
+    lib.end_label(fig, y1_, float(nom.iloc[-1]), "Nominal", lib.BLUE)
+    lib.end_label(fig, y1_, float(con.iloc[-1]), "Constante", lib.GREY)
+    g1.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    rate = float(k["reg"].get("fin.cpi.rate"))
+    mult = float(nom.iloc[-1] / nom.iloc[0]) if nom.iloc[0] else float("nan")
+    rows = "".join(f'<div class="row"><span>{a}</span><span>{b}</span></div>' for a, b in [
+        (f"Operación {y0_}", f"{lib.fmt(nom.iloc[0], 1)} M USD"), (f"Operación {y1_}", f"{lib.fmt(nom.iloc[-1], 1)} M USD"),
+        (f"Crecimiento {y0_}–{y1_}", f"× {lib.fmt(mult, 2)}"), ("IPC anual", f"{lib.fmt(rate * 100, 1)} %"),
+        (f"Suma {y0_}–{y1_}", f"{lib.fmt(nom.sum(), 0)} M USD")])
+    g2.markdown(lib.CARD_CSS + f'<div class="gls-card">{rows}</div>', unsafe_allow_html=True)
+    g2.markdown(f'<div class="gls-note">El coste de operación crece con la carga y con los precios. La línea punteada es el coste '
+                f"en USD constantes de {int(k['reg'].get('fin.cpi.base_year'))}; la continua lo pasa a USD corrientes con un IPC "
+                f"del {lib.fmt(rate * 100, 1)} % anual, el mismo con el que se actualizarán las tarifas.</div>", unsafe_allow_html=True)
+
 c1, c2 = st.columns([3, 2], vertical_alignment="center")
 with c1:
     lib.label("La red de esta solución")

@@ -254,7 +254,7 @@ def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> 
     costs = cost_summary(cf, year)
     d_y = float(np.percentile(s["total"][:, iy], 50))
     costs["opex_per_t"] = costs["opex"] / d_y if d_y else np.nan
-    return {"sc": sc, "year": year, "cfg": dict(sol["cfg"]), "costs": costs, "fleet_ok": fleet_ok,
+    return {"sc": sc, "year": year, "cfg": dict(sol["cfg"]), "costs": costs, "cost_path": lib.cost_path(cf, reg), "fleet_ok": fleet_ok,
             "fleet_origin": (flota or {}).get("origen", "") if fleet_ok else "", "plan": plan, "ops": r, "reg": reg,
             "demand_2025": float(np.percentile(s["total"][:, 0], 50)),
             "demand_p50": float(np.percentile(s["total"][:, iy], 50)), "demand_p90": float(np.percentile(s["total"][:, iy], 90)),

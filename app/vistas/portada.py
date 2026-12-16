@@ -22,6 +22,7 @@ cargo = reg.get("dem.cargo.in.2025.total")
 res = reg.get("dem.pop.res.total")
 vis = reg.get("dem.visitors.total.2025")
 dist = reg.get("net.dist.caraguay.sc_fondeo.nm")
+start_year = int(reg.get("fin.horizon.start_year"))
 end_year = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
 n_alt = tb.alternatives["alternativa"].nunique()
 coast = json.loads((DIR / "costas.json").read_text())
@@ -174,7 +175,7 @@ css = f"""
   @keyframes drift {{0% {{transform: scale(1.0)}} {vis_pct + fade:.2f}% {{transform: scale(1.08)}} 100% {{transform: scale(1.08)}}}}
   @keyframes capin {{0% {{opacity: 0}} {fade * 1.6:.2f}% {{opacity: 1}} {vis_pct - fade * 0.3:.2f}% {{opacity: 1}} {vis_pct:.2f}% {{opacity: 0}} 100% {{opacity: 0}}}}
   .top {{position: absolute; left: 6%; top: 9%; z-index: 5; color: #FFFFFF; max-width: 60%;}}
-  .top .k {{font-size: .78rem; letter-spacing: 2.4px; text-transform: uppercase; color: rgba(255,255,255,.85);}}
+  .top .k {{font-size: .95rem; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,255,255,.85);}}
   .top h1 {{color: #FFFFFF; font-family: {lib.SERIF}; font-size: 3.8rem; font-weight: 400; line-height: 1.02; margin: 12px 0 0 0; padding: 0;}}
   .go {{position: absolute; left: 6%; bottom: calc(9% + 56px); z-index: 6; display: flex; gap: 14px; width: min(640px, 60%);}}
   .go a {{flex: 1;}}
@@ -201,13 +202,13 @@ for i, (bg, title, sub, credit) in enumerate(slides):
     html += (f'<div class="slide" style="animation-delay:{i * T}s">{bg}<div class="shade"></div>'
              f'<div class="cap"><h2>{title}</h2><p>{sub}</p></div>'
              + (f'<div class="credit">{credit}</div>' if credit else "") + "</div>")
-html += ('<div class="top"><div class="k">APP · Sistema logístico de abastecimiento de Galápagos</div>'
-         f'<h1>Abastecer las islas,<br>hoy y hasta {end_year}</h1></div>'
+html += ('<div class="top"><div class="k">Modelo SLAG</div>'      # titular de Javi (16/12/2026)
+         '<h1>Para que la vida en las islas<br>nunca se detenga</h1></div>'
          '<div class="go">'
          '<a href="contexto" target="_self"><b>El proyecto →</b><span>Objetivo, contexto, demanda y alternativas</span></a>'
          '<a class="alt" href="tu_escenario" target="_self"><b>El modelo →</b><span>Monta tu escenario y mira los resultados</span></a>'
          "</div>"
          '<div class="dots">' + "".join(f'<i style="animation-delay:{i * T}s"></i>' for i in range(N)) + "</div>")
 logos = lib._logo("alg", "ALG") + lib._logo("caf", "CAF", "tall") + lib._logo("galapagos", "Galápagos", "wide")
-html += (f'<div class="foot"><div>{logos}</div><span>Modelo de alternativas · versión preliminar</span></div></div>')
+html += (f'<div class="foot"><div>{logos}</div><span>SLAG · Sistema Logístico de Abastecimiento de Galápagos · horizonte {start_year}–{end_year} · versión preliminar</span></div></div>')
 st.html(css + html)

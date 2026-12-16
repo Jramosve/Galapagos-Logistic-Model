@@ -993,6 +993,27 @@ def cost_run(scenario: str, config_items: tuple, family: str, year: int, n_sims:
     return costs.run(reg, plan, des, o, d, tables=tables())
 
 
+def cost_path(cf, reg) -> pd.DataFrame:
+    """Senda anual del coste (lente de sistema, media de las simulaciones) en USD constantes y corrientes, desde el
+    inicio de la operación: OpEx, CapEx (inicial y reposiciones) e índice de IPC (Javi 16/12/2026). Con alguna línea
+    sin cifra el total del año es NaN."""
+    from gls.finance import cpi_index, nominal_costs
+
+    cols = ["Año", "Índice IPC", "OpEx constante (USD)", "OpEx nominal (USD)", "CapEx constante (USD)", "CapEx nominal (USD)"]
+    if cf is None or cf.stub or not len(cf.lines):
+        return pd.DataFrame(columns=cols)
+    L = cf.lines
+    real = (L["naturaleza"] != "transferencia").to_numpy()
+    ox = (L["kind"] == "opex").to_numpy() & real
+    cx = (L["kind"] == "capex").to_numpy() & real
+    nom = nominal_costs(cf, reg)
+    m = lambda a: np.mean(np.sum(a, axis=2), axis=0)          # NaN si falta alguna línea: nunca se rellena con 0
+    df = pd.DataFrame({"Año": cf.years, "Índice IPC": cpi_index(reg, cf.years),
+                       "OpEx constante (USD)": m(cf.values[:, :, ox]), "OpEx nominal (USD)": m(nom[:, :, ox]),
+                       "CapEx constante (USD)": m(cf.values[:, :, cx]), "CapEx nominal (USD)": m(nom[:, :, cx])}, columns=cols)
+    return df.reset_index(drop=True)
+
+
 def itineraries() -> pd.DataFrame:
     """Tiempos de cada viaje de los itinerarios SPTMF (días), una fila por buque y viaje."""
     d = pd.read_csv(PROJECT_ROOT / "data" / "inputs" / "operations" / "itinerarios_2026.csv", parse_dates=["date"])
@@ -1469,6 +1490,8 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
                 **({"Estado": Lc["status"], "Falta": Lc["pending"]} if internal else {})})[ox]
             if not internal:         # de cara al cliente, sin líneas sin cifra (p. ej. el canon, que fija B5)
                 sheets[f"B4 Operación {year}"] = sheets[f"B4 Operación {year}"].dropna(subset=["Coste del año (USD)"])
+        # senda anual en USD constantes y corrientes con el IPC del registro (Javi 16/12/2026)
+        sheets["B4 Senda anual (IPC)"] = cost_path(cf, reg)
     if internal:                     # notas, checks, estado de los datos y datos pendientes: solo uso interno de ALG
         sheets["B3 Notas"] = pd.DataFrame({"Nota": r["notes"]})
         sheets["Checks"] = checks(scenario)

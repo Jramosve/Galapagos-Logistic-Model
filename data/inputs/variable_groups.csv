@@ -94,3 +94,4 @@ cost.wage.level,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Gal�
 ops.recv,Operaci처n,B3,Recepci처n por tipo de carga en la terminal nueva,21,,Assumption ALG
 ops.consol,Operaci처n,B3,Consolidaci처n en PuertoGal,22,,Input
 ops.consol.auto,Operaci처n,B3,Requisitos de servicio (los fija el cliente),41,,Assumption ALG
+fin.cpi,OpEx,B5,IPC: precios corrientes de costes e ingresos,20,,Input
