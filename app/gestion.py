@@ -191,7 +191,7 @@ def banner() -> None:
 
 # ------------------------------------------------------------------ cifras clave de un escenario
 CAPEX_PLACE = {"continente": "Guayaquil", "islas": "Galápagos", "general": "Contingencias"}
-OPEX_TRAMO = {"continente": "Guayaquil", "maritimo": "Transporte marítimo", "islas": "Galápagos"}
+OPEX_TRAMO = {"continente": "Guayaquil", "maritimo": "Transporte marítimo", "islas": "Galápagos", "general": "Margen"}
 
 
 def cost_summary(cf, year: int) -> dict:

@@ -189,14 +189,16 @@ def check_cost_coverage(cf=None) -> CheckResult:
 
 
 def check_cost_structure(cf=None) -> CheckResult:
-    """Check B4.estructura: margen solo en el tramo marítimo, overheads por sociedad y CapEx sin transferencias."""
+    """Check B4.estructura: un solo margen, sobre toda la cadena (tramo general, Javi 16/12/2026), overheads por sociedad
+    y CapEx sin transferencias."""
     name = "B4.estructura"
     if cf is None or cf.stub or len(cf.lines) == 0:
         return _skip(name, "líneas de coste (B4)")
     L = cf.lines
     issues = []
-    if ((L["item"].isin(L.loc[L["qty_key"] == "margin", "item"])) & (L["tramo"] != "maritimo")).any():
-        issues.append("Margen del armador fuera del tramo marítimo")
+    marg = L[L["qty_key"] == "margin"]
+    if len(marg) > 1 or (marg["tramo"] != "general").any():
+        issues.append("El margen debe ser una sola línea sobre toda la cadena (tramo general)")
     if ((L["partida"] == "Overheads") & (L["tramo"] != "sociedad")).any():
         issues.append("Overheads asignados a un tramo en vez de a la sociedad")
     if ((L["kind"] == "capex") & (L["naturaleza"] == "transferencia")).any():

@@ -89,7 +89,7 @@ else:
 
 # ---------------------------------------------------------------- inversión y coste de operación por tramo (Javi 16/12/2026)
 
-PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C"}
+PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C", "Margen": "#B8AE9C"}
 names = list(details)
 for key, title, unit in (("capex_by", "Inversión por tramo", "M USD"),
                          ("opex_by", f"Coste de operación {year} por tramo", "M USD/año")):
