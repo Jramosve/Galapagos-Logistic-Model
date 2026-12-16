@@ -23,10 +23,10 @@ for b in blocks.itertuples():
     if b.block == "CHK" or (b.status != "Operativo" and st.session_state.get("modo") != "Avanzado"):
         continue                         # de cara al cliente solo los bloques operativos (Javi 14/12/2026)
     on = b.status == "Operativo"
-    chips.append(f'<div style="flex:1;border-top:3px solid {lib.NAVY if on else "#C9D3DE"};padding:6px 8px 4px 0">'
+    chips.append(f'<div style="flex:1;border-top:3px solid {lib.NAVY if on else "#D6D0C6"};padding:6px 8px 4px 0">'
                  f'<div style="font-weight:700;color:{lib.NAVY}">{b.block} · {b.name}</div>'
-                 f'<div style="font-size:.78rem;color:#4A5A6E;line-height:1.3">{b.question}</div>'
-                 f'<div style="font-size:.72rem;margin-top:4px;color:{lib.GREEN if on else "#8A9BB0"};font-weight:600">{b.status}</div></div>')
+                 f'<div style="font-size:.78rem;color:#47555A;line-height:1.3">{b.question}</div>'
+                 f'<div style="font-size:.72rem;margin-top:4px;color:{lib.GREEN if on else "#8C918F"};font-weight:600">{b.status}</div></div>')
 st.markdown('<div style="display:flex;gap:14px;margin:6px 0 18px 0">' + "".join(chips) + "</div>", unsafe_allow_html=True)
 
 st.subheader("Cómo leer las tablas")

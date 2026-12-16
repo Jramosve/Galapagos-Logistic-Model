@@ -182,8 +182,8 @@ def banner() -> None:
              (cur is not None and cur.get("sc", "base") != sc.get("sc", "base")))
     lock = " · protegido" if sc.get("bloqueado") else ""
     st.markdown(f'<div class="gls-status">Escenario: <b>{sc["nombre"]}</b>{lock}'
-                + (' · <span style="color:#F0A04B">con cambios sin guardar</span>' if dirty else "")
-                + (f' · <span style="color:#F0A04B">{len(lib.current_edits())} dato(s) editado(s) en «Datos y fuentes»</span>'
+                + (' · <span style="color:#C99A4B">con cambios sin guardar</span>' if dirty else "")
+                + (f' · <span style="color:#C99A4B">{len(lib.current_edits())} dato(s) editado(s) en «Datos y fuentes»</span>'
                    if lib.current_edits() else "")
                 + f'<br><span class="gls-note">Solución: {sol["name"]} · demanda: {lib.SCENARIO_LABEL.get(sol.get("sc", "base"), sol.get("sc"))}'
                 f' · modelo {model_version()}</span></div>', unsafe_allow_html=True)
@@ -286,9 +286,9 @@ def show_diagnostics(items: list[tuple[str, str]]) -> None:
     html = ""
     for lvl, txt in sorted(items, key=lambda x: order[x[0]]):
         lab, col = LEVEL[lvl]
-        html += (f'<div style="display:flex;gap:12px;padding:6px 0;border-top:1px solid #EEF2F6;font-size:.88rem">'
-                 f'<span class="gls-pill" style="color:{col};background:#F7FAFD;min-width:128px;text-align:center">{lab}</span>'
-                 f'<span style="color:#26364A">{txt}</span></div>')
+        html += (f'<div style="display:flex;gap:12px;padding:6px 0;border-top:1px solid #F1EDE6;font-size:.88rem">'
+                 f'<span class="gls-pill" style="color:{col};background:#FAF8F4;min-width:128px;text-align:center">{lab}</span>'
+                 f'<span style="color:#1D2A2E">{txt}</span></div>')
     st.markdown(lib.TABLE_CSS + html, unsafe_allow_html=True)
 
 

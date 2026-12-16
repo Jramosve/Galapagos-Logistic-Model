@@ -50,6 +50,8 @@ pytest
 
 ## Dashboard
 
+Estilo (Javi, 16/12/2026): fondo arena, azul Pacífico, verde palo santo y coral puntual; Instrument Serif en los títulos grandes y Manrope en el resto (fuentes OFL en `app/static/fonts`, sin internet). Tema en `.streamlit/config.toml`; tarjetas, menú lateral y cabecera en `app/lib.py`. La foto de la cabecera sale de `app/static/cabecera/` (ver su `LEEME.md`).
+
 ```bash
 pip install -e ".[app]"
 streamlit run app/Inicio.py

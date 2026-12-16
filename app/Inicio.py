@@ -16,32 +16,34 @@ import streamlit as st
 st.set_page_config(page_title="Modelo logístico · Galápagos", page_icon=str(HERE / "assets" / "logos" / "alg.png"),
                    layout="wide")
 V = HERE / "vistas"
+# Marca del menú lateral (texto blanco sobre el azul petróleo) e icono para el menú plegado
+st.logo(str(HERE / "assets" / "logos" / "marca_menu.png"), icon_image=str(HERE / "assets" / "logos" / "marca_icono.png"), size="large")
 st.session_state.setdefault("modo", "Estándar")
 st.sidebar.radio("Vista", ["Estándar", "Avanzado"], key="modo",
                  help="Estándar: lo que necesita el cliente para decidir. Avanzado: además, los parámetros y el detalle de cada bloque.")
 pages = {
     "Presentación": [
-        st.Page(str(V / "portada.py"), title="Portada", default=True),
-        st.Page(str(V / "contexto.py"), title="Objetivo y contexto"),
+        st.Page(str(V / "portada.py"), icon=":material/home:", title="Portada", default=True),
+        st.Page(str(V / "contexto.py"), icon=":material/flag:", title="Objetivo y contexto"),
     ],
     "Resultados": [
-        st.Page(str(V / "tu_escenario.py"), title="Tu escenario"),
-        st.Page(str(V / "cliente_resumen.py"), title="1 · Resumen"),
-        st.Page(str(V / "cliente_escenarios.py"), title="2 · Configurar escenario"),
-        st.Page(str(V / "cliente_comparar.py"), title="3 · Comparar alternativas"),
+        st.Page(str(V / "tu_escenario.py"), icon=":material/explore:", title="Tu escenario"),
+        st.Page(str(V / "cliente_resumen.py"), icon=":material/bar_chart:", title="1 · Resumen"),
+        st.Page(str(V / "cliente_escenarios.py"), icon=":material/tune:", title="2 · Configurar escenario"),
+        st.Page(str(V / "cliente_comparar.py"), icon=":material/compare_arrows:", title="3 · Comparar alternativas"),
     ],
     "El modelo en detalle": [
-        st.Page(str(V / "resumen.py"), title="4 · Simulador"),
-        st.Page(str(V / "variables.py"), title="5 · Datos y fuentes"),
-        st.Page(str(V / "validacion.py"), title="6 · Validación y exportación" if st.session_state["modo"] == "Avanzado" else "6 · Exportar resultados"),
+        st.Page(str(V / "resumen.py"), icon=":material/directions_boat:", title="4 · Simulador"),
+        st.Page(str(V / "variables.py"), icon=":material/database:", title="5 · Datos y fuentes"),
+        st.Page(str(V / "validacion.py"), icon=":material/download:", title="6 · Validación y exportación" if st.session_state["modo"] == "Avanzado" else "6 · Exportar resultados"),
     ],
 }
 if st.session_state["modo"] == "Avanzado":
     pages["Modo técnico"] = [
-        st.Page(str(V / "demanda.py"), title="B1 · Demanda"),
-        st.Page(str(V / "red.py"), title="B2 · Red logística"),
-        st.Page(str(V / "operacion.py"), title="B3 · Operación"),
-        st.Page(str(V / "costes.py"), title="B4 · Costes"),
+        st.Page(str(V / "demanda.py"), icon=":material/trending_up:", title="B1 · Demanda"),
+        st.Page(str(V / "red.py"), icon=":material/hub:", title="B2 · Red logística"),
+        st.Page(str(V / "operacion.py"), icon=":material/schedule:", title="B3 · Operación"),
+        st.Page(str(V / "costes.py"), icon=":material/payments:", title="B4 · Costes"),
     ]
 # «Tu escenario» es una página previa (se entra desde la portada): no sale en el menú (Javi 15/12/2026)
 st.markdown('<style>[data-testid="stSidebarNav"] li:has(a[href$="/tu_escenario"]) {display:none !important;}</style>',

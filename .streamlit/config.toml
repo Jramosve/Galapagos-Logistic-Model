@@ -1,13 +1,56 @@
+# Estilo «cuaderno de expedición convertido en sala de control» (Javi, 16/12/2026, opción B):
+# arena neutra, azul Pacífico, verde palo santo y coral puntual. Instrument Serif solo en títulos grandes
+# (ver app/lib.py, CSS); Manrope para el resto. Fuentes OFL empaquetadas en app/static/fonts (sin internet).
 [theme]
 base = "light"
-primaryColor = "#0070C0"
-backgroundColor = "#FFFFFF"
-secondaryBackgroundColor = "#F2F7FC"
-textColor = "#0A2F5C"
-font = "sans serif"
+primaryColor = "#1F5C6B"
+backgroundColor = "#F4F1EC"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1D2A2E"
+borderColor = "#E3DED6"
+linkColor = "#1F5C6B"
+greenColor = "#6E8B5A"
+redColor = "#C9765F"
+blueColor = "#1F5C6B"
+font = "Manrope, 'Helvetica Neue', Arial, sans-serif"
+headingFont = "Manrope, 'Helvetica Neue', Arial, sans-serif"
+baseRadius = "12px"
+buttonRadius = "12px"
+showSidebarBorder = false
+dataframeHeaderBackgroundColor = "#F4F1EC"
+chartCategoricalColors = ["#1F5C6B", "#6E8B5A", "#C9765F", "#8FB3BC", "#B9A27A", "#5E6E74"]
+
+[[theme.fontFaces]]
+family = "Manrope"
+url = "app/static/fonts/manrope-latin-400-normal.woff2"
+weight = 400
+[[theme.fontFaces]]
+family = "Manrope"
+url = "app/static/fonts/manrope-latin-500-normal.woff2"
+weight = 500
+[[theme.fontFaces]]
+family = "Manrope"
+url = "app/static/fonts/manrope-latin-600-normal.woff2"
+weight = 600
+[[theme.fontFaces]]
+family = "Manrope"
+url = "app/static/fonts/manrope-latin-700-normal.woff2"
+weight = 700
+[[theme.fontFaces]]
+family = "Instrument Serif"
+url = "app/static/fonts/instrument-serif-latin-400-normal.woff2"
+weight = 400
+
+[theme.sidebar]
+backgroundColor = "#173F49"
+secondaryBackgroundColor = "#1F4D58"
+textColor = "#E4ECEE"
+primaryColor = "#2C7384"
+borderColor = "#2A5965"
 
 [server]
 headless = true
+enableStaticServing = true
 
 [client]
 toolbarMode = "viewer"
