@@ -44,6 +44,11 @@ else:
         items.append((s["nombre"], sol, f or "auto"))
 
 rows, details, designs = [], {}, {}
+
+
+def _rot(des: dict, cfg: dict) -> float:
+    """Viaje redondo del troncal (días) según la flota dimensionada; NaN si la flota es la de hoy (sin diseño)."""
+    return float(des.get(gestion.line_label("principal", cfg), {}).get("rotation_days", np.nan))
 items_cfg = {name: sol["cfg"] for name, sol, _ in items}
 with st.spinner("Simulando cada alternativa…"):
     for name, sol, f in items:
@@ -61,6 +66,8 @@ with st.spinner("Simulando cada alternativa…"):
                      "Cobertura de la simulación": "completa" if complete else
                      (f"parcial: {cov:.0%} de la carga simulada".replace(".", ",") if cov == cov and cov > 0 else "sin simular" + (" (faltan datos de diseño)" if advanced else "")),
                      f"Carga {year} (t)": k["demand_p50"], "Buques": sum(k["fleet"].values()) if complete and k["fleet"] else np.nan,
+                     "Buques por línea": " + ".join(lib.fmt(v) for v in k["fleet"].values()) if complete and k["fleet"] else "—",
+                     "Rotación troncal (d)": _rot(designs[name], sol["cfg"]) if complete else np.nan,
                      "Días hasta el patio": k["e2e_mean"] if complete else np.nan,
                      **{f"Días · {lib.ISLAND_LABEL[i]}": (k["e2e_by_island"].get(i, np.nan) if complete else np.nan)
                         for i in ("santa_cruz", "san_cristobal", "isabela", "floreana")}, "Carga en plazo": pct(k["comp"]),
@@ -79,7 +86,7 @@ BEST = {"Buques": "min", "Días hasta el patio": "min", **{f"Días · {lib.ISLAN
 if not advanced:
     st.markdown(f'<div class="gls-note">Carga {year} (escenario central): <b>{lib.fmt(rows[0][f"Carga {year} (t)"])} t</b>, '
                 "la misma en todas las alternativas.</div>", unsafe_allow_html=True)
-lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Días hasta el patio": 1,
+lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Rotación troncal (d)": 1, "Días hasta el patio": 1,
                         **{f"Días · {lib.ISLAND_LABEL[i]}": 1 for i in lib.ISLAND_LABEL}, "Inversión (M USD)": 0, f"Operación {year} (M USD)": 1,
                         "Operación por t (USD/t)": 0}),
          extremes=BEST, reference_rows=tuple(i for i, r in enumerate(rows) if r["Alternativa"] == TODAY_LABEL))
@@ -96,7 +103,8 @@ if advanced:
 else:
     st.markdown('<div class="gls-note">Valores medios del año con la demanda central. Todas las alternativas salen con la misma '
                 "frecuencia y la flota que el modelo dimensiona para la carga de ese año; la fila de referencia muestra la operativa "
-                "actual con los buques y el calendario de hoy. Inversión: obras y equipos de la alternativa con contingencias; operación: coste anual "
+                "actual con los buques y el calendario de hoy. Buques por línea: troncal + feeder (o Ruta 3); en cada línea, buques = "
+                "viaje redondo ÷ frecuencia, redondeado hacia arriba. Inversión: obras y equipos de la alternativa con contingencias; operación: coste anual "
                 "de toda la cadena (Guayaquil, transporte marítimo y Galápagos). En verde, el mejor valor de cada columna; en rojo, el peor. "
                 "La evaluación financiera y ambiental se presentará en la siguiente fase.</div>", unsafe_allow_html=True)
 
