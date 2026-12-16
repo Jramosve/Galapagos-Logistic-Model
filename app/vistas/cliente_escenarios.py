@@ -240,5 +240,5 @@ if metrics:
     lib.label(f"Cifras clave · {year}")
     lib.grid(pd.DataFrame(metrics).drop(columns=["_d", "_better"]))
     if advanced:
-        st.markdown('<div class="gls-note">Cuando estén los costes (B4), aquí aparecerán también inversión, coste por tonelada y TIR.</div>',
+        st.markdown('<div class="gls-note">Inversión y coste de operación de B4 (lente de sistema). La TIR y la tarifa llegarán con B5.</div>',
                 unsafe_allow_html=True)

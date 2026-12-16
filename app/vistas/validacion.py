@@ -41,7 +41,7 @@ if st.session_state.get("xl:bytes"):
     c[3].download_button("Descargar", st.session_state["xl:bytes"], file_name=st.session_state["xl:name"],
                          mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 st.markdown('<div class="gls-note">Una hoja por resultado: portada (con escenario, fecha y versión del modelo), solución, demanda por año e isla (B1), cadena, enlaces, buques y estado '
-            '(B2), flota de cada línea, líneas, islas, indicadores del sistema y traza de una simulación (B3) y todos los inputs con su fuente'
+            '(B2), flota de cada línea, líneas, islas, indicadores del sistema y traza de una simulación (B3), inversión y coste de operación por partida (B4) y todos los inputs con su fuente'
             + (" (además, en el modo avanzado: avisos, checks y datos pendientes)" if advanced else "")
             + ". Usa la solución definida en B2 y la flota de B3"
             + ("." if f_ok else "; como no has definido la flota en B3, usa los valores del registro.") + "</div>", unsafe_allow_html=True)
@@ -54,12 +54,12 @@ st.markdown("""
 Lo que el modelo **todavía no hace** o hace con datos provisionales (auditoría del 25/11/2026). Ningún resultado de esta
 herramienta debe leerse como definitivo mientras alguna de estas limitaciones afecte a la cifra.
 
-- **Costes, financiero y ambiental (B4–B6) sin calcular**: no hay CapEx, OpEx, coste por tonelada, TIR, DSCR ni emisiones; no se presenta ranking de alternativas.
+- **Costes (B4) con propuestas por validar** (16/12/2026): ratios de edificios y equipos, plantillas, consumos, valor de los buques y varios costes unitarios son propuestas de Claude pendientes de ALG (fuente «Propuesta de Claude» en el registro); dragado excluido hasta la batimetría. **Financiero y ambiental (B5–B6) sin calcular**: no hay TIR, DSCR, tarifa ni emisiones; no se presenta ranking de alternativas.
 - **Cobertura desigual**: solo la situación actual (A) se simula entera; las alternativas con terminal nueva, buque nuevo, hub o feeder esperan sus datos de diseño.
 - **Reparto de la carga por isla provisional** (propuesta técnica) y **base de pesaje** (neto o bruto) sin confirmar: afecta a escalas, flota y capacidades; la Ruta 3 sale un 61 % por encima de las escalas de 2025.
 - **Incertidumbre de la demanda infravalorada**: cuatro capas del Monte Carlo apagadas por falta de parámetros; los percentiles están condicionados a ello.
 - **Variabilidad de la carga por escala sin calibrar**: hacen falta pesos por escala (manifiestos).
-- **Diseño de capacidades** (patio, muelle, atraques) **y optimización de la flota por coste** pendientes de B4.
+- **Capacidades por ratios** (patio, muelle de 1,25 × eslora, un atraque por terminal, equipos por movimientos): sin faseado por disparadores ni optimización de la flota por coste.
 - **Calados y obras marinas** como supuesto hasta la batimetría del Bloque 2.
 """)
 

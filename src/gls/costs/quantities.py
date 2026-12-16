@@ -99,10 +99,21 @@ class Sizing:
         vt = self.plan.config.get("buque_principal", "")
         loa_ids = [f"cost.design.{site}.loa_m", f"net.vessel.{vt}.loa_m"]
         loa = next((rget(self.reg, i) for i in loa_ids if not math.isnan(rget(self.reg, i))), NAN)
+        if math.isnan(loa):
+            loa = self._scaled_loa(vt)
         nb, why = self._berths("berths", site, node)
         k = rget(self.reg, "ops.berth.length_per_loa")
         miss = [m for m in (loa_ids[1] if math.isnan(loa) else "", why, "ops.berth.length_per_loa" if math.isnan(k) else "") if m]
         return (NAN, ", ".join(miss)) if miss else (loa * k * nb, "")
+
+    def _scaled_loa(self, vt: str) -> float:
+        """Eslora de un buque que dimensiona el modelo (sin eslora en el registro): semejanza geométrica con el buque
+        multipropósito de hoy, eslora = eslora_ref × (capacidad / capacidad_ref) ^ `cost.design.loa_scale_exponent`."""
+        cap, k = rget(self.reg, f"net.vessel.{vt}.capacity_t"), rget(self.reg, "cost.design.loa_scale_exponent")
+        ref_l, ref_c = rget(self.reg, "net.vessel.multiproposito.loa_m"), rget(self.reg, "net.vessel.multiproposito.capacity_t")
+        if any(math.isnan(x) for x in (cap, k, ref_l, ref_c)) or cap <= 0 or ref_c <= 0:
+            return NAN
+        return ref_l * (cap / ref_c) ** k
 
     def _one(self, key, site, node):
         return 1.0, ""
@@ -217,6 +228,9 @@ class Drivers:
             return z + self.op, "", False
         if key in ("dem.t_year", "dem.t_year.islas"):
             return self.D * self.op, "", False
+        if key == "dem.t_waste":                 # residuos de retorno = t de entrada × coeficiente (hasta tener los de B1)
+            k = rget(self.reg, "cost.ratio.waste_t_per_t_in")
+            return (None, "cost.ratio.waste_t_per_t_in", False) if math.isnan(k) else (self.D * k * self.op, "", False)
         if key == "ops.vessels":
             v = sum(float(ln.get("fleet", NAN)) for ln in self.ops.lines) if self.ops.lines else NAN
             return (z + v) * self.op, "" if not math.isnan(v) else "flota de B3", False

@@ -1376,7 +1376,7 @@ DESIGN_COLS = {"modo": "Cómo se dimensiona", "vessel": "Buque tipo", "capacity_
 def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q: int, n_sims: int = 200,
                      meta: dict | None = None, warnings: list | None = None, internal: bool = True) -> bytes:
     """Libro Excel con todos los resultados de la solución definida: demanda (B1), red (B2), flota y operación (B3),
-    checks, inputs del registro y datos pendientes. Lo desconocido va vacío (NaN), nunca como cero."""
+    inversión y coste de operación por partida (B4), checks, inputs del registro y datos pendientes. Lo desconocido va vacío (NaN), nunca como cero."""
     import io
     from datetime import datetime
 
@@ -1445,6 +1445,26 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
                                              ("Intervalos por encima de la autonomía", np.nanmean(r["pgap"]), f"perecederos {fmt(r['autonomy'])} d")],
                                             columns=["Indicador", "Valor", "Referencia"])
         sheets["B3 Traza (1 simulación)"] = r["trace"]
+    # B4: inversión inicial y coste de operación del año por partida (media de las simulaciones, USD constantes)
+    cf = cost_run(scenario, key_cfg, sol["family"], year, 50, tuple(sorted({k: float(v) for k, v in overrides.items()}.items())))
+    if not cf.stub and len(cf.lines):
+        Lc = cf.lines
+        tr = {"continente": "Guayaquil", "maritimo": "Transporte marítimo", "islas": "Galápagos", "general": "Toda la cadena"}
+        init = ((Lc["kind"] == "capex") & (Lc["replacement"] == "")).to_numpy()
+        tramo = Lc["tramo"].where(Lc["item"] != "CX072", "islas").map(tr)        # el recargo insular cuenta en Galápagos
+        cap = pd.DataFrame({"Tramo": tramo, "Emplazamiento": Lc["site"], "Categoría": Lc["categoria"], "Partida": Lc["label"],
+                            "Cantidad": Lc["quantity"], "Unidad": Lc["unit"], "Actor": Lc["actor"],
+                            "Inversión (USD)": cf.values.sum(axis=1).mean(axis=0),
+                            **({"Estado": Lc["status"], "Falta": Lc["pending"]} if internal else {})})[init]
+        sheets["B4 Inversión"] = cap
+        if year in cf.years:
+            ox = (Lc["kind"] == "opex").to_numpy()
+            sheets[f"B4 Operación {year}"] = pd.DataFrame({
+                "Tramo": Lc["tramo"].map(tr), "Bloque": Lc["grupo"], "Partida": Lc["partida"], "Línea": Lc["label"], "Actor": Lc["actor"],
+                "Naturaleza": Lc["naturaleza"], "Coste del año (USD)": cf.values[:, cf.years.index(year), :].mean(axis=0),
+                **({"Estado": Lc["status"], "Falta": Lc["pending"]} if internal else {})})[ox]
+            if not internal:         # de cara al cliente, sin líneas sin cifra (p. ej. el canon, que fija B5)
+                sheets[f"B4 Operación {year}"] = sheets[f"B4 Operación {year}"].dropna(subset=["Coste del año (USD)"])
     if internal:                     # notas, checks, estado de los datos y datos pendientes: solo uso interno de ALG
         sheets["B3 Notas"] = pd.DataFrame({"Nota": r["notes"]})
         sheets["Checks"] = checks(scenario)

@@ -139,3 +139,21 @@ Datos de la hoja «Pendientes» (29 imprescindibles: patio, consumos, atraques y
 ratios de edificios, vidas útiles); valor de los buques y gabarras nuevas; dragado (Bloque 2). Flota de los escenarios sin
 operación simulada (4) con el cálculo automático de flota. Residuos de retorno con los coeficientes de salida de B1. Reparto
 por actor según el perímetro (B5). Faseado por disparadores de demanda (P75–P90) cuando se defina con B7.
+
+## 13. Cifras en todas las alternativas (16/12/2026)
+Javi pidió CapEx y OpEx ya en esta fase y aceptó rellenar lo que faltaba con referencias (decisión del 16/12/2026, frente a
+la regla general de dejar NaN). Se añadieron 69 valores al registro con la fuente «Propuesta de Claude (16/12/2026) por
+validar por ALG» (estado `supuesto`) o derivados de datos de Javi (`estimado`); la lista con su razón está en
+`costes_propuestos_2026-12-16.xlsx` (carpeta del proyecto) para que ALG los corrija.
+- **Dragado de capital y de mantenimiento excluido** (cantidades a 0) hasta la batimetría del Bloque 2; la cadena 4 se diseñó sin dragado.
+- **Eslora de los buques que dimensiona el modelo** (RoRo, LoLo, a medida): semejanza geométrica con el multipropósito de hoy,
+  eslora = 96,1 m × (capacidad / 4.924 t)^`cost.design.loa_scale_exponent` (1/3). Fija el muelle (× 1,25) y las defensas.
+- **Muelle del feeder en Isabela y Floreana** (CX081) también en las cadenas 2 y 3: el feeder de Baltra atraca directo (Javi 16/12/2026).
+- **Residuos de retorno** = t de entrada × `cost.ratio.waste_t_per_t_in` (0,10) hasta tener los coeficientes de salida de B1.
+- **Carga general:** 4 t por izada (eslinga de 3–5 palés de 1 t) para contar grúas y reach stackers; con 1 t por izada el
+  modelo pedía 5 grúas móviles por terminal.
+- **Salidas:** «Inversión» = CapEx inicial con contingencias y recargo insular (sin reposiciones); «Operación» = OpEx del año
+  en la lente de sistema; «Operación por t» = OpEx / carga P50 del año. Reparto por tramo: Guayaquil, transporte marítimo,
+  Galápagos (con el recargo insular) y contingencias. En la vista Estándar sin estado de los datos.
+- El orquestador aún no dimensiona la flota de las alternativas nuevas: su OpEx marítimo sale en la app (flota de
+  `gestion.default_fleet`), no en `python -m gls.checks` (WARN `B4.cobertura`). El canon (OX066) es una transferencia y lo fija B5.
