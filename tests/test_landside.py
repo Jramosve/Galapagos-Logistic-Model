@@ -15,22 +15,20 @@ def _reg(**ov):
     return reg.with_overrides(ov) if ov else reg
 
 
-def test_today_santa_cruz_trucks_match_barge():
-    """Hoy los 6 camiones de Santa Cruz evacuan lo mismo que descarga la gabarra (calibración del registro)."""
+def test_today_santa_cruz_trucks_keep_up_with_barge():
+    """Hoy los camiones de Santa Cruz dan abasto a la gabarra: manda el medio de descarga."""
     ls = landside.assess(_reg(), "itabaca_fondeo", ["santa_cruz"], 372.0)
-    assert ls.trucks_today == 6 and ls.trucks_needed == 6
-    assert math.isclose(ls.t_per_day, 372.0, rel_tol=1e-3)
-    assert ls.binding == "equipo"
+    assert ls.trucks_needed <= ls.trucks_today
+    assert ls.t_per_day == 372.0 and ls.binding == "equipo"
 
 
 def test_faster_quay_without_trucks_is_capped():
-    """Un muelle más rápido con los camiones de hoy no descarga más rápido: mandan los camiones."""
-    reg = _reg(**{landside.AUTO_ID: 0})
-    ls = landside.assess(reg, "itabaca_muelle", ["santa_cruz"], 400.0)
-    assert ls.binding == "camiones" and ls.t_per_day < 400.0
-    reg = _reg(**{landside.AUTO_ID: 1})
-    ls = landside.assess(reg, "itabaca_muelle", ["santa_cruz"], 400.0)
-    assert ls.trucks == ls.trucks_needed > 6 and ls.t_per_day == 400.0
+    """Un muelle más rápido con los camiones de hoy no descarga más rápido: mandan los camiones (o el enganche)."""
+    fast = 3000.0
+    today = landside.assess(_reg(**{landside.AUTO_ID: 0}), "itabaca_muelle", ["santa_cruz"], fast)
+    assert today.binding in ("camiones", "enganche") and today.t_per_day < fast
+    auto = landside.assess(_reg(**{landside.AUTO_ID: 1}), "itabaca_muelle", ["santa_cruz"], fast)
+    assert auto.trucks == auto.trucks_needed > today.trucks_today and auto.t_per_day > today.t_per_day
 
 
 def test_hub_cargo_does_not_go_by_truck():

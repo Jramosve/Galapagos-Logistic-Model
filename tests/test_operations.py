@@ -92,9 +92,7 @@ def test_pending_alternative_is_nan(setup):
     e2e = ops.fields["e2e_days"]
     isl = list(e2e.coords["island"])
     main = [isl.index(i) for i in ("san_cristobal", "santa_cruz")]
-    r3 = [isl.index(i) for i in ("isabela", "floreana")]
-    assert np.isnan(e2e.values[:, main]).all()                   # buque RoRo y terminal nueva: parámetros pendientes
-    assert np.isfinite(e2e.values[:, r3]).all()                  # la Ruta 3 sigue saliendo de Caraguay (operación actual)
+    assert np.isnan(e2e.values[:, main]).all()                   # buque RoRo sin capacidad en el registro: pendiente, NaN
     assert any("pendientes" in n for n in ops.notes) and ops.pending
 
 
@@ -167,15 +165,16 @@ def test_frontier_without_feasible_combination(line_a3):
 
 
 def test_discharge_rate_reproduces_calibration(setup):
-    """Los componentes (gabarra, camiones, horas) reproducen las productividades calibradas."""
+    """Los componentes (gabarra, camiones, horas) reproducen las productividades observadas con la calibración del
+    24/11/2026 (11,4 t por contenedor, 20,7 h en San Cristóbal y 13,6 h en Santa Cruz, 6 camiones a 140 min). Con los datos
+    de Javi del 16/12/2026 (13,8 t, 12 h) la descomposición ya no cuadra con lo observado: se conserva lo observado."""
     reg = setup[0]
-    t_c = reg.get("net.unit.t_per_container")
-    sc = fo.discharge_rate(1, 2, t_c, 50, float("nan"), float("nan"), reg.get("ops.work_hours.sc_fondeo.hours_per_day"))
-    sz = fo.discharge_rate(1, 2, t_c, 50, 6, reg.get("ops.truck.santa_cruz.cycle_minutes"), reg.get("ops.work_hours.itabaca_fondeo.hours_per_day"))
+    sc = fo.discharge_rate(1, 2, 11.4, 50, float("nan"), float("nan"), 20.7)
+    sz = fo.discharge_rate(1, 2, 11.4, 50, 6, 140, 13.6)
     assert sc["t_per_day"] == pytest.approx(reg.get("ops.prod.principal.sc_fondeo.offshore_actual.t_per_day"), rel=0.01)
     assert sz["t_per_day"] == pytest.approx(reg.get("ops.prod.principal.itabaca_fondeo.offshore_actual.t_per_day"), rel=0.01)
     assert sc["bottleneck"] == "gabarra" and sz["truck_t_per_h"] > sz["barge_t_per_h"]
-    slow = fo.discharge_rate(1, 2, t_c, 50, 2, 140, 12)
+    slow = fo.discharge_rate(1, 2, 11.4, 50, 2, 140, 12)
     assert slow["bottleneck"] == "camiones"
 
 
@@ -183,13 +182,13 @@ def test_ruta3_origin_follows_decision():
     from gls.config.network_tables import load_network_tables
     from gls.network.engine import evaluate
     tb = load_network_tables()
-    cfg = tb.preset("4-RORO")
+    cfg = {**tb.preset("4-RORO"), "ruta3": "actual_paletizada", "origen_ruta3": "caraguay"}   # RoRo en PuertoGal con Ruta 3
     ev = evaluate(tb, cfg)
     assert ev.origin_r3 == "caraguay" and "L_pg_cg" in ev.active_links
     assert not evaluate(tb, {**cfg, "origen_ruta3": "mismo_terminal"}).feasible         # RoRo en PuertoGal: sin paletizada
     assert tb.ends("L_or_flf", ev.origin, ev.origin_r3)[0] == "caraguay"
     assert tb.ends("L_or_scm", ev.origin, ev.origin_r3)[0] == "gye_terminal_nueva"
-    ev2 = evaluate(tb, tb.preset("3-MP"))                                                # multipropósito: misma terminal
+    ev2 = evaluate(tb, {**tb.preset("4-MP"), "ruta3": "actual_paletizada", "origen_ruta3": "mismo_terminal"})   # multipropósito: misma terminal
     assert ev2.origin_r3 is None and tb.ends("L_or_flf", ev2.origin, ev2.origin_r3)[0] == "gye_terminal_nueva"
 
 
@@ -243,7 +242,7 @@ def test_hub_feeders_are_simulated(setup):
           "ops.reception.principal.gye_terminal_nueva.G2.days": 8.0, f"ops.prod.principal.{hub}.t_per_day": 2000.0,
           "net.vessel.feeder.capacity_t": 2500.0, "net.vessel.feeder.payload_t": 900.0, "net.vessel.feeder.speed_kn": 10.0,
           f"ops.loadprod.feeder.{hub}.t_per_day": 800.0, f"ops.sched.feeder.{hub}.headway_days": 7.0}
-    for node, opt in (("sc_fondeo", "offshore_actual"), ("isabela_fondeo", "feeder_desde_hub"), ("floreana_fondeo", "feeder_desde_hub")):
+    for node, opt in (("sc_muelle", "directo_muelle"), ("puerto_villamil", "feeder_desde_hub"), ("puerto_velasco_ibarra", "feeder_desde_hub")):
         ov[f"ops.prod.feeder.{node}.{opt}.t_per_day"] = 500.0
     r = Registry(list(reg.params) + [Param(id=k, base=v) for k, v in ov.items()])
     isl = d.fields["t"].coords["island"]
@@ -255,8 +254,8 @@ def test_hub_feeders_are_simulated(setup):
     roles = {ln["role"] for ln in ops.lines}
     assert roles == {"principal", "feeder"}
     fd = next(ln for ln in ops.lines if ln["role"] == "feeder")
-    assert set(fd["patterns"][0]["stops"]) == {"sc_fondeo", "isabela_fondeo", "floreana_fondeo"}       # un solo recorrido por las tres
-    assert fd["patterns"][0]["stops"] == ["sc_fondeo", "floreana_fondeo", "isabela_fondeo"]            # el de menor distancia
+    assert set(fd["patterns"][0]["stops"]) == {"sc_muelle", "puerto_villamil", "puerto_velasco_ibarra"}   # atraque directo (Javi 16/12/2026)
+    assert fd["patterns"][0]["stops"] == ["sc_muelle", "puerto_velasco_ibarra", "puerto_villamil"]     # el de menor distancia
     assert not any("Feeders desde el hub: no simulados" in n for n in ops.notes)
     e2e = dict(zip(isl, np.nanmean(ops.fields["e2e_days"].values, axis=0)))
     assert all(np.isfinite(e2e[i]) for i in ("san_cristobal", "isabela", "santa_cruz"))

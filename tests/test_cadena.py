@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "app"), str(ROOT / "src")]
 
 
-@pytest.mark.parametrize("alt", ["1-MP", "2-MP", "4-RORO", "6-MP"])
+@pytest.mark.parametrize("alt", ["1-MP", "2-MP", "3-RORO", "4-MP"])
 def test_chain_panels(alt):
     import cadena
     import gestion
@@ -29,7 +29,7 @@ def test_chain_panels(alt):
     assert cadena.figure(panels).data
 
 
-@pytest.mark.parametrize("alt", ["2-MP", "5-LOLO", "6-RORO"])
+@pytest.mark.parametrize("alt", ["2-MP", "3-LOLO", "4-RORO"])
 def test_default_fleet_simulates_every_line(alt):
     """Comparar alternativas: con la flota que dimensiona el modelo, todas las líneas se simulan (Javi 14/12/2026)."""
     import gestion
