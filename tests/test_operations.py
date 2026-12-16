@@ -261,7 +261,51 @@ def test_hub_feeders_are_simulated(setup):
     assert all(np.isfinite(e2e[i]) for i in ("san_cristobal", "isabela", "santa_cruz"))
     assert e2e["san_cristobal"] > e2e["santa_cruz"]                     # el feeder añade la espera en el hub y su viaje
     c = pd.DataFrame(ops.calibration).groupby("line").mean(numeric_only=True)
-    assert c.loc["feeder", "departures"] == pytest.approx(365 / 7, abs=2)
+    # feeder sincronizado (ops.feeder.sync = 1, Javi 16/12/2026): sale una vez por cada llegada del troncal al hub
+    assert c.loc["feeder", "departures"] == pytest.approx(c.loc["principal", "departures"], abs=1)
+    # sin sincronizar, sale por su propio calendario (cada 7 d)
+    r0 = Registry(list(r.params) + [Param(id="ops.feeder.sync", base=0.0)])
+    ops0 = operations.run(r0, plan, des, d)
+    c0 = pd.DataFrame(ops0.calibration).groupby("line").mean(numeric_only=True)
+    assert c0.loc["feeder", "departures"] == pytest.approx(365 / 7, abs=2)
+    e2e0 = dict(zip(isl, np.nanmean(ops0.fields["e2e_days"].values, axis=0)))
+    assert e2e["san_cristobal"] < e2e0["san_cristobal"]             # conectar con el troncal acorta la espera en el hub
+
+
+def test_hub_islands_are_supplied_by_the_feeder(setup):
+    """La carga que el troncal deja en el hub no abastece a su isla: en la traza del visor, la escala del troncal en el
+    hub solo abastece a Santa Cruz (cruce del canal) y San Cristóbal, Isabela y Floreana se abastecen en las escalas
+    del feeder, después de que el troncal descargue en el hub (Javi 16/12/2026)."""
+    from gls.config.network_tables import load_network_tables
+    from gls.config.registry import Param, Registry
+
+    reg, d, _ = setup
+    hub = "baltra_hub.baltra_multiproposito"
+    ov = {"net.vessel.multiproposito.capacity_t": 6000.0, "net.vessel.multiproposito.payload_t": 3500.0,
+          "net.vessel.multiproposito.speed_kn": 11.0, f"ops.prod.principal.{hub}.t_per_day": 2000.0,
+          "ops.sched.principal.caraguay.G0.headway_days": 13.0, "ops.sched.principal.caraguay.G0.fleet": 2.0,
+          "net.vessel.feeder.capacity_t": 2500.0, "net.vessel.feeder.payload_t": 900.0, "net.vessel.feeder.speed_kn": 10.0,
+          f"ops.loadprod.feeder.{hub}.t_per_day": 800.0, f"ops.sched.feeder.{hub}.headway_days": 13.0}
+    for node, opt in (("sc_muelle", "directo_muelle"), ("puerto_villamil", "feeder_desde_hub"), ("puerto_velasco_ibarra", "feeder_desde_hub")):
+        ov[f"ops.prod.feeder.{node}.{opt}.t_per_day"] = 500.0
+    r = Registry([p for p in reg.params if p.id not in ov] + [Param(id=k, base=v) for k, v in ov.items()])
+    isl = d.fields["t"].coords["island"]
+    base = dict(zip(isl, np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    des = size_design(r, d, "2-MP", 90)
+    cfg = {**load_network_tables().preset("2-MP"), "family": "2"}
+    plan = network.run(r, "2-MP", 0, base, des.design_demand_t_year, config=cfg)
+    ops = operations.run(r, plan, des, d, n_sims=1)
+    tr = [x for x in ops.trace if x["stage"].startswith("Escala ") and "islands" in x]
+    at_hub = [x for x in tr if x["line"] == "principal" and x["node"] == "baltra_hub"]
+    assert at_hub and all(set(filter(None, x["islands"].split(";"))) <= {"santa_cruz"} for x in at_hub)
+    assert all({"san_cristobal", "isabela"} <= set(x["hub_islands"].split(";")) for x in at_hub if x["t"] > 0)
+    fd = [x for x in tr if x["line"] == "feeder"]
+    got = {i for x in fd for i in x["islands"].split(";") if i}
+    assert {"san_cristobal", "isabela", "floreana"} <= got
+    # cada viaje del feeder sale después de una descarga del troncal en el hub (los del calentamiento quedan fuera de la traza)
+    hub_end = sorted(x["end_dis"] for x in at_hub)
+    later = [x for x in fd if x["islands"] and x["start_dis"] > hub_end[0]]
+    assert later and all(any(h <= x["start_dis"] for h in hub_end) for x in later)
 
 
 def test_feeder_routes_have_all_distances(setup):

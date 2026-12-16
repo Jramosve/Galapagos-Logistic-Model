@@ -58,7 +58,7 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     out.notes += notes
     _consolidation(reg, out, lines, annual_mean, cat_share)
     out.pending = {k: v for ln in lines for k, v in ln.pending.items()}
-    out.lines = [{"role": ln.role, "type": ln.vessel_type, "headway_days": ln.headway_days, "headway_source": ln.headway_source,
+    out.lines = [{"role": ln.role, "origin": ln.origin, "type": ln.vessel_type, "headway_days": ln.headway_days, "headway_source": ln.headway_source,
                   "fleet": ln.fleet, "load_days": ln.load_days, "reception_days": ln.reception_days, "islands": ln.islands,
                   "patterns": [{"itinerary": p.itinerary, "stops": [s.node for s in p.stops], "weight": p.weight} for p in ln.patterns]}
                  for ln in lines]
