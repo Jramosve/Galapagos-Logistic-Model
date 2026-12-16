@@ -63,6 +63,14 @@ En Windows, si Python se queda colgado al arrancar (consulta WMI de `platform` e
 python dashboard.py
 ```
 
+**Publicar en Streamlit Community Cloud** (share.streamlit.io → Create app → desde GitHub):
+repositorio `Jramosve/Galapagos-Logistic-Model`, rama `main`, archivo principal `app/Inicio.py`; en *Advanced settings*,
+Python 3.12. Las dependencias salen de `requirements.txt` (la app añade `src/` al `sys.path`, no hace falta instalar `gls`);
+el tema, las fuentes y la foto de cabecera salen de `.streamlit/config.toml` y `app/static/`. Sin `data/raw/` (no
+versionado) la app arranca igual: las páginas que usan la serie SPTMF lo indican. Los escenarios guardados en la nube
+(`outputs/escenarios/`) son comunes a todos los usuarios y se pierden cuando la app se reinicia. Es material de cliente:
+restringir el acceso por correo en *Share → Who can view this app* (con el repositorio privado la app nace privada; Community Cloud admite una app privada por cuenta).
+
 Dos vistas (selector en el menú lateral):
 - **Estándar** (CAF, MIT, decisores), organizada por decisiones: 1 · Resumen (las cinco preguntas: carga, solución, flota,
   plazos, coste; mapa y avisos), 2 · Configurar escenario (gestor de escenarios con el «Caso base ALG» protegido; supuestos del
