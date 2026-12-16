@@ -174,3 +174,7 @@ validar por ALG» (estado `supuesto`) o derivados de datos de Javi (`estimado`);
 - **Acarreo Baltra–canal:** litros extra por t de Santa Cruz que pasa por el hub (OX059B).
 - **Mismos sorteos:** cada coste unitario se sortea con su propio generador (semilla + id), así los costes comunes salen
   idénticos en todas las cadenas.
+- **Muelles (Javi 16/12/2026):** muelle nuevo (CX017) solo donde no hay puerto: terminal nueva de PuertoGal y hub de Baltra.
+  En San Cristóbal y Santa Cruz se mejoran los muelles actuales (CX019, emplazamientos `sc_actual` y `sz_actual`) en
+  **todas las alternativas, también la operativa actual**: 130 m por isla (propuesta por validar). La cadena 4 añade la
+  adecuación para el atraque del troncal (pontón o rampa, CX080) y el hub de San Cristóbal.
