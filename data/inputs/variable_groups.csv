@@ -92,3 +92,5 @@ ops.sched.principal.caraguay.G0.fleet,Operación,B3,Calendario y flota,10,,Input
 cost.wage.island_premium,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Assumption ALG
 cost.wage.level,OpEx,B4,Salarios: medio de Guayaquil por nivel y recargo de Galápagos,15,,Assumption ALG
 ops.recv,Operación,B3,Recepción por tipo de carga en la terminal nueva,21,,Assumption ALG
+ops.consol,Operación,B3,Consolidación en PuertoGal,22,,Input
+ops.consol.auto,Operación,B3,Requisitos de servicio (los fija el cliente),41,,Assumption ALG

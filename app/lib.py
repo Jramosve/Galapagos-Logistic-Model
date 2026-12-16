@@ -966,6 +966,7 @@ def ops_sim(scenario: str, config_items: tuple, family: str, year: int, n_sims: 
             "pgap": F["p_gap_gt_autonomy"].values.copy(), "comp": F["contour_compliance"].values.copy(),
             "calibration": pd.DataFrame(o.calibration), "trace": pd.DataFrame(o.trace), "lines": o.lines,
             "notes": o.notes, "pending": o.pending, "reception": pd.DataFrame(o.extras.get("reception", [])),
+            "consolidation": pd.DataFrame(o.extras.get("consolidation", [])),
             "contour": reg.get("ops.contour.e2e_max_days") if "ops.contour.e2e_max_days" in reg else float("nan"),
             "autonomy": reg.get("ops.res.autonomy.perishable") if "ops.res.autonomy.perishable" in reg else float("nan")}
 
@@ -1606,6 +1607,22 @@ def reception_table(rec: pd.DataFrame, label_fn=None, drop_empty: bool = False) 
         rows.append({"Línea": label_fn(r.line) if label_fn else r.line, "Tipo de carga": name.get(r.group, r.label),
                      "Se recibe": f"{days} de {fmt(r.window_days)}", "Espera media en patio (d)": r.wait_days,
                      "t por escala": r.t_per_call, "t en patio en la punta": r.t_at_peak})
+    return pd.DataFrame(rows)
+
+
+def consolidation_table(con: pd.DataFrame, label_fn=None) -> pd.DataFrame:
+    """Consolidación en PuertoGal (B3, `extras["consolidation"]`): carga que llega, capacidad y cuadrillas por línea."""
+    if con is None or con.empty:
+        return pd.DataFrame()
+    rows = []
+    for r in con.to_dict("records"):
+        new = "crews" in r and r["crews"] == r["crews"]
+        rows.append({"Línea": label_fn(r["line"]) if label_fn else r["line"], "Carga que llega (t/día)": r["t_per_day"],
+                     "Carga por escala (t)": r["t_per_call"],
+                     "Ritmo necesario (t/día)": r.get("required_t_per_day", float("nan")) if new else float("nan"),
+                     "Cuadrillas": r["crews"] if new else r["crews_today"],
+                     "Capacidad (t/día)": r["rate_t_per_day"] if new else r["crews_today"] * r["crew_t_per_day"],
+                     "Retraso del zarpe (d)": r.get("delay_days", float("nan")) if new else float("nan")})
     return pd.DataFrame(rows)
 
 
