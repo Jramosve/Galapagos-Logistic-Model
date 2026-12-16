@@ -27,9 +27,15 @@ def test_requirement_tokens():
     assert not ok and why == "por decidir"
 
 
-def test_comparator_has_no_capex(tb):
+def test_comparator_only_common_quay_upgrade(tb):
+    """La operativa actual solo lleva la mejora de los muelles actuales, común a todas las alternativas (Javi 16/12/2026)."""
     cx, _, _ = active_items(tb, tb.preset("1-MP"))
-    assert len(cx) == 0                                  # sin inversión: tampoco costes indirectos
+    assert set(cx["id"]) - {"CX072", "CX076"} == {"CX019"}
+    assert set(cx.loc[cx["id"] == "CX019", "site"]) == {"sc_actual", "sz_actual"}
+    for k in tb.menu_ids:                                # en todas; muelle nuevo solo en PuertoGal y Baltra
+        c, _, _ = active_items(tb, tb.preset(k))
+        assert {"sc_actual", "sz_actual"} <= set(c.loc[c["id"] == "CX019", "site"])
+        assert set(c.loc[c["id"] == "CX017", "site"]) <= {"gye_nueva", "hub"}
 
 
 def test_no_investment_in_isabela_floreana(tb):
