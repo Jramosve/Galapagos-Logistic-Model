@@ -1475,10 +1475,12 @@ CARD_CSS = f"""<style>
   .gls-cards {{display:grid; gap:14px; margin:6px 0 14px 0;}}
   .gls-card {{--c:{NAVY}; background:#FFFFFF; border:1px solid #E3DED6; border-radius:16px; padding:14px 18px 10px 18px; min-width:0;
               box-shadow: 0 1px 2px rgba(40,30,20,.04), 0 6px 18px rgba(40,30,20,.05);}}
-  .gls-card .t {{font-size:.7rem; text-transform:uppercase; letter-spacing:1px; color:#67737A; font-weight:600;
-                border-left:3px solid var(--c); padding-left:8px; line-height:1.3;}}
-  .gls-card .big {{font-size:2.1rem; font-weight:700; color:{BLUE}; margin-top:6px; line-height:1.15; font-variant-numeric:tabular-nums;}}
-  .gls-card .big small {{font-size:.95rem; font-weight:600; color:#47555A; margin-left:4px;}}
+  .gls-card {{overflow:hidden;}}
+  .gls-card .t {{font-size:.72rem; text-transform:uppercase; letter-spacing:1px; color:var(--ct, #FFFFFF); font-weight:700;
+                background:var(--c); margin:-14px -18px 0 -18px; padding:11px 18px; line-height:1.3;
+                min-height:calc(2.6em + 22px); display:flex; align-items:center;}}
+  .gls-card .big {{font-size:2.1rem; font-weight:700; color:{BLUE}; margin-top:12px; line-height:1.15; font-variant-numeric:tabular-nums;}}
+  .gls-card .big small {{font-size:.95rem; font-weight:600; color:#47555A; display:block; margin:2px 0 6px 0; line-height:1.3;}}
   .gls-card .row {{display:flex; justify-content:space-between; gap:10px; border-top:1px solid #F1EDE6; padding:5px 0; font-size:.86rem;}}
   .gls-card .row span:first-child {{color:#67737A;}}
   .gls-card .row span:last-child {{color:#1D2A2E; font-weight:600; text-align:right;}}
@@ -1492,10 +1494,21 @@ CARD_CSS = f"""<style>
 </style>"""
 
 
-def card(title: str, big: str, unit: str = "", rows: list[tuple[str, str]] = (), color: str = NAVY, flow: str = "") -> str:
+def _ink_on(color: str) -> str:
+    """Texto blanco sobre fondos oscuros y azul petróleo sobre fondos claros (contraste de la franja de la tarjeta)."""
+    try:
+        r, g, b = (int(color.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    except ValueError:
+        return "#FFFFFF"
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    return NAVY if lum > 0.55 else "#FFFFFF"
+
+
+def card(title: str, big: str, unit: str = "", rows: list[tuple[str, str]] = (), color: str = BLUE, flow: str = "") -> str:
     r = "".join(f'<div class="row"><span>{k}</span><span>{v}</span></div>' for k, v in rows)
-    return (f'<div class="gls-card" style="--c:{color}"><div class="t">{title}</div>'
-            f'<div class="big">{big}<small>{unit}</small></div>' + (f'<div class="flow">{flow}</div>' if flow else "") + r + "</div>")
+    return (f'<div class="gls-card" style="--c:{color};--ct:{_ink_on(color)}"><div class="t">{title}</div>'
+            f'<div class="big">{big}<small>{unit or flow or "&nbsp;"}</small></div>'
+            + (f'<div class="flow">{flow}</div>' if flow and unit else "") + r + "</div>")
 
 
 def cards(items: list[str], n_cols: int | None = None) -> str:
