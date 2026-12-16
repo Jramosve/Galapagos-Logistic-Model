@@ -51,7 +51,7 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
 
     def wait0(line: Line) -> float:            # espera media de la carga en el patio de origen hasta el zarpe
         m = line.reception_mean_days
-        return m if not _isnan(m) else line.reception_days / 2
+        return (m if not _isnan(m) else line.reception_days / 2) + line.origin_delay_days
 
     def voyage(line: Line, vid: int, vessel: int, pattern, cargo: dict, depart: float, store, arrived_at_origin: float,
                meta: dict | None = None):
@@ -94,7 +94,7 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                     deliveries.append({"line": line.role, "voyage": vid, "island": i, "t": cargo[i], "depart": depart,
                                        "start": start, "end": end_dis,
                                        "e2e_mean": wait0(line) + (start - depart) + (end_dis - start) / 2 + road_days.get(i, 0.0),
-                                       "e2e_max": line.reception_days + (end_dis - depart) + road_days.get(i, 0.0)})
+                                       "e2e_max": line.reception_days + line.origin_delay_days + (end_dis - depart) + road_days.get(i, 0.0)})
             if record_trace:
                 trace.append({"line": line.role, "vessel": vessel, "voyage": vid, "stage": f"Escala {s.node}", "start": arr, "end": leave,
                               "node": s.node, "start_dis": start, "end_dis": end_dis, "t": t_here,
@@ -157,7 +157,7 @@ def simulate(lines: list[Line], daily_t: dict[str, np.ndarray], start_day: int, 
                 for _ in range(3):                # la carga sigue llegando mientras se carga
                     dur = load_time(max(sched, load_start + dur))
             load_end = load_start + dur
-            depart = max(sched, load_end)
+            depart = max(sched + line.origin_delay_days, load_end)       # la consolidación puede retrasar el zarpe
             if depart > env.now:
                 yield env.timeout(depart - env.now)
             pat = line.patterns[rng.choice(len(line.patterns), p=weights)] if len(line.patterns) > 1 else line.patterns[0]

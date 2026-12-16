@@ -71,6 +71,21 @@ if not rt.empty:
                 "hasta que zarpa el buque. Punta: toneladas en el patio justo antes del zarpe; si el buque sale con más frecuencia que "
                 "la ventana de recepción, se suma lo que ya ha entrado para la escala siguiente.</div>", unsafe_allow_html=True)
 
+# ---------------------------------------------------------------- consolidación en PuertoGal (Javi 16/12/2026)
+ct = lib.consolidation_table(k["ops"].get("consolidation"), lambda r: gestion.line_label(r, sol["cfg"]))
+if not ct.empty:
+    ct = ct.dropna(axis=1, how="all")
+    lib.label("Consolidación de la carga en PuertoGal")
+    lib.grid(lib.table(ct, {"Carga que llega (t/día)": 0, "Carga por escala (t)": 0, "Ritmo necesario (t/día)": 0, "Cuadrillas": 0,
+                            "Capacidad (t/día)": 0, "Retraso del zarpe (d)": 1}))
+    c0 = k["ops"]["consolidation"].iloc[0]
+    st.markdown(f'<div class="gls-note">La carga llega suelta a PuertoGal y se consolida en contenedores desde que entra: '
+                f'{lib.fmt(c0["crew_t_per_day"])} t al día por cuadrilla ({lib.fmt(k["reg"].get("ops.consol.t_per_hour"))} t/h '
+                f'durante {lib.fmt(k["reg"].get("ops.consol.hours_per_day"))} h). Hoy llegan {lib.fmt(k["ops"]["consolidation"]["t_per_day"].sum())} t/día '
+                f'para {lib.fmt(c0["crew_t_per_day"] * c0["crews_today"])} t/día de capacidad. En la terminal nueva, las cuadrillas son las que '
+                "hacen falta para que cada escala quede consolidada antes del zarpe, con la carga entrando por tipos en la ventana "
+                "de recepción.</div>", unsafe_allow_html=True)
+
 # ---------------------------------------------------------------- camiones del muelle al centro de desconsolidación (Javi 15/12/2026)
 tr = cadena.trucks(sv["lines"], sv["reg"])
 if tr:

@@ -385,6 +385,13 @@ with seq_box:
             for m_, (end, word) in enumerate((("first_day", "desde el día"), ("last_day", "hasta el día"))):
                 pid = f"ops.recv.{grp}.{end}"
                 recv_ov[pid] = num(rc[1 + 2 * k_ + m_], f"{lab}: {word}", f"recv:{grp}:{end}", g(pid), 1.0, 30.0, 1.0, format="%.0f")
+        lib.label("Consolidación de la carga suelta en contenedores")
+        cc = st.columns(4)
+        recv_ov["ops.consol.t_per_hour"] = num(cc[0], "Toneladas por hora y cuadrilla", "consol:th", g("ops.consol.t_per_hour"), 1.0, 500.0, 1.0)
+        recv_ov["ops.consol.hours_per_day"] = num(cc[1], "Horas al día", "consol:h", g("ops.consol.hours_per_day"), 1.0, 24.0, 1.0)
+        recv_ov["ops.consol.crews"] = num(cc[2], "Cuadrillas de hoy", "consol:n", g("ops.consol.crews"), 0.0, 50.0, 1.0)
+        recv_ov["ops.consol.auto"] = 1.0 if lib.sticky(cc[3].toggle, "El modelo pone las cuadrillas que hacen falta", f"{ns}:consol:auto",
+                                                       value=bool(g("ops.consol.auto", 1.0))) else 0.0
         rule_ = load_rule(lib.registry_with(reg0, {k_: v for k_, v in recv_ov.items() if v == v}))
         if rule_.ok:
             st.markdown(lib.loading_html(cat_share, rule=rule_), unsafe_allow_html=True)
@@ -437,6 +444,10 @@ with exp3:
                                               "Días máximos": np.nanmean(r["e2e_max"][:, j]), "Escalas al mes": np.nanmean(r["freq"][:, j]),
                                               "Ocupación del fondeo o muelle": np.nanmean(r["occ"][:, j])} for j in jj]),
                                {"Días medios de la carga hasta el patio": 1, "Días máximos": 1, "Escalas al mes": 2, "Ocupación del fondeo o muelle": 2}))
+            ct = lib.consolidation_table(r.get("consolidation"), LINE_LABEL.get)
+            if not ct.empty:
+                lib.grid(lib.table(ct.dropna(axis=1, how="all"), {"Carga que llega (t/día)": 0, "Carga por escala (t)": 0, "Ritmo necesario (t/día)": 0,
+                                                                  "Cuadrillas": 1, "Capacidad (t/día)": 0, "Retraso del zarpe (d)": 1}))
             rt = lib.reception_table(r.get("reception"), LINE_LABEL.get)
             if not rt.empty:
                 lib.grid(lib.table(rt, {"Espera media en patio (d)": 1, "t por escala": 0, "t en patio en la punta": 0}))

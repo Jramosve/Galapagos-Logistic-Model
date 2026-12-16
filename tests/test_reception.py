@@ -92,3 +92,21 @@ def test_yard_of_new_terminal_uses_the_cycle_peak():
     design = SimpleNamespace(design_demand_t_year={})
     m2, why = Sizing(reg, plan, design, ops)._yard_m2("yard_m2", "gye_nueva", "gye_terminal_nueva")
     assert why == "" and m2 == pytest.approx(1800 * 1.35 / (2.0 * 0.7) * 1.3)
+
+
+def test_consolidation_rate_and_delay(reg):
+    """Consolidación (Javi, 16/12/2026): 26 t/h × 8 h por cuadrilla; la carga entra por tipos en la ventana."""
+    from gls.operations.reception import consolidation_delay, load_consolidation, required_rate
+
+    cons = load_consolidation(reg)
+    assert cons.crew_t_per_day == 208 and cons.crews == 1 and cons.auto
+    r = load_rule(reg)
+    # Intervalo ≥ ventana: lo que manda es acabar antes del zarpe la carga que entra desde el día 3 (63 % en 4 días)
+    need = required_rate(r, CAT, 1000, 10)
+    assert need == pytest.approx(0.63 * 1000 / 4, rel=1e-3)
+    assert consolidation_delay(r, CAT, 1000, 10, need * 1.01) == 0.0
+    assert consolidation_delay(r, CAT, 1000, 10, need * 0.8) > 0
+    # Más carga de la que se puede consolidar: la cola crece sin límite
+    assert consolidation_delay(r, CAT, 1000, 4, 208) == float("inf")
+    # Intervalo < ventana: manda el ritmo medio de llegada
+    assert required_rate(r, CAT, 1000, 4) == pytest.approx(250)
