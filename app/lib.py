@@ -1520,7 +1520,9 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
         tr = {"continente": "Guayaquil", "maritimo": "Transporte marítimo", "islas": "Galápagos", "general": "Toda la cadena"}
         init = ((Lc["kind"] == "capex") & (Lc["replacement"] == "")).to_numpy()
         tramo = Lc["tramo"].where(Lc["item"] != "CX072", "islas").map(tr)        # el recargo insular cuenta en Galápagos
-        cap = pd.DataFrame({"Tramo": tramo, "Emplazamiento": Lc["site"], "Categoría": Lc["categoria"], "Partida": Lc["label"],
+        from gls.config.sources import cost_structure
+        grupo = Lc["item"].map(cost_structure.capex_summary_map()).fillna("Costes indirectos y contingencias")
+        cap = pd.DataFrame({"Tramo": tramo, "Emplazamiento": Lc["site"], "Grupo": grupo, "Categoría": Lc["categoria"], "Partida": Lc["label"],
                             "Cantidad": Lc["quantity"], "Unidad": Lc["unit"], "Actor": Lc["actor"],
                             "Inversión (USD)": cf.values.sum(axis=1).mean(axis=0),
                             **({"Estado": Lc["status"], "Falta": Lc["pending"]} if internal else {})})[init]

@@ -112,10 +112,12 @@ else:
 # ---------------------------------------------------------------- inversión y coste de operación por tramo (Javi 16/12/2026)
 
 OPEX_ORDER = ("Guayaquil", "Transporte marítimo", "Galápagos", "Margen")
-CAPEX_ORDER = ("Guayaquil", "Galápagos", "Contingencias")
-PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C", "Margen": "#B8AE9C"}
+CAPEX_ORDER = ("Infraestructura", "Equipos", "Costes indirectos")
+PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C", "Margen": "#B8AE9C",
+               "Infraestructura de muelle": lib.BLUE, "Infraestructura de tierra": lib.LIGHT, "Equipos de muelle": lib.TEAL,
+               "Equipos de tierra": "#A9C29B", "Costes indirectos y contingencias": "#B8AE9C"}
 names = list(details)
-for key, title, unit in (("capex_by", "Inversión por tramo", "M USD"),
+for key, title, unit in (("capex_by", "Inversión por tipo: infraestructura y equipos, de muelle y de tierra", "M USD"),
                          ("opex_by", f"Coste de operación {year} por tramo", "M USD/año")):
     with st.container():
         lib.label(title)
@@ -178,10 +180,11 @@ if frames:
     lib.grid(lib.table(e2e, {n: 0 for n in names_e}), first_bold=False)
     st.markdown('<div class="gls-note">Todas las partidas de coste de cada alternativa, de la terminal de Guayaquil a los centros de '
                 "desconsolidación de las islas, con los mismos costes unitarios en todas. "
-                + ("Coste de operación del año: personal, mantenimiento, combustible, seguros y servicios de cada tramo, y el margen "
-                   "del operador aplicado una sola vez sobre el coste total de la cadena. "
-                   if kind == "opex" else "Inversión inicial: obras y equipos de cada alternativa, con el recargo insular en Galápagos y "
-                   "las contingencias, sin reposiciones. ")
+                + ("Coste de operación del año: personal, mantenimiento, combustible, seguros y servicios de cada tramo, el coste "
+                   "de capital de los buques (anualidad de su valor) y el margen de beneficio sobre los servicios propios del operador. "
+                   if kind == "opex" else "Inversión inicial agrupada en infraestructura y equipos, de muelle (atraques, rampas, "
+                   "dragado, defensas, grúas) y de tierra (explanadas, edificios, bioseguridad, equipos de patio y camiones), con el "
+                   "recargo insular y las contingencias aparte, sin reposiciones. ")
                 + "Se muestran solo las partidas con coste en alguna alternativa.</div>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------- toda la concesión, año a año (Javi 17/12/2026)

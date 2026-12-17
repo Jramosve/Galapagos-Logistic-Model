@@ -26,9 +26,18 @@ from gls.contracts import ACTORS
 DIR = DATA_DIR / "inputs" / "costs"
 OUT = PROJECT_ROOT / "docs" / "b4_estructura_costes.xlsx"
 CAPEX_CATS = ("Infraestructura", "Equipamiento", "Terreno", "Costes indirectos")
+# resumen de la inversión para el cliente (Javi 17/12/2026): infraestructura / equipos × muelle / tierra, más indirectos
+CAPEX_SUMMARY = ("Infraestructura de muelle", "Infraestructura de tierra", "Equipos de muelle", "Equipos de tierra",
+                 "Costes indirectos y contingencias")
 OPEX_PARTIDAS = ("Personnel expenses", "Repair and maintenance", "Utilities & fuel", "Other operating expenses", "Overheads")
 TRAMOS = ("continente", "maritimo", "islas", "sociedad", "general")   # general: la línea del margen
 REVIEW = ["¿Aplica? (sí/no)", "Cambio propuesto", "Comentario ALG"]
+
+
+def capex_summary_map(t: dict[str, pd.DataFrame] | None = None) -> dict[str, str]:
+    """Partida de CapEx (id) → grupo del resumen («Infraestructura de muelle», …)."""
+    cx = (t or load())["capex"]
+    return dict(zip(cx["id"], cx["resumen"])) if "resumen" in cx else {}
 
 
 def load() -> dict[str, pd.DataFrame]:
@@ -48,6 +57,10 @@ def validate(t: dict[str, pd.DataFrame] | None = None) -> list[str]:
             issues.append(f"{name}: actores no válidos {sorted(bad)}")
     if set(cx["categoria"]) - set(CAPEX_CATS):
         issues.append(f"capex: categorías no válidas {sorted(set(cx['categoria']) - set(CAPEX_CATS))}")
+    if "resumen" in cx and set(cx["resumen"]) - set(CAPEX_SUMMARY):
+        issues.append(f"capex: resumen no válido {sorted(set(cx['resumen']) - set(CAPEX_SUMMARY))}")
+    if "resumen" in cx and ((cx["categoria"] == "Equipamiento") != cx["resumen"].str.startswith("Equipos")).any():
+        issues.append("capex: el resumen de los equipos debe ser «Equipos de …» (y solo el de los equipos)")
     if set(cx["metodo"]) - {"paramétrico", "fijo"}:
         issues.append("capex: método distinto de paramétrico/fijo")
     sites = set(st["site"])

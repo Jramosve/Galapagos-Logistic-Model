@@ -20,6 +20,7 @@ import pandas as pd
 import streamlit as st
 
 import lib
+from gls.config.sources import cost_structure
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / "outputs" / "escenarios"
@@ -199,7 +200,7 @@ def cost_summary(cf, year: int) -> dict:
     """CapEx inicial y OpEx del año (media de las simulaciones, lente de sistema), su reparto por tramo y la cobertura de
     las líneas de coste. El recargo insular (CX072) cuenta en Galápagos. Con alguna línea pendiente el total es NaN."""
     empty = {"capex": np.nan, "opex": np.nan, "capex_known": np.nan, "opex_known": np.nan, "n": 0, "n_ok": 0,
-             "capex_by": {}, "opex_by": {}, "by_line": pd.DataFrame()}
+             "capex_by": {}, "capex_place": {}, "opex_by": {}, "by_line": pd.DataFrame()}
     if cf is None or cf.stub or not len(cf.lines):
         return empty
     L = cf.lines
@@ -214,20 +215,26 @@ def cost_summary(cf, year: int) -> dict:
     opk = np.sum(np.nan_to_num(cf.values[:, yi, opx & ok]), axis=1) if yi is not None else op
     m = lambda a: float(np.mean(a)) if np.isfinite(a).all() else np.nan
     place = np.where(L["item"] == "CX072", "islas", L["tramo"]).astype(object)
-    capex_by = {lab: m(np.sum(cf.values[:, :, init & real & (place == t)], axis=(1, 2))) for t, lab in CAPEX_PLACE.items()}
+    capex_place = {lab: m(np.sum(cf.values[:, :, init & real & (place == t)], axis=(1, 2))) for t, lab in CAPEX_PLACE.items()}
+    # inversión agrupada en pocas partidas (Javi 17/12/2026): infraestructura / equipos × muelle / tierra, más indirectos
+    grp = L["item"].map(cost_structure.capex_summary_map()).fillna("Costes indirectos y contingencias").to_numpy()
+    capex_by = {g: m(np.sum(cf.values[:, :, init & real & (grp == g)], axis=(1, 2))) for g in cost_structure.CAPEX_SUMMARY}
     opex_by = ({lab: m(np.sum(cf.values[:, yi, opx & (L["tramo"] == t).to_numpy()], axis=1)) for t, lab in OPEX_TRAMO.items()}
                if yi is not None else {})
     # desglose end to end por partida (Javi 16/12/2026): suma de emplazamientos de la misma partida, media de simulaciones
-    bl = pd.DataFrame({"Tramo": [CAPEX_PLACE.get(t, t) if k == "capex" else OPEX_TRAMO.get(t, t)
-                                 for k, t in zip(L["kind"], place)],
-                       "kind": L["kind"].to_numpy(), "Partida": L["label"].to_numpy(),
+    cap_class = lambda g: "Infraestructura" if g.startswith("Infra") else ("Equipos" if g.startswith("Equipos") else "Costes indirectos")
+    bl = pd.DataFrame({"Tramo": [cap_class(g) if k == "capex" else OPEX_TRAMO.get(t, t)
+                                 for k, t, g in zip(L["kind"], place, grp)],
+                       "kind": L["kind"].to_numpy(),
+                       "Partida": np.where(L["kind"] == "capex", grp, L["label"].to_numpy()),
                        "capex": np.where(init, cf.values.sum(axis=1).mean(axis=0), 0.0),
                        "opex": (cf.values[:, yi, :].mean(axis=0) if yi is not None else np.full(len(L), np.nan))})
     bl = bl[real & (init | opx)]
     bl["valor"] = np.where(bl["kind"] == "capex", bl["capex"], bl["opex"])
     by_line = bl.groupby(["kind", "Tramo", "Partida"], sort=False, dropna=False)["valor"].sum(min_count=1).reset_index()
     return {"capex": m(cap), "opex": m(op), "capex_known": float(np.mean(capk)), "opex_known": float(np.mean(opk)),
-            "n": int(len(L)), "n_ok": int(ok.sum()), "capex_by": capex_by, "opex_by": opex_by, "by_line": by_line}
+            "n": int(len(L)), "n_ok": int(ok.sum()), "capex_by": capex_by, "capex_place": capex_place, "opex_by": opex_by,
+            "by_line": by_line}
 
 
 def demand_tests(sol: dict) -> tuple:

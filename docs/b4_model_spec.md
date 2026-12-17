@@ -192,3 +192,16 @@ aún no existen: la brecha tarifaria en términos reales no cambia con el IPC, s
 - Lo que falta da NaN (sin tasa o sin año base, el índice es NaN; nunca 0 %).
 - Simplificación: tasa única. El FMI da 2,8 % en 2026 y 2,9 % en 2027; con 1,5 % desde 2026 el índice de 2028 queda
   ~2,7 % por debajo. Alternativa: senda año a año del FMI hasta 2031.
+
+## 15. Coste de capital de los buques y CapEx agrupado (17/12/2026)
+
+- **Problema (Javi):** la operativa actual, con cuatro buques y el transbordo en gabarras, salía a 119 USD/t, casi igual
+  que el hub. Desde el 26/11 no hay CapEx de flota y el margen del 35 % debía cubrir la amortización; pero el margen es un
+  porcentaje del coste operativo, no del valor de la flota, así que cuatro buques pagaban casi lo mismo que dos.
+- **Cambio (propuesta, pendiente de la decisión de Javi):** línea OX029 «Coste de capital de los buques» =
+  flota × `cost.vessel_value.<tipo>` × `cost.opex.OX029` (0,0937 = anualidad al 8 % en 25 años; equivale al casco desnudo
+  de un buque nuevo), sin margen. `cost.maritime.margin` = 10 %, solo beneficio sobre los servicios propios.
+- **Efecto (Base 2045, P50, 13 d, USD/t):** 1-MP 119 → 134; 2-MP 120 → 134; 3-MP 108 → 113; 4-MP 92 → 98.
+- **CapEx agrupado:** columna `resumen` de `capex_structure.csv` con cinco grupos (infraestructura de muelle, de tierra,
+  equipos de muelle, de tierra, costes indirectos y contingencias). Comparar y el Excel presentan la inversión por grupo;
+  el detalle por partida sigue en el modo Avanzado y en la hoja «B4 Inversión».
