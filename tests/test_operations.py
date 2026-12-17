@@ -80,7 +80,7 @@ def test_outputs_and_unknowns(setup):
     F = ops.fields
     assert np.isfinite(F["e2e_days"].values).all() and (F["e2e_days"].values > 0).all()
     assert (ops.extras["e2e_max_days"] >= F["e2e_days"].values).all()
-    assert np.isnan(F["fuel_t"].values).all() and np.isnan(F["abg_queue_hours"].values).all()   # sin parámetros: NaN, no cero
+    assert (F["fuel_t"].values > 0).all() and np.isnan(F["abg_queue_hours"].values).all()   # combustible calculado; ABG sin parámetros: NaN
     assert ((F["p_gap_gt_autonomy"].values >= 0) & (F["p_gap_gt_autonomy"].values <= 1)).all()
     assert ops.trace and {"Espera en Guayaquil", "Carga en Guayaquil"} <= {t["stage"] for t in ops.trace}
 

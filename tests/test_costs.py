@@ -104,7 +104,8 @@ def test_totals_with_test_unit_costs():
     y = cf.years.index(2030)
     assert np.all(np.isfinite(allv[:, y])) and np.all(allv[:, y] > 0)
     assert np.all(real[:, y] < allv[:, y])                  # el canon y las tasas son transferencias
-    assert np.isnan(cf.total(lens="actor")[:, y]).all()     # con líneas pendientes el total completo es NaN, no un número
+    tot = cf.total(lens="actor")[:, y]                      # con líneas pendientes el total completo es NaN, no un número
+    assert np.isnan(tot).all() if (cf.lines["status"] != "ok").any() else np.isfinite(tot).all()
     capex = cf.total(kind="capex", status="ok")
     assert capex[:, cf.years.index(2027)].min() > 0          # inversión inicial en el año anterior a la operación
 

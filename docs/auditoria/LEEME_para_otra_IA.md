@@ -6,6 +6,16 @@
 > `docs/context_prompt.md` y el README están desfasados (hablan de 6 alternativas). Cifras obtenidas sobre `main`
 > (commit eb107f3) el 16/12/2026.
 
+## 0. Corregido el 17/12/2026 (Javi)
+
+Hallazgos 3, 4, 8 (en parte), 9, 12, 13 y la parte de flota de 2: días en puerto sin doble cómputo; margen solo sobre
+servicios propios (columna `margen`); consumo de combustible según tamaño y velocidad del buque; flota dimensionada para
+2045 también en el orquestador (las 8 alternativas se simulan y costean; solo queda pendiente el canon, transferencia);
+valores fijos de demanda quitados de la app; validador y tests del margen al día; simulación de toda la concesión año a
+año (`gls.orchestrator.run_horizon`, sección «Toda la concesión» de Comparar). Las cifras de §3 y §5 son anteriores a
+estas correcciones. Base 2045 tras corregir (USD/t de operación): cadena 1 = 119, 2 = 120, 3 = 108, 4 = 92. Toda la
+concesión sin descontar (operación + inversión y reposiciones, USD/t): 1 = 123, 2 = 134, 3 = 138, 4 = 117.
+
 ## 1. Qué es
 
 Modelo del sistema logístico de abastecimiento de Galápagos para una APP (cliente CAF y MIT de Ecuador; asesores ALG y

@@ -189,7 +189,7 @@ def check_cost_coverage(cf=None) -> CheckResult:
 
 
 def check_cost_structure(cf=None) -> CheckResult:
-    """Check B4.estructura: un solo margen, sobre toda la cadena (tramo general, Javi 16/12/2026), overheads por sociedad
+    """Check B4.estructura: un solo margen (tramo general) sobre los servicios propios (Javi 17/12/2026), overheads por sociedad
     y CapEx sin transferencias."""
     name = "B4.estructura"
     if cf is None or cf.stub or len(cf.lines) == 0:
@@ -198,7 +198,7 @@ def check_cost_structure(cf=None) -> CheckResult:
     issues = []
     marg = L[L["qty_key"] == "margin"]
     if len(marg) > 1 or (marg["tramo"] != "general").any():
-        issues.append("El margen debe ser una sola línea sobre toda la cadena (tramo general)")
+        issues.append("El margen debe ser una sola línea (tramo general)")
     if ((L["partida"] == "Overheads") & (L["tramo"] != "sociedad")).any():
         issues.append("Overheads asignados a un tramo en vez de a la sociedad")
     if ((L["kind"] == "capex") & (L["naturaleza"] == "transferencia")).any():
@@ -206,7 +206,7 @@ def check_cost_structure(cf=None) -> CheckResult:
     if issues:
         return CheckResult(name, Status.FAIL, "Estructura de costes incoherente", issues)
     n_tr = int((L["naturaleza"] == "transferencia").sum())
-    return ok(name, f"Margen solo marítimo, overheads por sociedad; {n_tr} transferencias fuera de la lente de sistema")
+    return ok(name, f"Un solo margen, sobre los servicios propios; overheads por sociedad; {n_tr} transferencias fuera de la lente de sistema")
 
 
 def run(reg: Registry, run_result=None) -> list[CheckResult]:

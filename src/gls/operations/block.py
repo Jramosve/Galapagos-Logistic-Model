@@ -34,6 +34,22 @@ def _daily(monthly: np.ndarray, warmup: int) -> np.ndarray:
     return np.concatenate([d[-warmup:], d]) if warmup else d
 
 
+def fuel_rates(reg: Registry, line) -> tuple[float, float]:
+    """Consumo de un buque (t/día en navegación y en puerto) según su tamaño y su velocidad (Javi 17/12/2026: un buque
+    más pequeño lleva menos potencia). Ley de potencia con el buque de referencia de la flota (`ops.fuel.ref_*`):
+
+        consumo = consumo_ref × (capacidad / capacidad_ref) ^ a × (velocidad / velocidad_ref) ^ b   (en puerto, sin b)
+
+    `a` = `ops.fuel.size_exponent` (potencia instalada frente a tamaño, ajustada con dos buques de la flota) y
+    `b` = `ops.fuel.speed_exponent` (ley del almirantazgo). Sin capacidad conocida se usa la carga por escala."""
+    g = lambda pid: _get(reg, pid)
+    cap = line.capacity_t if not math.isnan(line.capacity_t) else line.payload_t
+    c0, v0, a, b = g("ops.fuel.ref_capacity_t"), g("ops.fuel.ref_speed_kn"), g("ops.fuel.size_exponent"), g("ops.fuel.speed_exponent")
+    size = (cap / c0) ** a if cap > 0 and c0 > 0 else NAN
+    speed = (line.speed_kn / v0) ** b if line.speed_kn > 0 and v0 > 0 else NAN
+    return g("ops.fuel.sea_t_per_day") * size * speed, g("ops.fuel.port_t_per_day") * size
+
+
 def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_sims: int | None = None,
         year: int | None = None, tables=None) -> OpsResults:
     t = demand.fields["t"]
@@ -95,6 +111,15 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
                      "los mismos números aleatorios en la operación")
     res = {k: np.full((len(sims), len(islands)), np.nan) for k in ("e2e", "e2e_max", "freq", "port_h", "occ", "moves")}
     sail = np.full(len(sims), np.nan)
+    vdays = np.full((len(sims), 2), np.nan)                       # días de buque en navegación y en puerto (incl. espera)
+    fuel = np.full((len(sims), 2), np.nan)                        # t de combustible en navegación y en puerto
+    rates = {ln.role: fuel_rates(reg, ln) for ln in ok}
+    island_nodes = {}
+    for ln in ok:
+        for p_ in ln.patterns:
+            for s_ in p_.stops:
+                for i_ in s_.islands:
+                    island_nodes.setdefault(i_, set()).add(s_.node)
     trans = np.full(len(sims), np.nan)
     vocc = np.full(len(sims), np.nan)
     comp = np.full(len(sims), np.nan)
@@ -116,12 +141,26 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
                 res["e2e"][si, j] = np.average([d["e2e_mean"] for d in di], weights=w)
                 res["e2e_max"][si, j] = max(d["e2e_max"] for d in di)
             res["freq"][si, j] = len(di) / 12
-            nodes_i = {s["node"] for s in st for d in di if d["voyage"] == s["voyage"]}
+            # escalas de la propia isla (antes: todas las escalas de los viajes que la servían, con lo que un viaje que
+            # abastecía a dos islas contaba sus escalas dos veces; auditoría 16/12/2026)
+            nodes_i = island_nodes.get(i, set())
             ph = sum((s["leave"] - s["start"]) * 24 for s in st if s["node"] in nodes_i)
             res["port_h"][si, j] = ph
             res["occ"][si, j] = ph / 8760
             res["moves"][si, j] = w.sum() / t_cont if not math.isnan(t_cont) else np.nan
         sail[si] = sum(x.get("sea_days", np.nan) for x in vy) * 24
+        # días de buque y combustible: cada escala y cada viaje cuentan una vez; consumo según el tamaño del buque
+        sea_d = port_d = f_sea = f_port = 0.0
+        for x in vy:
+            fr = rates[x["line"]]
+            p_d = sum(s["leave"] - s["arrive"] for s in st if s["voyage"] == x["voyage"])
+            p_d += np.nan_to_num(x["load_days"]) + np.nan_to_num(x["wait_origin"])
+            sea_d += x.get("sea_days", np.nan)
+            port_d += p_d
+            f_sea += x.get("sea_days", np.nan) * fr[0]
+            f_port += p_d * fr[1]
+        vdays[si, :] = (sea_d, port_d)
+        fuel[si, :] = (f_sea, f_port)
         off_t = sum(s["t"] for s in st if s["node"] in offshore_nodes)
         trans[si] = off_t / (cont_trip * t_cont) if not (math.isnan(t_cont) or math.isnan(cont_trip)) else np.nan
         caps = {ln.role: ln.capacity_t for ln in ok}
@@ -169,13 +208,17 @@ def run(reg: Registry, plan: ServicePlan, design: Design, demand: DemandCube, n_
     F["vessel_occupancy"].values[:] = vocc
     F["contour_compliance"].values[:] = comp
     F["p_gap_gt_autonomy"].values[:] = pgap
+    F["fuel_t"].values[:] = fuel.sum(axis=1)
     out.extras["e2e_max_days"] = res["e2e_max"]
+    out.extras["vessel_sea_days"], out.extras["vessel_port_days"] = vdays[:, 0], vdays[:, 1]
+    out.extras["fuel_sea_t"], out.extras["fuel_port_t"] = fuel[:, 0], fuel[:, 1]
+    out.extras["fuel_rates"] = {k: {"sea_t_per_day": a, "port_t_per_day": b} for k, (a, b) in rates.items()}
     _reception(reg, out, ok, monthly, islands, cat_share, design)
     out.calibration = cal_rows
     out.n_simulated = n
     if n < len(sims):
         out.notes.append(f"Simuladas {n} de {len(sims)} simulaciones (resto en NaN)")
-    for k in ("fuel_t", "abg_queue_hours") + (() if out.extras.get("reception") else ("yard_inventory_peak_t", "dwell_days")):
+    for k in ("abg_queue_hours",) + (() if out.extras.get("reception") else ("yard_inventory_peak_t", "dwell_days")):
         out.notes.append(f"{k}: pendiente (faltan parámetros: consumos, permanencia en patio, tiempos de inspección)")
     return out
 
