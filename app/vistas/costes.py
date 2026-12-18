@@ -72,7 +72,7 @@ with lib.section(3, "CapEx y OpEx (media de las simulaciones)"):
                          "Importe (USD)": float(np.mean(v[:, cf.years.index(yy)])) if r["kind"] == "opex" else
                          float(np.mean(np.sum(v, axis=1))) if not np.isnan(v).all() else np.nan})
         df = pd.DataFrame(rows)
-        st.markdown(f"**OpEx {yy} por tramo y partida** (USD; una celda vacía significa que falta algún dato)")
+        st.markdown(f"**OpEx {yy} por tramo y partida** ({lib.usd_real()}; una celda vacía significa que falta algún dato)")
         op = df[df["Tipo"] == "OpEx"].pivot_table(index="Partida", columns="Tramo", values="Importe (USD)", aggfunc=lambda s: s.sum(min_count=len(s)))
         lib.grid(lib.table(op.reset_index(), {c: 0 for c in op.columns}))
         st.markdown("**CapEx del horizonte (inicial + reposición) por categoría y tramo**")
@@ -95,7 +95,7 @@ with lib.section(4, "Calendario de inversión (parte con dato, media de las simu
         b = np.nanmean(np.sum(np.nan_to_num(cf.values[:, :, capm & ~init]), axis=2), axis=0) / 1e6
         fig = go.Figure([go.Bar(x=ys, y=a, name="Inversión inicial", marker_color=lib.NAVY),
                          go.Bar(x=ys, y=b, name="Reposición", marker_color="#D9B65E")])
-        fig.update_layout(barmode="stack", height=320, margin=dict(l=10, r=10, t=10, b=10), yaxis_title="M USD",
+        fig.update_layout(barmode="stack", height=320, margin=dict(l=10, r=10, t=10, b=10), yaxis_title=f"M {lib.usd_real()}",
                           legend=dict(orientation="h", y=1.1))
         st.plotly_chart(fig, width="stretch")
         st.markdown('<div class="gls-note">' + " ".join(n for n in cf.notes if n.startswith(("CapEx inicial repartido", "Obra de"))) +

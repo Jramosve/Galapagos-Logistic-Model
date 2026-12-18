@@ -73,8 +73,8 @@ with st.spinner("Simulando cada alternativa…"):
                      **{f"Días · {lib.ISLAND_LABEL[i]}": (k["e2e_by_island"].get(i, np.nan) if complete else np.nan)
                         for i in ("santa_cruz", "san_cristobal", "isabela", "floreana")}, "Carga en plazo": pct(k["comp"]),
                      "Intervalos > autonomía": pct(k["pgap"]),
-                     "Inversión (M USD)": k["costs"]["capex"] / 1e6, f"Operación {year} (M USD)": k["costs"]["opex"] / 1e6,
-                     "Operación por t (USD/t)": k["costs"].get("opex_per_t", np.nan),
+                     "Inversión (M USD reales)": k["costs"]["capex"] / 1e6, f"Operación {year} (M USD reales)": k["costs"]["opex"] / 1e6,
+                     "Operación por t (USD reales/t)": k["costs"].get("opex_per_t", np.nan),
                      "Costes con dato": f'{k["costs"]["n_ok"]} de {k["costs"]["n"]} líneas', "TIR / DSCR": "pendiente (B5)",
                      "Emisiones": "pendiente (B6)"})
 df = pd.DataFrame(rows)
@@ -83,14 +83,14 @@ if not advanced:      # de cara al cliente: sin datos que faltan ni bloques en p
 # mejor valor de cada cifra en verde y peor en rojo (Javi 14/12/2026): menos días, menos buques, menos coste;
 # más carga en plazo
 BEST = {"Buques": "min", "Días hasta el patio": "min", **{f"Días · {lib.ISLAND_LABEL[i]}": "min" for i in lib.ISLAND_LABEL}, "Carga en plazo": "max", "Intervalos > autonomía": "min",
-        "Inversión (M USD)": "min", f"Operación {year} (M USD)": "min", "Operación por t (USD/t)": "min"}
+        "Inversión (M USD reales)": "min", f"Operación {year} (M USD reales)": "min", "Operación por t (USD reales/t)": "min"}
 if not advanced:
     cmp_reg = lib.load_scenario(sc_d).resolved_registry()
     st.markdown(f'<div class="gls-note">Carga {year} (escenario central): <b>{lib.cargo_units(rows[0][f"Carga {year} (t)"], cmp_reg)}</b>, '
                 "la misma en todas las alternativas.</div>", unsafe_allow_html=True)
 lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Rotación troncal (d)": 1, "Días hasta el patio": 1,
-                        **{f"Días · {lib.ISLAND_LABEL[i]}": 1 for i in lib.ISLAND_LABEL}, "Inversión (M USD)": 0, f"Operación {year} (M USD)": 1,
-                        "Operación por t (USD/t)": 0}),
+                        **{f"Días · {lib.ISLAND_LABEL[i]}": 1 for i in lib.ISLAND_LABEL}, "Inversión (M USD reales)": 0, f"Operación {year} (M USD reales)": 1,
+                        "Operación por t (USD reales/t)": 0}),
          extremes=BEST, reference_rows=tuple(i for i, r in enumerate(rows) if r["Alternativa"] == TODAY_LABEL))
 if advanced:
     st.markdown('<div class="gls-note"><b>No es un ranking.</b> Para decidir faltan los resultados financieros (B5: valor actual, tarifa, TIR) y '
@@ -99,11 +99,11 @@ if advanced:
                 "si no hay candidato en el catálogo); la fila de referencia, con los buques y el calendario de hoy (registro); "
                 "los escenarios guardados, con su flota. "
                 "Las cifras de una alternativa con cobertura parcial quedan en blanco para no compararlas con las completas. "
-                "Inversión = CapEx inicial con contingencias y recargo insular, sin reposiciones; operación = OpEx del año en la lente de "
+                f"Importes en {lib.usd_real()} (sin IPC). Inversión = CapEx inicial con contingencias y recargo insular, sin reposiciones; operación = OpEx del año en la lente de "
                 "sistema (sin transferencias), con el tramo marítimo como coste del armador más su margen; dragado excluido hasta la "
                 "batimetría del Bloque 2. Detalle por partida en «B4 · Costes». En verde, el mejor valor de cada columna; en rojo, el peor.</div>", unsafe_allow_html=True)
 else:
-    st.markdown('<div class="gls-note">Valores medios del año con la demanda central. Todas las alternativas salen con la misma '
+    st.markdown(f'<div class="gls-note">Valores medios del año con la demanda central. Inversión y coste de operación en {lib.usd_real()} (sin IPC). Todas las alternativas salen con la misma '
                 "frecuencia y la flota que el modelo dimensiona para la carga de ese año; la fila de referencia muestra la operativa "
                 "actual con los buques y el calendario de hoy. Buques por línea: troncal + feeder (o Ruta 3); en cada línea, buques = "
                 "viaje redondo ÷ frecuencia, redondeado hacia arriba. Inversión: obras y equipos de la alternativa con contingencias; operación: coste anual "
@@ -137,7 +137,7 @@ for key, title, unit in (("capex_by", "Inversión por tipo: infraestructura y eq
 
 # ---------------------------------------------------------------- desglose end to end por partida (Javi 16/12/2026)
 lib.label("Desglose de costes end to end por partida")
-kind_lab = st.radio("Ver", [f"Coste de operación {year} (miles USD/año)", "Inversión inicial (miles USD)"], horizontal=True,
+kind_lab = st.radio("Ver", [f"Coste de operación {year} (miles {lib.usd_real()}/año)", f"Inversión inicial (miles {lib.usd_real()})"], horizontal=True,
                     key="cmp:e2e_kind")
 kind = "opex" if kind_lab.startswith("Coste") else "capex"
 CHAIN_SHORT = {"1": "Actual", "2": "Hub Baltra", "3": "Baltra + PuertoGal", "4": "PuertoGal + muelles"}

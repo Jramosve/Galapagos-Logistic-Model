@@ -81,10 +81,11 @@ Cara al cliente (vista Estándar del dashboard y Excel exportado) no se muestra 
 Repositorio privado. No subir datos brutos del cliente ni documentos de la CAF o el MIT hasta que ALG lo autorice; el registro guarda la referencia a la fuente, no el documento.
 
 ## Documentación
+- **`docs/handoff_2026-12-16.md`: traspaso para otra IA o sesión (qué se hizo del 11 al 16/12/2026 y qué queda). Leer primero.**
 - `docs/model_spec.md`: especificación v0.2 (arquitectura v5).
 - `docs/context_update_2026-11-05.md`: acuerdos del chat de diseño del 05/11/2026 y peticiones abiertas.
 - `docs/demand_model.md`: método de B1, cómo rellenar el libro de demanda y los históricos.
-- `docs/context_prompt.md`: prompt de contexto para otra IA o sesión (actualizar al cerrar hitos).
+- `docs/context_prompt.md`: prompt de contexto del 30/11/2026 (desfasado; el estado actual está en el traspaso).
 - `docs/b2_model_spec.md`: especificación de B2 (motor de configuración de red); `docs/b2_network.md`: mapas Mermaid generados.
 - `docs/b3_model_spec.md`: especificación de B3 (SimPy, calendario, calibración con los itinerarios SPTMF).
 - `docs/b4_model_spec.md`: especificación de B4 (estructura de costes, activación, CapEx, OpEx, `CostFrame`).

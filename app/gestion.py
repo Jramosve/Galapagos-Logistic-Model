@@ -393,9 +393,9 @@ def explain(cur: dict, base: dict, k_cur: dict, k_base: dict) -> tuple[list[dict
     row("Carga dentro del plazo", 100 * k_base["comp"], 100 * k_cur["comp"], "%", 0, "más")
     row("Intervalos por encima de la autonomía", 100 * k_base["pgap"], 100 * k_cur["pgap"], "%")
     cb, cc = k_base["costs"], k_cur["costs"]
-    row("Inversión inicial", cb["capex"] / 1e6, cc["capex"] / 1e6, "M USD")
-    row(f"Coste de operación {k_cur['year']}", cb["opex"] / 1e6, cc["opex"] / 1e6, "M USD/año", 1)
-    row("Coste de operación por tonelada", cb.get("opex_per_t", np.nan), cc.get("opex_per_t", np.nan), "USD/t")
+    row("Inversión inicial", cb["capex"] / 1e6, cc["capex"] / 1e6, "M USD reales")
+    row(f"Coste de operación {k_cur['year']}", cb["opex"] / 1e6, cc["opex"] / 1e6, "M USD reales/año", 1)
+    row("Coste de operación por tonelada", cb.get("opex_per_t", np.nan), cc.get("opex_per_t", np.nan), "USD reales/t")
     return changes, metrics
 
 
