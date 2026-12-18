@@ -90,8 +90,7 @@ with r1[0].container(border=True, height=H1):
     block("Escenario de demanda", "B1 · Demanda", "Carga = población equivalente (residentes y turistas) × consumo por habitante.")
     sc_new = st.selectbox("Crecimiento turístico", scens, index=scens.index(sol.get("sc", "base")) if sol.get("sc", "base") in scens else 0,
                           format_func=lambda x: lib.SCENARIO_LABEL.get(x, x), key="cli:sc")
-    s_d = lib.demand_summary(sc_new, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                          "dem.vis.noise_sd": 0.079}.items())))
+    s_d = lib.demand_summary(sc_new, 1000, ())
     y_end = s_d["years"][-1]
     st.markdown(f'<div class="gls-note">Carga 2025: <b>{lib.fmt(float(np.percentile(s_d["total"][:, 0], 50)))} t</b> · '
                 f'{y_end}: <b>{lib.fmt(float(np.percentile(s_d["total"][:, -1], 50)))} t</b> (escenario central).</div>',

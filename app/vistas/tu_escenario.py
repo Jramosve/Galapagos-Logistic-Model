@@ -208,8 +208,7 @@ ALT_TXT = {      # cuatro cadenas logísticas sin transbordo en alta mar (Javi 1
 
 def p50(sc: str) -> tuple[np.ndarray, list]:
     """Carga P50 por año del escenario de demanda (mismos ajustes que el resto de páginas del cliente)."""
-    s = lib.demand_summary(sc, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                    "dem.vis.noise_sd": 0.079}.items())))
+    s = lib.demand_summary(sc, 1000, ())
     return np.percentile(s["total"], 50, axis=0), list(s["years"])
 
 

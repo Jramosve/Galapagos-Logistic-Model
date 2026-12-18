@@ -47,8 +47,7 @@ year = lib.sticky(c[1].slider, "Año", "b3:year", min_value=2025, max_value=2061
                   help="Año de demanda con el que se dimensiona la flota y se simula la operación")
 q = lib.sticky(c[2].selectbox, "Percentil", "b3:q", options=[50, 75, 90], index=0, format_func=lambda v: f"P{v}")
 
-s = lib.demand_summary(sc, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                "dem.vis.noise_sd": 0.079}.items())))
+s = lib.demand_summary(sc, 1000, ())
 islands = s["islands"]
 iy = s["years"].index(year)
 dem_base = dict(zip(islands, s["island"][:, 0, :].mean(axis=0)))
