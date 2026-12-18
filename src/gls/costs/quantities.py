@@ -236,14 +236,19 @@ class Drivers:
             return (z + v) * self.op, "" if not math.isnan(v) else "flota de B3", False
         if key == "ops.calls":
             return self._per_sim(lambda rr: sum(r["departures"] for r in rr))[:, None] * self.scale * self.op, "", True
+        if key in ("ops.fuel_sea_t", "ops.fuel_port_t"):     # combustible de B3, buque a buque (Javi 17/12/2026)
+            v = self.ops.extras.get(key.replace("ops.", ""))
+            if v is None:
+                return None, "combustible de B3", False
+            return np.asarray(v)[:, None] * self.scale * self.op, "", True
         if key == "ops.sea_days":
             v = self.ops.fields["sailing_hours"].values / 24
             return np.asarray(v)[:, None] * self.scale * self.op, "", True
-        if key == "ops.port_days":
-            isl = np.nansum(self.ops.fields["port_hours"].values, axis=1) / 24
-            org = self._per_sim(lambda rr: sum(r["departures"] * (np.nan_to_num(r["load_days"]) + np.nan_to_num(r["wait_origin"]))
-                                               for r in rr))
-            return (isl + org)[:, None] * self.scale * self.op, "", True
+        if key == "ops.port_days":            # cada escala una vez (auditoría 16/12/2026), con carga y espera en origen
+            v = self.ops.extras.get("vessel_port_days")
+            if v is None:
+                return None, "días en puerto de B3", False
+            return np.asarray(v)[:, None] * self.scale * self.op, "", True
         if key == "ops.transshipments":
             v = np.asarray(self.ops.fields["transshipments"].values)
             return v[:, None] * self.scale * self.op, "", True

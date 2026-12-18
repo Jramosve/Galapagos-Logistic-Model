@@ -43,7 +43,7 @@ else:
             f = dict(f, key=tuple(tuple(x) for x in f["key"]))
         items.append((s["nombre"], sol, f or "auto"))
 
-rows, details, designs = [], {}, {}
+rows, details, designs, fleets = [], {}, {}, {}
 
 
 def _rot(des: dict, cfg: dict) -> float:
@@ -58,6 +58,7 @@ with st.spinner("Simulando cada alternativa…"):
             f = gestion.default_fleet(sol, year, today_for_1=False)[0]
         k = gestion.key_results(sol, f, year)
         details[name] = k
+        fleets[name] = (sol, f)
         designs[name] = (f or {}).get("designs", {}) if isinstance(f, dict) else {}
         cov = k["coverage"]
         complete = not k["lines_missing"] and k["plan"].status != "inviable"
@@ -111,11 +112,13 @@ else:
 # ---------------------------------------------------------------- inversión y coste de operación por tramo (Javi 16/12/2026)
 
 OPEX_ORDER = ("Guayaquil", "Transporte marítimo", "Galápagos", "Margen")
-CAPEX_ORDER = ("Guayaquil", "Galápagos", "Contingencias")
-PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C", "Margen": "#B8AE9C"}
+CAPEX_ORDER = ("Infraestructura", "Equipos", "Costes indirectos")
+PLACE_COLOR = {"Guayaquil": lib.BLUE, "Transporte marítimo": lib.LIGHT, "Galápagos": lib.TEAL, "Contingencias": "#B8AE9C", "Margen": "#B8AE9C",
+               "Infraestructura de muelle": lib.BLUE, "Infraestructura de tierra": lib.LIGHT, "Equipos de muelle": lib.TEAL,
+               "Equipos de tierra": "#A9C29B", "Costes indirectos y contingencias": "#B8AE9C"}
 names = list(details)
-for key, title, unit in (("capex_by", f"Inversión por tramo · {lib.usd_real()}", "M USD"),
-                         ("opex_by", f"Coste de operación {year} por tramo · {lib.usd_real()}", "M USD/año")):
+for key, title, unit in (("capex_by", "Inversión por tipo: infraestructura y equipos, de muelle y de tierra", "M USD"),
+                         ("opex_by", f"Coste de operación {year} por tramo", "M USD/año")):
     with st.container():
         lib.label(title)
         fig = go.Figure()
@@ -177,11 +180,64 @@ if frames:
     lib.grid(lib.table(e2e, {n: 0 for n in names_e}), first_bold=False)
     st.markdown('<div class="gls-note">Todas las partidas de coste de cada alternativa, de la terminal de Guayaquil a los centros de '
                 "desconsolidación de las islas, con los mismos costes unitarios en todas. "
-                + ("Coste de operación del año: personal, mantenimiento, combustible, seguros y servicios de cada tramo, y el margen "
-                   "del operador aplicado una sola vez sobre el coste total de la cadena. "
-                   if kind == "opex" else "Inversión inicial: obras y equipos de cada alternativa, con el recargo insular en Galápagos y "
-                   "las contingencias, sin reposiciones. ")
+                + ("Coste de operación del año: personal, mantenimiento, combustible, seguros y servicios de cada tramo, el coste "
+                   "de capital de los buques (anualidad de su valor) y el margen de beneficio sobre los servicios propios del operador. "
+                   if kind == "opex" else "Inversión inicial agrupada en infraestructura y equipos, de muelle (atraques, rampas, "
+                   "dragado, defensas, grúas) y de tierra (explanadas, edificios, bioseguridad, equipos de patio y camiones), con el "
+                   "recargo insular y las contingencias aparte, sin reposiciones. ")
                 + "Se muestran solo las partidas con coste en alguna alternativa.</div>", unsafe_allow_html=True)
+
+# ---------------------------------------------------------------- toda la concesión, año a año (Javi 17/12/2026)
+lib.label("Toda la concesión, año a año")
+st.markdown('<div class="gls-note">Cada año de la concesión se simula con su demanda, con la misma flota (dimensionada '
+            'para la carga del año de diseño) y la misma infraestructura: así se ve cuándo una solución se queda corta y '
+            'cuánto cuesta operar cada año. Costes en USD reales de 2026.</div>', unsafe_allow_html=True)
+hz_names = st.multiselect("Alternativas", names, default=[n for n in names if "multipropósito" in n or n == TODAY_LABEL][:5],
+                          key="cmp:hz_cols")
+if st.toggle("Simular toda la concesión (tarda unos segundos por alternativa)", key="cmp:hz_on") and hz_names:
+    hz = {}
+    for n in hz_names:
+        sol_n, f_n = fleets[n]
+        key_cfg = tuple(sorted(sol_n["cfg"].items()))
+        ok_f = isinstance(f_n, dict) and tuple(tuple(x) for x in f_n.get("key", ())) == key_cfg
+        ov = {**sol_n.get("tests", {}), **(f_n["overrides"] if ok_f else {})}
+        hz[n] = lib.horizon_run(sol_n.get("sc", "base"), key_cfg, str(sol_n["family"]), 30,
+                                tuple(sorted({k_: float(v_) for k_, v_ in ov.items()}.items())))
+    HZ_COLORS = [lib.NAVY, lib.TEAL, lib.AMBER, lib.RED, lib.LIGHT, lib.GREY, lib.GREEN, lib.BLUE]
+    c1, c2 = st.columns(2)
+    for col, field, title, unit, scale in ((c1, "e2e_days", "Días hasta el patio", "días", 1.0),
+                                           (c2, "opex_usd", "Coste de operación", "M USD/año (reales de 2026)", 1e-6)):
+        with col:
+            lib.label(title)
+            fig = go.Figure()
+            for j, (n, h) in enumerate(hz.items()):
+                d_ = h["df"]
+                fig.add_scatter(x=d_["year"], y=d_[field] * scale, name=n, mode="lines",
+                                line=dict(color=HZ_COLORS[j % len(HZ_COLORS)], width=2),
+                                hovertemplate="%{x}: %{y:,.1f} " + unit + "<extra>" + n + "</extra>")
+            lib.style_fig(fig, height=340)
+            fig.update_layout(showlegend=False, margin=dict(t=16, b=36, l=8, r=16))
+            fig.update_yaxes(title_text=unit, rangemode="tozero")
+            st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    tot = []
+    for n, h in hz.items():
+        d_ = h["df"]
+        t_sum = d_["demand_t"].sum()
+        capex = h["capex0"] + d_["capex_usd"].sum()
+        tot.append({"Alternativa": n, "Carga en la concesión (Mt)": t_sum / 1e6,
+                    "Días hasta el patio (media)": d_["e2e_days"].mean(), "Días hasta el patio (último año)": d_["e2e_days"].iloc[-1],
+                    "Carga en plazo (media)": f'{d_["compliance"].mean():.0%}'.replace(".", ","),
+                    "Operación acumulada (M USD)": d_["opex_usd"].sum() / 1e6, "Inversión e reposiciones (M USD)": capex / 1e6,
+                    "Total (M USD)": (d_["opex_usd"].sum() + capex) / 1e6,
+                    "Coste total por t (USD/t)": (d_["opex_usd"].sum() + capex) / t_sum if t_sum else np.nan})
+    tdf = pd.DataFrame(tot).rename(columns={"Inversión e reposiciones (M USD)": "Inversión y reposiciones (M USD)"})
+    lib.grid(lib.table(tdf, {"Carga en la concesión (Mt)": 2, "Días hasta el patio (media)": 1, "Días hasta el patio (último año)": 1,
+                             "Operación acumulada (M USD)": 0, "Inversión y reposiciones (M USD)": 0, "Total (M USD)": 0,
+                             "Coste total por t (USD/t)": 0}),
+             extremes={"Total (M USD)": "min", "Coste total por t (USD/t)": "min", "Días hasta el patio (media)": "min"})
+    st.markdown('<div class="gls-note">Coste total por t = (operación de todos los años + inversión y reposiciones) ÷ carga '
+                'de toda la concesión, sin descontar: la comparación con valor actual llega con el módulo financiero.</div>',
+                unsafe_allow_html=True)
 
 lib.label("Detalle por isla")
 pick = st.selectbox("Alternativa", list(details), key="cmp:pick")

@@ -23,8 +23,7 @@ c = st.columns([3, 2, 2, 1, 1.3], vertical_alignment="bottom")
 preset = lib.sticky(c[0].selectbox, "Alternativa de partida", "b2:preset", options=tb.menu_ids + [x for x in tb.preset_ids if x not in tb.menu_ids],
                     format_func=lambda x: tb.preset_label(x) if x in tb.menu_ids else f"{x} · {alts.loc[x, 'label']} (no viable)")
 sc = lib.sticky(c[1].selectbox, "Escenario de demanda", "b2:sc", options=lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
-s = lib.demand_summary(sc, 500, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                               "dem.vis.noise_sd": 0.079}.items())))
+s = lib.demand_summary(sc, 500, ())
 year = lib.sticky(c[2].slider, "Año de dimensionamiento", "b2:year", min_value=s["years"][0], max_value=s["years"][-1], value=2045)
 q = lib.sticky(c[3].selectbox, "Percentil", "b2:q", options=[50, 75, 90], index=2, format_func=lambda v: f"P{v}")
 if c[4].button("Restablecer", help="Vuelve a las decisiones de la alternativa de partida", width="stretch"):

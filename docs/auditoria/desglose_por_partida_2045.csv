@@ -1,0 +1,591 @@
+kind,Tramo,Partida,valor,alt
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,1-MP
+capex,Galápagos,Recargo de construcción insular,2745775.2911816128,1-MP
+capex,Contingencias,Contingencias,1875045.8205825484,1-MP
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,1-MP
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,1-MP
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,1-MP
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,1-MP
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,1-MP
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",0.0,1-MP
+opex,Guayaquil,Mantenimiento de equipos,0.0,1-MP
+opex,Guayaquil,Dragado de mantenimiento,0.0,1-MP
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,1-MP
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),184187.82912933803,1-MP
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",211400.7173889959,1-MP
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,1-MP
+opex,Transporte marítimo,Salarios de la tripulación,337564.8000000003,1-MP
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,600000.0,1-MP
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,159315.71884250324,1-MP
+opex,Transporte marítimo,Mantenimiento de gabarras y empujadores,16000.0,1-MP
+opex,Transporte marítimo,Combustible del motor principal en navegación,1846926.1965503164,1-MP
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),2246423.4586571543,1-MP
+opex,Transporte marítimo,Servicio de gabarras (dos gabarras: San Cristóbal y Santa Cruz),1000000.0,1-MP
+opex,Transporte marítimo,Seguros del casco y P&I,300000.0,1-MP
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,1-MP
+opex,Galápagos,Cuadrillas de transbordo y estiba en fondeo,225043.19999999992,1-MP
+opex,Galápagos,Tripulación de gabarras y empujadores,109708.55999999994,1-MP
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,1-MP
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,1-MP
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,1-MP
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",34830.59258387056,1-MP
+opex,Galápagos,Mantenimiento de equipos,0.0,1-MP
+opex,Galápagos,Dragado de mantenimiento,0.0,1-MP
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,1-MP
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),0.0,1-MP
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,1-MP
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,1-MP
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,1-MP
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",50634.720000000016,1-MP
+opex,Margen,Margen sobre el coste de operación end to end,4339749.544783201,1-MP
+capex,Galápagos,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,2-MP
+capex,Galápagos,Balizamiento y señalización marítima,110002.94630575085,2-MP
+capex,Galápagos,Puerta de acceso (gate) y control,964163.8476898328,2-MP
+capex,Galápagos,Muelle (quay wall),10958646.492933251,2-MP
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,2-MP
+capex,Galápagos,Defensas y bolardos,1166201.0154298474,2-MP
+capex,Galápagos,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,2-MP
+capex,Galápagos,Duques de alba de atraque y amarre,2051070.0974553325,2-MP
+capex,Galápagos,Preparación del terreno y movimiento de tierras,3921.9287339734356,2-MP
+capex,Galápagos,Pavimentación de patio,212990.99937419585,2-MP
+capex,Galápagos,Vallado perimetral y control de seguridad (ISPS),26840.02837578066,2-MP
+capex,Galápagos,Almacén de consolidación / desconsolidación (CFS),1005756.7077491065,2-MP
+capex,Galápagos,Cámaras frigoríficas (perecederos),140013.3538820654,2-MP
+capex,Galápagos,Edificio de inspección ABG,234626.0450959808,2-MP
+capex,Galápagos,Zona de lavado de vehículos y contenedores,523966.8777581738,2-MP
+capex,Galápagos,Zona de cuarentena / retención,68327.2696260513,2-MP
+capex,Galápagos,Edificio de administración y operaciones,341321.6499824252,2-MP
+capex,Galápagos,Taller de mantenimiento,206343.0719794882,2-MP
+capex,Galápagos,"Vestuarios, comedor y servicios del personal",101870.17695098191,2-MP
+capex,Galápagos,Instalación de recepción de residuos (buques y retorno),53213.76926974197,2-MP
+capex,Galápagos,Adecuación de muelle para el feeder (atraque directo),3762210.581280431,2-MP
+capex,Galápagos,Recargo de construcción insular,12024121.400036318,2-MP
+capex,Contingencias,Contingencias,8206772.283251659,2-MP
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,2-MP
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,2-MP
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,2-MP
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,2-MP
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,2-MP
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",0.0,2-MP
+opex,Guayaquil,Mantenimiento de equipos,0.0,2-MP
+opex,Guayaquil,Dragado de mantenimiento,0.0,2-MP
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,2-MP
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),184187.82912933803,2-MP
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",202895.03362923965,2-MP
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,2-MP
+opex,Transporte marítimo,Salarios de la tripulación,253173.59999999977,2-MP
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,580000.0,2-MP
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,119486.78913187742,2-MP
+opex,Transporte marítimo,Combustible del motor principal en navegación,1056626.7273349368,2-MP
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),1414028.4569482484,2-MP
+opex,Transporte marítimo,Seguros del casco y P&I,290000.0,2-MP
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,2-MP
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,2-MP
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,2-MP
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,2-MP
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",151924.36373050965,2-MP
+opex,Galápagos,Mantenimiento de equipos,0.0,2-MP
+opex,Galápagos,Dragado de mantenimiento,0.0,2-MP
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,2-MP
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),25577.766661001056,2-MP
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,2-MP
+opex,Galápagos,Cruce del canal de Itabaca (Baltra–Santa Cruz),791731.1044627535,2-MP
+opex,Galápagos,Verificación de la ABG en el hub y desratización del feeder,489972.79909827554,2-MP
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,2-MP
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,2-MP
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",37976.04000000002,2-MP
+opex,Margen,Margen sobre el coste de operación end to end,3735246.359142054,2-MP
+capex,Guayaquil,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,3-MP
+capex,Galápagos,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,3-MP
+capex,Guayaquil,Balizamiento y señalización marítima,55001.47315287543,3-MP
+capex,Galápagos,Balizamiento y señalización marítima,110002.94630575085,3-MP
+capex,Guayaquil,Puerta de acceso (gate) y control,964163.8476898328,3-MP
+capex,Galápagos,Puerta de acceso (gate) y control,964163.8476898328,3-MP
+capex,Guayaquil,Muelle (quay wall),10958646.492933251,3-MP
+capex,Galápagos,Muelle (quay wall),10958646.492933251,3-MP
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,3-MP
+capex,Guayaquil,Defensas y bolardos,583100.5077149237,3-MP
+capex,Galápagos,Defensas y bolardos,1166201.0154298474,3-MP
+capex,Guayaquil,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,3-MP
+capex,Galápagos,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,3-MP
+capex,Guayaquil,Duques de alba de atraque y amarre,2051070.0974553325,3-MP
+capex,Galápagos,Duques de alba de atraque y amarre,2051070.0974553325,3-MP
+capex,Guayaquil,Preparación del terreno y movimiento de tierras,13289.822109700419,3-MP
+capex,Galápagos,Preparación del terreno y movimiento de tierras,3921.9287339734356,3-MP
+capex,Guayaquil,Pavimentación de patio,721739.9102972959,3-MP
+capex,Galápagos,Pavimentación de patio,212990.99937419585,3-MP
+capex,Guayaquil,Consolidación del terreno: precarga,13366.865708466905,3-MP
+capex,Guayaquil,Vallado perimetral y control de seguridad (ISPS),29255.921687129896,3-MP
+capex,Galápagos,Vallado perimetral y control de seguridad (ISPS),26840.02837578066,3-MP
+capex,Guayaquil,Almacén de consolidación / desconsolidación (CFS),1005756.707749106,3-MP
+capex,Galápagos,Almacén de consolidación / desconsolidación (CFS),1005756.7077491065,3-MP
+capex,Guayaquil,Cámaras frigoríficas (perecederos),140013.35388206536,3-MP
+capex,Galápagos,Cámaras frigoríficas (perecederos),140013.3538820654,3-MP
+capex,Guayaquil,Edificio de inspección ABG,177827.8346945436,3-MP
+capex,Galápagos,Edificio de inspección ABG,234626.0450959808,3-MP
+capex,Guayaquil,Instalación de tratamiento y fumigación,595519.2136581161,3-MP
+capex,Guayaquil,Zona de lavado de vehículos y contenedores,261983.4388790869,3-MP
+capex,Galápagos,Zona de lavado de vehículos y contenedores,523966.8777581738,3-MP
+capex,Guayaquil,Zona de cuarentena / retención,51786.62242386789,3-MP
+capex,Galápagos,Zona de cuarentena / retención,68327.2696260513,3-MP
+capex,Guayaquil,Edificio de administración y operaciones,177938.5100523539,3-MP
+capex,Galápagos,Edificio de administración y operaciones,341321.6499824252,3-MP
+capex,Guayaquil,Taller de mantenimiento,107571.19798742999,3-MP
+capex,Galápagos,Taller de mantenimiento,206343.0719794882,3-MP
+capex,Guayaquil,"Vestuarios, comedor y servicios del personal",53107.17180220099,3-MP
+capex,Galápagos,"Vestuarios, comedor y servicios del personal",101870.17695098191,3-MP
+capex,Guayaquil,Instalación de recepción de residuos (buques y retorno),27741.512495955572,3-MP
+capex,Galápagos,Instalación de recepción de residuos (buques y retorno),53213.76926974197,3-MP
+capex,Guayaquil,Reach stacker,1298894.8877078388,3-MP
+capex,Guayaquil,Carretillas elevadoras (varias capacidades),395274.7498267903,3-MP
+capex,Guayaquil,Cabezas tractoras de terminal,875903.0768516953,3-MP
+capex,Guayaquil,Plataformas Ro-Ro (MAFI) y chasis,5765858.792498155,3-MP
+capex,Guayaquil,Racks de tomas reefer (4 alturas),397859.5811271224,3-MP
+capex,Guayaquil,Báscula de camiones,82450.00908339485,3-MP
+capex,Galápagos,Adecuación de muelle para el feeder (atraque directo),3762210.581280431,3-MP
+capex,Galápagos,Recargo de construcción insular,12024121.400036318,3-MP
+capex,Contingencias,Contingencias,15841174.464525307,3-MP
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,3-MP
+opex,Guayaquil,Estiba y operación de muelle y patio de la terminal nueva,187536.0,3-MP
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,3-MP
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,3-MP
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,3-MP
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,3-MP
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",97380.73935914476,3-MP
+opex,Guayaquil,Mantenimiento de equipos,212246.66239615844,3-MP
+opex,Guayaquil,Dragado de mantenimiento,0.0,3-MP
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,3-MP
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),0.0,3-MP
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",0.0,3-MP
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,3-MP
+opex,Transporte marítimo,Salarios de la tripulación,168782.40000000014,3-MP
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,340000.0,3-MP
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,79657.85942125162,3-MP
+opex,Transporte marítimo,Combustible del motor principal en navegación,1056626.7273349368,3-MP
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),881819.8271014845,3-MP
+opex,Transporte marítimo,Seguros del casco y P&I,170000.0,3-MP
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,3-MP
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,3-MP
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,3-MP
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,3-MP
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",151924.36373050965,3-MP
+opex,Galápagos,Mantenimiento de equipos,0.0,3-MP
+opex,Galápagos,Dragado de mantenimiento,0.0,3-MP
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,3-MP
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),25577.766661001056,3-MP
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,3-MP
+opex,Galápagos,Cruce del canal de Itabaca (Baltra–Santa Cruz),791731.1044627535,3-MP
+opex,Galápagos,Verificación de la ABG en el hub y desratización del feeder,489972.79909827554,3-MP
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,3-MP
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,3-MP
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",25317.360000000008,3-MP
+opex,Margen,Margen sobre el coste de operación end to end,3412931.561599611,3-MP
+capex,Guayaquil,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,3-RORO
+capex,Galápagos,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,3-RORO
+capex,Guayaquil,Balizamiento y señalización marítima,55001.47315287543,3-RORO
+capex,Galápagos,Balizamiento y señalización marítima,110002.94630575085,3-RORO
+capex,Guayaquil,Puerta de acceso (gate) y control,964163.8476898328,3-RORO
+capex,Galápagos,Puerta de acceso (gate) y control,964163.8476898328,3-RORO
+capex,Guayaquil,Muelle (quay wall),11261398.053941838,3-RORO
+capex,Galápagos,Muelle (quay wall),11261398.053941838,3-RORO
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,3-RORO
+capex,Guayaquil,Defensas y bolardos,583100.5077149237,3-RORO
+capex,Galápagos,Defensas y bolardos,1166201.0154298474,3-RORO
+capex,Guayaquil,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,3-RORO
+capex,Galápagos,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,3-RORO
+capex,Guayaquil,Duques de alba de atraque y amarre,2051070.0974553325,3-RORO
+capex,Galápagos,Duques de alba de atraque y amarre,2051070.0974553325,3-RORO
+capex,Guayaquil,Preparación del terreno y movimiento de tierras,13439.96195563002,3-RORO
+capex,Galápagos,Preparación del terreno y movimiento de tierras,3966.2361574291554,3-RORO
+capex,Guayaquil,Pavimentación de patio,737302.9857328918,3-RORO
+capex,Galápagos,Pavimentación de patio,217583.7826512051,3-RORO
+capex,Guayaquil,Consolidación del terreno: precarga,13366.865708466905,3-RORO
+capex,Guayaquil,Vallado perimetral y control de seguridad (ISPS),29255.921687129896,3-RORO
+capex,Galápagos,Vallado perimetral y control de seguridad (ISPS),26840.02837578066,3-RORO
+capex,Galápagos,Almacén de consolidación / desconsolidación (CFS),1005756.7077491065,3-RORO
+capex,Galápagos,Cámaras frigoríficas (perecederos),140013.3538820654,3-RORO
+capex,Guayaquil,Edificio de inspección ABG,177827.8346945436,3-RORO
+capex,Galápagos,Edificio de inspección ABG,234626.0450959808,3-RORO
+capex,Guayaquil,Instalación de tratamiento y fumigación,595519.2136581161,3-RORO
+capex,Guayaquil,Zona de lavado de vehículos y contenedores,261983.4388790869,3-RORO
+capex,Galápagos,Zona de lavado de vehículos y contenedores,523966.8777581738,3-RORO
+capex,Guayaquil,Zona de cuarentena / retención,51786.62242386789,3-RORO
+capex,Galápagos,Zona de cuarentena / retención,68327.2696260513,3-RORO
+capex,Guayaquil,Edificio de administración y operaciones,177938.5100523539,3-RORO
+capex,Galápagos,Edificio de administración y operaciones,341321.6499824252,3-RORO
+capex,Guayaquil,Taller de mantenimiento,107571.19798742999,3-RORO
+capex,Galápagos,Taller de mantenimiento,206343.0719794882,3-RORO
+capex,Guayaquil,"Vestuarios, comedor y servicios del personal",53107.17180220099,3-RORO
+capex,Galápagos,"Vestuarios, comedor y servicios del personal",101870.17695098191,3-RORO
+capex,Guayaquil,Instalación de recepción de residuos (buques y retorno),27741.512495955572,3-RORO
+capex,Galápagos,Instalación de recepción de residuos (buques y retorno),53213.76926974197,3-RORO
+capex,Guayaquil,Reach stacker,432964.96256927954,3-RORO
+capex,Guayaquil,Carretillas elevadoras (varias capacidades),395274.7498267903,3-RORO
+capex,Guayaquil,Cabezas tractoras de terminal,875903.0768516953,3-RORO
+capex,Guayaquil,Plataformas Ro-Ro (MAFI) y chasis,5765858.792498155,3-RORO
+capex,Guayaquil,Racks de tomas reefer (4 alturas),397859.5811271224,3-RORO
+capex,Guayaquil,Báscula de camiones,82450.00908339485,3-RORO
+capex,Galápagos,Adecuación de muelle para el feeder (atraque directo),3762210.581280431,3-RORO
+capex,Galápagos,Recargo de construcción insular,12145637.698154286,3-RORO
+capex,Contingencias,Contingencias,15470235.873053005,3-RORO
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,3-RORO
+opex,Guayaquil,Estiba y operación de muelle y patio de la terminal nueva,187536.0,3-RORO
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,3-RORO
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,3-RORO
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,3-RORO
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,3-RORO
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",93244.21293243945,3-RORO
+opex,Guayaquil,Mantenimiento de equipos,168950.1661392304,3-RORO
+opex,Guayaquil,Dragado de mantenimiento,0.0,3-RORO
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,3-RORO
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),0.0,3-RORO
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",0.0,3-RORO
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,3-RORO
+opex,Transporte marítimo,Salarios de la tripulación,168782.40000000014,3-RORO
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,460000.0,3-RORO
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,79657.85942125162,3-RORO
+opex,Transporte marítimo,Combustible del motor principal en navegación,1056626.7273349368,3-RORO
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),881015.4582422186,3-RORO
+opex,Transporte marítimo,Seguros del casco y P&I,230000.0,3-RORO
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,3-RORO
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,3-RORO
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,3-RORO
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,3-RORO
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",153461.30698905495,3-RORO
+opex,Galápagos,Mantenimiento de equipos,0.0,3-RORO
+opex,Galápagos,Dragado de mantenimiento,0.0,3-RORO
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,3-RORO
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),25577.766661001056,3-RORO
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,3-RORO
+opex,Galápagos,Cruce del canal de Itabaca (Baltra–Santa Cruz),791731.1044627535,3-RORO
+opex,Galápagos,Verificación de la ABG en el hub y desratización del feeder,489972.79909827554,3-RORO
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,3-RORO
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,3-RORO
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",25317.360000000008,3-RORO
+opex,Margen,Margen sobre el coste de operación end to end,3459674.642948939,3-RORO
+capex,Guayaquil,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,3-LOLO
+capex,Galápagos,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,3-LOLO
+capex,Guayaquil,Balizamiento y señalización marítima,55001.47315287543,3-LOLO
+capex,Galápagos,Balizamiento y señalización marítima,110002.94630575085,3-LOLO
+capex,Guayaquil,Puerta de acceso (gate) y control,964163.8476898328,3-LOLO
+capex,Galápagos,Puerta de acceso (gate) y control,964163.8476898328,3-LOLO
+capex,Guayaquil,Muelle (quay wall),11261398.053941838,3-LOLO
+capex,Galápagos,Muelle (quay wall),11261398.053941838,3-LOLO
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,3-LOLO
+capex,Guayaquil,Defensas y bolardos,583100.5077149237,3-LOLO
+capex,Galápagos,Defensas y bolardos,1166201.0154298474,3-LOLO
+capex,Guayaquil,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,3-LOLO
+capex,Guayaquil,Duques de alba de atraque y amarre,2051070.0974553325,3-LOLO
+capex,Guayaquil,Preparación del terreno y movimiento de tierras,12767.064703157803,3-LOLO
+capex,Galápagos,Preparación del terreno y movimiento de tierras,3767.659002091893,3-LOLO
+capex,Guayaquil,Pavimentación de patio,725552.6988977017,3-LOLO
+capex,Galápagos,Pavimentación de patio,214116.1826193186,3-LOLO
+capex,Guayaquil,Consolidación del terreno: precarga,13366.865708466905,3-LOLO
+capex,Guayaquil,Vallado perimetral y control de seguridad (ISPS),29255.921687129896,3-LOLO
+capex,Galápagos,Vallado perimetral y control de seguridad (ISPS),26840.02837578066,3-LOLO
+capex,Guayaquil,Almacén de consolidación / desconsolidación (CFS),1005756.707749106,3-LOLO
+capex,Galápagos,Almacén de consolidación / desconsolidación (CFS),1005756.7077491065,3-LOLO
+capex,Guayaquil,Cámaras frigoríficas (perecederos),140013.35388206536,3-LOLO
+capex,Galápagos,Cámaras frigoríficas (perecederos),140013.3538820654,3-LOLO
+capex,Guayaquil,Edificio de inspección ABG,177827.8346945436,3-LOLO
+capex,Galápagos,Edificio de inspección ABG,234626.0450959808,3-LOLO
+capex,Guayaquil,Instalación de tratamiento y fumigación,595519.2136581161,3-LOLO
+capex,Guayaquil,Zona de lavado de vehículos y contenedores,261983.4388790869,3-LOLO
+capex,Galápagos,Zona de lavado de vehículos y contenedores,523966.8777581738,3-LOLO
+capex,Guayaquil,Zona de cuarentena / retención,51786.62242386789,3-LOLO
+capex,Galápagos,Zona de cuarentena / retención,68327.2696260513,3-LOLO
+capex,Guayaquil,Edificio de administración y operaciones,177938.5100523539,3-LOLO
+capex,Galápagos,Edificio de administración y operaciones,341321.6499824252,3-LOLO
+capex,Guayaquil,Taller de mantenimiento,107571.19798742999,3-LOLO
+capex,Galápagos,Taller de mantenimiento,206343.0719794882,3-LOLO
+capex,Guayaquil,"Vestuarios, comedor y servicios del personal",53107.17180220099,3-LOLO
+capex,Galápagos,"Vestuarios, comedor y servicios del personal",101870.17695098191,3-LOLO
+capex,Guayaquil,Instalación de recepción de residuos (buques y retorno),27741.512495955572,3-LOLO
+capex,Galápagos,Instalación de recepción de residuos (buques y retorno),53213.76926974197,3-LOLO
+capex,Guayaquil,Reach stacker,432964.96256927954,3-LOLO
+capex,Guayaquil,Carretillas elevadoras (varias capacidades),395274.7498267903,3-LOLO
+capex,Guayaquil,Cabezas tractoras de terminal,875903.0768516953,3-LOLO
+capex,Guayaquil,Plataformas Ro-Ro (MAFI) y chasis,5765858.792498155,3-LOLO
+capex,Guayaquil,Racks de tomas reefer (4 alturas),397859.5811271224,3-LOLO
+capex,Guayaquil,Báscula de camiones,82450.00908339485,3-LOLO
+capex,Galápagos,Adecuación de muelle para el feeder (atraque directo),3762210.581280431,3-LOLO
+capex,Galápagos,Recargo de construcción insular,10741863.31836363,3-LOLO
+capex,Contingencias,Contingencias,14820495.103719354,3-LOLO
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,3-LOLO
+opex,Guayaquil,Estiba y operación de muelle y patio de la terminal nueva,187536.0,3-LOLO
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,3-LOLO
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,3-LOLO
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,3-LOLO
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,3-LOLO
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",98910.94732015699,3-LOLO
+opex,Guayaquil,Mantenimiento de equipos,168950.1661392304,3-LOLO
+opex,Guayaquil,Dragado de mantenimiento,0.0,3-LOLO
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,3-LOLO
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),0.0,3-LOLO
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",0.0,3-LOLO
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,3-LOLO
+opex,Transporte marítimo,Salarios de la tripulación,168782.40000000014,3-LOLO
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,340000.0,3-LOLO
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,79657.85942125162,3-LOLO
+opex,Transporte marítimo,Combustible del motor principal en navegación,1056626.7273349368,3-LOLO
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),881481.0836760142,3-LOLO
+opex,Transporte marítimo,Seguros del casco y P&I,170000.0,3-LOLO
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,3-LOLO
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,3-LOLO
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,3-LOLO
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,3-LOLO
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",135751.2887685651,3-LOLO
+opex,Galápagos,Mantenimiento de equipos,0.0,3-LOLO
+opex,Galápagos,Dragado de mantenimiento,0.0,3-LOLO
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,3-LOLO
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),25577.766661001056,3-LOLO
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,3-LOLO
+opex,Galápagos,Cruce del canal de Itabaca (Baltra–Santa Cruz),791731.1044627535,3-LOLO
+opex,Galápagos,Verificación de la ABG en el hub y desratización del feeder,489972.79909827554,3-LOLO
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,3-LOLO
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,3-LOLO
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",25317.360000000008,3-LOLO
+opex,Margen,Margen sobre el coste de operación end to end,3392548.761854727,3-LOLO
+capex,Guayaquil,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,4-MP
+capex,Galápagos,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,4-MP
+capex,Guayaquil,Balizamiento y señalización marítima,55001.47315287543,4-MP
+capex,Galápagos,Balizamiento y señalización marítima,110002.94630575085,4-MP
+capex,Guayaquil,Puerta de acceso (gate) y control,964163.8476898328,4-MP
+capex,Guayaquil,Muelle (quay wall),10958646.492933251,4-MP
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,4-MP
+capex,Guayaquil,Defensas y bolardos,583100.5077149237,4-MP
+capex,Galápagos,Defensas y bolardos,1166201.0154298474,4-MP
+capex,Guayaquil,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,4-MP
+capex,Guayaquil,Duques de alba de atraque y amarre,2051070.0974553325,4-MP
+capex,Guayaquil,Preparación del terreno y movimiento de tierras,13289.822109700419,4-MP
+capex,Galápagos,Preparación del terreno y movimiento de tierras,3268.8873213829265,4-MP
+capex,Guayaquil,Pavimentación de patio,721739.9102972959,4-MP
+capex,Galápagos,Pavimentación de patio,177525.8105512795,4-MP
+capex,Guayaquil,Consolidación del terreno: precarga,13366.865708466905,4-MP
+capex,Guayaquil,Vallado perimetral y control de seguridad (ISPS),29255.921687129896,4-MP
+capex,Galápagos,Vallado perimetral y control de seguridad (ISPS),20354.8106304053,4-MP
+capex,Guayaquil,Almacén de consolidación / desconsolidación (CFS),1005756.707749106,4-MP
+capex,Galápagos,Almacén de consolidación / desconsolidación (CFS),1005756.7077491065,4-MP
+capex,Guayaquil,Cámaras frigoríficas (perecederos),140013.35388206536,4-MP
+capex,Galápagos,Cámaras frigoríficas (perecederos),140013.3538820654,4-MP
+capex,Guayaquil,Edificio de inspección ABG,177827.8346945436,4-MP
+capex,Galápagos,Edificio de inspección ABG,284311.1421096362,4-MP
+capex,Guayaquil,Instalación de tratamiento y fumigación,595519.2136581161,4-MP
+capex,Guayaquil,Zona de lavado de vehículos y contenedores,261983.4388790869,4-MP
+capex,Galápagos,Zona de lavado de vehículos y contenedores,523966.8777581738,4-MP
+capex,Guayaquil,Zona de cuarentena / retención,51786.62242386789,4-MP
+capex,Galápagos,Zona de cuarentena / retención,82796.45193127998,4-MP
+capex,Guayaquil,Edificio de administración y operaciones,177938.5100523539,4-MP
+capex,Galápagos,Edificio de administración y operaciones,284488.0898717034,4-MP
+capex,Guayaquil,Taller de mantenimiento,107571.19798742999,4-MP
+capex,Galápagos,Taller de mantenimiento,171984.83134230305,4-MP
+capex,Guayaquil,"Vestuarios, comedor y servicios del personal",53107.17180220099,4-MP
+capex,Galápagos,"Vestuarios, comedor y servicios del personal",84907.74627735894,4-MP
+capex,Guayaquil,Instalación de recepción de residuos (buques y retorno),27741.512495955572,4-MP
+capex,Galápagos,Instalación de recepción de residuos (buques y retorno),44353.130178533764,4-MP
+capex,Guayaquil,Reach stacker,1298894.8877078388,4-MP
+capex,Guayaquil,Carretillas elevadoras (varias capacidades),395274.7498267903,4-MP
+capex,Guayaquil,Cabezas tractoras de terminal,875903.0768516953,4-MP
+capex,Guayaquil,Plataformas Ro-Ro (MAFI) y chasis,5765858.792498155,4-MP
+capex,Guayaquil,Racks de tomas reefer (4 alturas),397859.5811271224,4-MP
+capex,Guayaquil,Báscula de camiones,82450.00908339485,4-MP
+capex,Galápagos,Pontón o rampa articulada para atraque de popa del troncal (carrera de marea),5531029.694687592,4-MP
+capex,Galápagos,Adecuación de muelle para el feeder (atraque directo),3762210.581280431,4-MP
+capex,Galápagos,Recargo de construcción insular,8057847.691369508,4-MP
+capex,Contingencias,Contingencias,13107311.38496255,4-MP
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,4-MP
+opex,Guayaquil,Estiba y operación de muelle y patio de la terminal nueva,187536.0,4-MP
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,4-MP
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,4-MP
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,4-MP
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,4-MP
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",97380.73935914476,4-MP
+opex,Guayaquil,Mantenimiento de equipos,212246.66239615844,4-MP
+opex,Guayaquil,Dragado de mantenimiento,0.0,4-MP
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,4-MP
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),0.0,4-MP
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",0.0,4-MP
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,4-MP
+opex,Transporte marítimo,Salarios de la tripulación,168782.40000000014,4-MP
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,340000.0,4-MP
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,79657.85942125162,4-MP
+opex,Transporte marítimo,Combustible del motor principal en navegación,1025673.8190689395,4-MP
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),917571.3283386024,4-MP
+opex,Transporte marítimo,Seguros del casco y P&I,170000.0,4-MP
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,4-MP
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,4-MP
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,4-MP
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,4-MP
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",101796.45297040477,4-MP
+opex,Galápagos,Mantenimiento de equipos,0.0,4-MP
+opex,Galápagos,Dragado de mantenimiento,0.0,4-MP
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,4-MP
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),0.0,4-MP
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,4-MP
+opex,Galápagos,Verificación de la ABG en el hub y desratización del feeder,99899.7382009944,4-MP
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,4-MP
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,4-MP
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",25317.360000000008,4-MP
+opex,Margen,Margen sobre el coste de operación end to end,2973536.46372368,4-MP
+capex,Guayaquil,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,4-RORO
+capex,Galápagos,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,4-RORO
+capex,Guayaquil,Balizamiento y señalización marítima,55001.47315287543,4-RORO
+capex,Galápagos,Balizamiento y señalización marítima,110002.94630575085,4-RORO
+capex,Guayaquil,Puerta de acceso (gate) y control,964163.8476898328,4-RORO
+capex,Guayaquil,Muelle (quay wall),11261398.053941838,4-RORO
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,4-RORO
+capex,Guayaquil,Defensas y bolardos,583100.5077149237,4-RORO
+capex,Galápagos,Defensas y bolardos,1166201.0154298474,4-RORO
+capex,Guayaquil,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,4-RORO
+capex,Galápagos,"Rampa Ro-Ro (fija o flotante, linkspan)",2974534.738910827,4-RORO
+capex,Guayaquil,Duques de alba de atraque y amarre,2051070.0974553325,4-RORO
+capex,Galápagos,Duques de alba de atraque y amarre,4102140.194910665,4-RORO
+capex,Guayaquil,Preparación del terreno y movimiento de tierras,13439.96195563002,4-RORO
+capex,Galápagos,Preparación del terreno y movimiento de tierras,3305.817103794043,4-RORO
+capex,Guayaquil,Pavimentación de patio,737302.9857328918,4-RORO
+capex,Galápagos,Pavimentación de patio,181353.84824457654,4-RORO
+capex,Guayaquil,Consolidación del terreno: precarga,13366.865708466905,4-RORO
+capex,Guayaquil,Vallado perimetral y control de seguridad (ISPS),29255.921687129896,4-RORO
+capex,Galápagos,Vallado perimetral y control de seguridad (ISPS),20354.8106304053,4-RORO
+capex,Galápagos,Almacén de consolidación / desconsolidación (CFS),1005756.7077491065,4-RORO
+capex,Galápagos,Cámaras frigoríficas (perecederos),140013.3538820654,4-RORO
+capex,Guayaquil,Edificio de inspección ABG,177827.8346945436,4-RORO
+capex,Galápagos,Edificio de inspección ABG,284311.1421096362,4-RORO
+capex,Guayaquil,Instalación de tratamiento y fumigación,595519.2136581161,4-RORO
+capex,Guayaquil,Zona de lavado de vehículos y contenedores,261983.4388790869,4-RORO
+capex,Galápagos,Zona de lavado de vehículos y contenedores,523966.8777581738,4-RORO
+capex,Guayaquil,Zona de cuarentena / retención,51786.62242386789,4-RORO
+capex,Galápagos,Zona de cuarentena / retención,82796.45193127998,4-RORO
+capex,Guayaquil,Edificio de administración y operaciones,177938.5100523539,4-RORO
+capex,Galápagos,Edificio de administración y operaciones,284488.0898717034,4-RORO
+capex,Guayaquil,Taller de mantenimiento,107571.19798742999,4-RORO
+capex,Galápagos,Taller de mantenimiento,171984.83134230305,4-RORO
+capex,Guayaquil,"Vestuarios, comedor y servicios del personal",53107.17180220099,4-RORO
+capex,Galápagos,"Vestuarios, comedor y servicios del personal",84907.74627735894,4-RORO
+capex,Guayaquil,Instalación de recepción de residuos (buques y retorno),27741.512495955572,4-RORO
+capex,Galápagos,Instalación de recepción de residuos (buques y retorno),44353.130178533764,4-RORO
+capex,Guayaquil,Reach stacker,432964.96256927954,4-RORO
+capex,Guayaquil,Carretillas elevadoras (varias capacidades),395274.7498267903,4-RORO
+capex,Guayaquil,Cabezas tractoras de terminal,875903.0768516953,4-RORO
+capex,Guayaquil,Plataformas Ro-Ro (MAFI) y chasis,5765858.792498155,4-RORO
+capex,Guayaquil,Racks de tomas reefer (4 alturas),397859.5811271224,4-RORO
+capex,Guayaquil,Báscula de camiones,82450.00908339485,4-RORO
+capex,Galápagos,Pontón o rampa articulada para atraque de popa del troncal (carrera de marea),5531029.694687592,4-RORO
+capex,Galápagos,Adecuación de muelle para el feeder (atraque directo),3762210.581280431,4-RORO
+capex,Galápagos,Recargo de construcción insular,10864058.822653517,4-RORO
+capex,Contingencias,Contingencias,14562364.970783927,4-RORO
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,4-RORO
+opex,Guayaquil,Estiba y operación de muelle y patio de la terminal nueva,187536.0,4-RORO
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,4-RORO
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,4-RORO
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,4-RORO
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,4-RORO
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",93244.21293243945,4-RORO
+opex,Guayaquil,Mantenimiento de equipos,168950.1661392304,4-RORO
+opex,Guayaquil,Dragado de mantenimiento,0.0,4-RORO
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,4-RORO
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),0.0,4-RORO
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",0.0,4-RORO
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,4-RORO
+opex,Transporte marítimo,Salarios de la tripulación,168782.40000000014,4-RORO
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,460000.0,4-RORO
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,79657.85942125162,4-RORO
+opex,Transporte marítimo,Combustible del motor principal en navegación,1025673.8190689395,4-RORO
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),873905.9884766155,4-RORO
+opex,Transporte marítimo,Seguros del casco y P&I,230000.0,4-RORO
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,4-RORO
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,4-RORO
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,4-RORO
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,4-RORO
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",137199.15247689083,4-RORO
+opex,Galápagos,Mantenimiento de equipos,0.0,4-RORO
+opex,Galápagos,Dragado de mantenimiento,0.0,4-RORO
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,4-RORO
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),0.0,4-RORO
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,4-RORO
+opex,Galápagos,Verificación de la ABG en el hub y desratización del feeder,99899.7382009944,4-RORO
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,4-RORO
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,4-RORO
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",25317.360000000008,4-RORO
+opex,Margen,Margen sobre el coste de operación end to end,3017096.1675677057,4-RORO
+capex,Guayaquil,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,4-LOLO
+capex,Galápagos,Dragado de capital (canal de acceso y dársena) con gestión del material dragado incluida,0.0,4-LOLO
+capex,Guayaquil,Balizamiento y señalización marítima,55001.47315287543,4-LOLO
+capex,Galápagos,Balizamiento y señalización marítima,110002.94630575085,4-LOLO
+capex,Guayaquil,Puerta de acceso (gate) y control,964163.8476898328,4-LOLO
+capex,Guayaquil,Muelle (quay wall),11261398.053941838,4-LOLO
+capex,Galápagos,Rehabilitación de muelle existente,6966118.51677411,4-LOLO
+capex,Guayaquil,Defensas y bolardos,583100.5077149237,4-LOLO
+capex,Galápagos,Defensas y bolardos,1166201.0154298474,4-LOLO
+capex,Guayaquil,"Rampa Ro-Ro (fija o flotante, linkspan)",1487267.3694554134,4-LOLO
+capex,Guayaquil,Duques de alba de atraque y amarre,2051070.0974553325,4-LOLO
+capex,Guayaquil,Preparación del terreno y movimiento de tierras,12767.064703157803,4-LOLO
+capex,Galápagos,Preparación del terreno y movimiento de tierras,3140.305084216723,4-LOLO
+capex,Guayaquil,Pavimentación de patio,725552.6988977017,4-LOLO
+capex,Galápagos,Pavimentación de patio,178463.6392304069,4-LOLO
+capex,Guayaquil,Consolidación del terreno: precarga,13366.865708466905,4-LOLO
+capex,Guayaquil,Vallado perimetral y control de seguridad (ISPS),29255.921687129896,4-LOLO
+capex,Galápagos,Vallado perimetral y control de seguridad (ISPS),20354.8106304053,4-LOLO
+capex,Guayaquil,Almacén de consolidación / desconsolidación (CFS),1005756.707749106,4-LOLO
+capex,Galápagos,Almacén de consolidación / desconsolidación (CFS),1005756.7077491065,4-LOLO
+capex,Guayaquil,Cámaras frigoríficas (perecederos),140013.35388206536,4-LOLO
+capex,Galápagos,Cámaras frigoríficas (perecederos),140013.3538820654,4-LOLO
+capex,Guayaquil,Edificio de inspección ABG,177827.8346945436,4-LOLO
+capex,Galápagos,Edificio de inspección ABG,284311.1421096362,4-LOLO
+capex,Guayaquil,Instalación de tratamiento y fumigación,595519.2136581161,4-LOLO
+capex,Guayaquil,Zona de lavado de vehículos y contenedores,261983.4388790869,4-LOLO
+capex,Galápagos,Zona de lavado de vehículos y contenedores,523966.8777581738,4-LOLO
+capex,Guayaquil,Zona de cuarentena / retención,51786.62242386789,4-LOLO
+capex,Galápagos,Zona de cuarentena / retención,82796.45193127998,4-LOLO
+capex,Guayaquil,Edificio de administración y operaciones,177938.5100523539,4-LOLO
+capex,Galápagos,Edificio de administración y operaciones,284488.0898717034,4-LOLO
+capex,Guayaquil,Taller de mantenimiento,107571.19798742999,4-LOLO
+capex,Galápagos,Taller de mantenimiento,171984.83134230305,4-LOLO
+capex,Guayaquil,"Vestuarios, comedor y servicios del personal",53107.17180220099,4-LOLO
+capex,Galápagos,"Vestuarios, comedor y servicios del personal",84907.74627735894,4-LOLO
+capex,Guayaquil,Instalación de recepción de residuos (buques y retorno),27741.512495955572,4-LOLO
+capex,Galápagos,Instalación de recepción de residuos (buques y retorno),44353.130178533764,4-LOLO
+capex,Guayaquil,Reach stacker,432964.96256927954,4-LOLO
+capex,Guayaquil,Carretillas elevadoras (varias capacidades),395274.7498267903,4-LOLO
+capex,Guayaquil,Cabezas tractoras de terminal,875903.0768516953,4-LOLO
+capex,Guayaquil,Plataformas Ro-Ro (MAFI) y chasis,5765858.792498155,4-LOLO
+capex,Guayaquil,Racks de tomas reefer (4 alturas),397859.5811271224,4-LOLO
+capex,Guayaquil,Báscula de camiones,82450.00908339485,4-LOLO
+capex,Galápagos,Pontón o rampa articulada para atraque de popa del troncal (carrera de marea),5531029.694687592,4-LOLO
+capex,Galápagos,Adecuación de muelle para el feeder (atraque directo),3762210.581280431,4-LOLO
+capex,Galápagos,Recargo de construcción insular,8058078.29820761,4-LOLO
+capex,Contingencias,Contingencias,12958486.317209445,4-LOLO
+opex,Guayaquil,"Personal de operación de muelle y patio (gruistas, conductores, estibadores)",187536.0,4-LOLO
+opex,Guayaquil,Estiba y operación de muelle y patio de la terminal nueva,187536.0,4-LOLO
+opex,Guayaquil,Personal de consolidación y almacén (PuertoGal),140652.0,4-LOLO
+opex,Guayaquil,Supervisión y planificación de operaciones,63762.24000000008,4-LOLO
+opex,Guayaquil,Personal de mantenimiento,48759.36000000003,4-LOLO
+opex,Guayaquil,Seguridad y control de accesos (ISPS),75014.39999999994,4-LOLO
+opex,Guayaquil,"Mantenimiento de infraestructura (muelle, patio, edificios)",98910.94732015699,4-LOLO
+opex,Guayaquil,Mantenimiento de equipos,168950.1661392304,4-LOLO
+opex,Guayaquil,Dragado de mantenimiento,0.0,4-LOLO
+opex,Guayaquil,Combustible de equipos (diésel),207394.1332330999,4-LOLO
+opex,Guayaquil,Acarreo PuertoGal–Caraguay o StoreOcean (subcontratado),0.0,4-LOLO
+opex,Guayaquil,"Tarifas de terminal de terceros (Caraguay público, StoreOcean)",0.0,4-LOLO
+opex,Guayaquil,Gestión de residuos y vigilancia ambiental,633032.8784857644,4-LOLO
+opex,Transporte marítimo,Salarios de la tripulación,168782.40000000014,4-LOLO
+opex,Transporte marítimo,Mantenimiento rutinario y repuestos,340000.0,4-LOLO
+opex,Transporte marítimo,Limpieza de casco e inspección de bioincrustaciones,79657.85942125162,4-LOLO
+opex,Transporte marítimo,Combustible del motor principal en navegación,1025673.8190689395,4-LOLO
+opex,Transporte marítimo,Combustible en puerto y fondeo (auxiliares),917571.3283386024,4-LOLO
+opex,Transporte marítimo,Seguros del casco y P&I,170000.0,4-LOLO
+opex,Transporte marítimo,Gestión de residuos del buque (MARPOL),33130.24876894698,4-LOLO
+opex,Galápagos,Personal de terminal y desconsolidación,42195.600000000035,4-LOLO
+opex,Galápagos,Conductores de distribución en la isla,112521.59999999996,4-LOLO
+opex,Galápagos,Personal de mantenimiento y seguridad,36569.52000000001,4-LOLO
+opex,Galápagos,"Mantenimiento de infraestructura (muelles, rampas, almacenes)",101800.4992026146,4-LOLO
+opex,Galápagos,Mantenimiento de equipos,0.0,4-LOLO
+opex,Galápagos,Dragado de mantenimiento,0.0,4-LOLO
+opex,Galápagos,Combustible de equipos y camiones,182377.54512333442,4-LOLO
+opex,Galápagos,Combustible del acarreo Baltra–canal de Itabaca (ida y vuelta),0.0,4-LOLO
+opex,Galápagos,Transporte terrestre subcontratado en la isla,1640743.8621643875,4-LOLO
+opex,Galápagos,Verificación de la ABG en el hub y desratización del feeder,99899.7382009944,4-LOLO
+opex,Galápagos,Exportación de residuos y reciclables al continente,1531501.4284606935,4-LOLO
+opex,Galápagos,Seguros de manipulación de la carga,120504.96025650244,4-LOLO
+opex,Transporte marítimo,"Relevos, viajes y manutención de la tripulación",25317.360000000008,4-LOLO
+opex,Margen,Margen sobre el coste de operación end to end,2958937.729925362,4-LOLO

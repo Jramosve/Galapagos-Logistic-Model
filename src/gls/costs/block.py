@@ -235,8 +235,9 @@ def run(reg: Registry, plan: ServicePlan, design: Design, ops: OpsResults, deman
         L1 = pd.DataFrame(lines)
         V = np.stack(vals, axis=2)
         if r["driver_key"] == "margin":
-            # margen sobre el coste de operación end to end (Javi 16/12/2026), sin transferencias
-            m = (L1["kind"] == "opex") & (L1["naturaleza"] != "transferencia")
+            # margen solo sobre los servicios propios del operador (columna `margen` = 1; Javi 17/12/2026), sin transferencias
+            own = set(ox.loc[ox["margen"].astype(str) == "1", "id"]) if "margen" in ox else set(ox["id"])
+            m = (L1["kind"] == "opex") & (L1["naturaleza"] != "transferencia") & L1["item"].isin(own)
             uid = "cost.maritime.margin"
         else:
             spec = r["driver_key"].split(":", 1)[1]

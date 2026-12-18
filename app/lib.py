@@ -993,12 +993,22 @@ def cost_run(scenario: str, config_items: tuple, family: str, year: int, n_sims:
     return costs.run(reg, plan, des, o, d, tables=tables())
 
 
-@st.cache_data
-def usd_real() -> str:
-    """Etiqueta de las cifras de coste que no llevan IPC: USD reales (precios constantes) del año de precios del registro
-    (`fin.cpi.base_year`). Todo CapEx y OpEx del modelo está en esa base salvo la senda nominal (Javi 16/12/2026)."""
-    y = load_scenario("base").resolved_registry().get("fin.cpi.base_year")
-    return f"USD reales de {int(y)}" if y == y else "USD reales"
+@st.cache_data(show_spinner="Simulando toda la concesión, año a año (B3 + B4)…", max_entries=24)
+def horizon_run(scenario: str, config_items: tuple, family: str, n_sims: int, overrides: tuple = ()) -> dict:
+    """Toda la concesión año a año con la flota fijada (auditoría 17/12/2026, P8): `gls.orchestrator.run_horizon`."""
+    from gls import network
+    from gls.orchestrator import annual_inbound_by_island, run_horizon, size_design
+
+    sc = load_scenario(scenario)
+    sc.simulation.n_sims = n_sims
+    reg = registry_with(sc.resolved_registry(), dict(overrides))
+    d = run_demand(sc, reg)
+    base = dict(zip(d.fields["t"].coords["island"], np.nanmean(annual_inbound_by_island(d)[:, 0, :], axis=0)))
+    des = size_design(reg, d, "custom", sc.percentiles.capacity)
+    plan = network.run(reg, "custom", 0, base, des.design_demand_t_year, config={**dict(config_items), "family": family}, tables=tables())
+    plan = __import__("dataclasses").replace(plan, status="viable" if plan.status != "inviable" else "inviable")
+    df = run_horizon(reg, plan, des, d, tables=tables())
+    return {"df": df, "capex0": df.attrs.get("capex_initial_usd", np.nan)}
 
 
 def cost_path(cf, reg) -> pd.DataFrame:
@@ -1444,8 +1454,7 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
     fleet_ok = bool(flota) and flota.get("key") == key_cfg
     overrides = {**sol["tests"], **(flota["overrides"] if fleet_ok else {})}
     reg = registry_with(load_scenario(scenario).resolved_registry(), overrides)
-    s = demand_summary(scenario, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                      "dem.vis.noise_sd": 0.079}.items())))
+    s = demand_summary(scenario, 1000, ())
     years, isl = s["years"], s["islands"]
     iy = years.index(year)
     dem_base = dict(zip(isl, s["island"][:, 0, :].mean(axis=0)))
@@ -1511,7 +1520,9 @@ def results_workbook(sol: dict, flota: dict | None, scenario: str, year: int, q:
         tr = {"continente": "Guayaquil", "maritimo": "Transporte marítimo", "islas": "Galápagos", "general": "Toda la cadena"}
         init = ((Lc["kind"] == "capex") & (Lc["replacement"] == "")).to_numpy()
         tramo = Lc["tramo"].where(Lc["item"] != "CX072", "islas").map(tr)        # el recargo insular cuenta en Galápagos
-        cap = pd.DataFrame({"Tramo": tramo, "Emplazamiento": Lc["site"], "Categoría": Lc["categoria"], "Partida": Lc["label"],
+        from gls.config.sources import cost_structure
+        grupo = Lc["item"].map(cost_structure.capex_summary_map()).fillna("Costes indirectos y contingencias")
+        cap = pd.DataFrame({"Tramo": tramo, "Emplazamiento": Lc["site"], "Grupo": grupo, "Categoría": Lc["categoria"], "Partida": Lc["label"],
                             "Cantidad": Lc["quantity"], "Unidad": Lc["unit"], "Actor": Lc["actor"],
                             f"Inversión ({usd_real()})": cf.values.sum(axis=1).mean(axis=0),
                             **({"Estado": Lc["status"], "Falta": Lc["pending"]} if internal else {})})[init]

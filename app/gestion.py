@@ -20,6 +20,7 @@ import pandas as pd
 import streamlit as st
 
 import lib
+from gls.config.sources import cost_structure
 
 ROOT = Path(__file__).resolve().parents[1]
 STORE = ROOT / "outputs" / "escenarios"
@@ -199,7 +200,7 @@ def cost_summary(cf, year: int) -> dict:
     """CapEx inicial y OpEx del año (media de las simulaciones, lente de sistema), su reparto por tramo y la cobertura de
     las líneas de coste. El recargo insular (CX072) cuenta en Galápagos. Con alguna línea pendiente el total es NaN."""
     empty = {"capex": np.nan, "opex": np.nan, "capex_known": np.nan, "opex_known": np.nan, "n": 0, "n_ok": 0,
-             "capex_by": {}, "opex_by": {}, "by_line": pd.DataFrame()}
+             "capex_by": {}, "capex_place": {}, "opex_by": {}, "by_line": pd.DataFrame()}
     if cf is None or cf.stub or not len(cf.lines):
         return empty
     L = cf.lines
@@ -214,20 +215,40 @@ def cost_summary(cf, year: int) -> dict:
     opk = np.sum(np.nan_to_num(cf.values[:, yi, opx & ok]), axis=1) if yi is not None else op
     m = lambda a: float(np.mean(a)) if np.isfinite(a).all() else np.nan
     place = np.where(L["item"] == "CX072", "islas", L["tramo"]).astype(object)
-    capex_by = {lab: m(np.sum(cf.values[:, :, init & real & (place == t)], axis=(1, 2))) for t, lab in CAPEX_PLACE.items()}
+    capex_place = {lab: m(np.sum(cf.values[:, :, init & real & (place == t)], axis=(1, 2))) for t, lab in CAPEX_PLACE.items()}
+    # inversión agrupada en pocas partidas (Javi 17/12/2026): infraestructura / equipos × muelle / tierra, más indirectos
+    grp = L["item"].map(cost_structure.capex_summary_map()).fillna("Costes indirectos y contingencias").to_numpy()
+    capex_by = {g: m(np.sum(cf.values[:, :, init & real & (grp == g)], axis=(1, 2))) for g in cost_structure.CAPEX_SUMMARY}
     opex_by = ({lab: m(np.sum(cf.values[:, yi, opx & (L["tramo"] == t).to_numpy()], axis=1)) for t, lab in OPEX_TRAMO.items()}
                if yi is not None else {})
     # desglose end to end por partida (Javi 16/12/2026): suma de emplazamientos de la misma partida, media de simulaciones
-    bl = pd.DataFrame({"Tramo": [CAPEX_PLACE.get(t, t) if k == "capex" else OPEX_TRAMO.get(t, t)
-                                 for k, t in zip(L["kind"], place)],
-                       "kind": L["kind"].to_numpy(), "Partida": L["label"].to_numpy(),
+    cap_class = lambda g: "Infraestructura" if g.startswith("Infra") else ("Equipos" if g.startswith("Equipos") else "Costes indirectos")
+    bl = pd.DataFrame({"Tramo": [cap_class(g) if k == "capex" else OPEX_TRAMO.get(t, t)
+                                 for k, t, g in zip(L["kind"], place, grp)],
+                       "kind": L["kind"].to_numpy(),
+                       "Partida": np.where(L["kind"] == "capex", grp, L["label"].to_numpy()),
                        "capex": np.where(init, cf.values.sum(axis=1).mean(axis=0), 0.0),
                        "opex": (cf.values[:, yi, :].mean(axis=0) if yi is not None else np.full(len(L), np.nan))})
     bl = bl[real & (init | opx)]
     bl["valor"] = np.where(bl["kind"] == "capex", bl["capex"], bl["opex"])
     by_line = bl.groupby(["kind", "Tramo", "Partida"], sort=False, dropna=False)["valor"].sum(min_count=1).reset_index()
     return {"capex": m(cap), "opex": m(op), "capex_known": float(np.mean(capk)), "opex_known": float(np.mean(opk)),
-            "n": int(len(L)), "n_ok": int(ok.sum()), "capex_by": capex_by, "opex_by": opex_by, "by_line": by_line}
+            "n": int(len(L)), "n_ok": int(ok.sum()), "capex_by": capex_by, "capex_place": capex_place, "opex_by": opex_by,
+            "by_line": by_line}
+
+
+def demand_tests(sol: dict) -> tuple:
+    """Cambios del usuario que afectan a la demanda (ids `dem.*`), para que la flota y las cifras clave los recojan
+    (antes se fijaban estancia, σ y ruido en el código; auditoría 16/12/2026)."""
+    return tuple(sorted((k, float(v)) for k, v in sol.get("tests", {}).items() if str(k).startswith("dem.")))
+
+
+def fleet_year(sol: dict) -> int:
+    """Año de diseño de la flota (`ops.design.fleet_year`, Javi 17/12/2026): los buques nuevos se dimensionan con la
+    carga P50 de ese año y operan con ese tamaño todo el horizonte."""
+    reg = lib.load_scenario(sol.get("sc", "base")).resolved_registry()
+    v = sol.get("tests", {}).get("ops.design.fleet_year", reg.get("ops.design.fleet_year") if "ops.design.fleet_year" in reg else 2045)
+    return int(v)
 
 
 def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> dict:
@@ -236,8 +257,7 @@ def key_results(sol: dict, flota: dict | None, year: int, n_sims: int = 100) -> 
     fleet_ok = bool(flota) and tuple(tuple(x) for x in flota.get("key", ())) == key_cfg
     ov = {**sol.get("tests", {}), **(flota["overrides"] if fleet_ok else {})}
     sc = sol.get("sc", "base")
-    s = lib.demand_summary(sc, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                    "dem.vis.noise_sd": 0.079}.items())))
+    s = lib.demand_summary(sc, 1000, demand_tests(sol))
     iy = s["years"].index(year)
     r = lib.ops_sim(sc, key_cfg, sol["family"], year, n_sims, tuple(sorted({k: float(v) for k, v in ov.items()}.items())))
     reg = lib.registry_with(lib.load_scenario(sc).resolved_registry(), ov)
@@ -414,84 +434,19 @@ def auto_fleet(sol: dict, year: int, q: int, buques: str, criterio: str, every_d
     un buque a medida con la velocidad `speed_new` (dato del usuario). Devuelve (estado de flota como el de B3, filas)."""
     import math as _m
 
-    from gls.operations import fleet_opt as fo
-
     sc = sol.get("sc", "base")
     reg = lib.registry_with(lib.load_scenario(sc).resolved_registry(), sol.get("tests", {}))
-    g = lambda pid, d=float("nan"): float(reg.get(pid)) if pid in reg and reg.param(pid).base is not None else d
-    s = lib.demand_summary(sc, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                    "dem.vis.noise_sd": 0.079}.items())))
+    s = lib.demand_summary(sc, 1000, demand_tests(sol))
     iy = s["years"].index(year)
     dem_base = dict(zip(s["islands"], s["island"][:, 0, :].mean(axis=0)))
     dem_y = dict(zip(s["islands"], np.percentile(s["island"][:, iy, :], q, axis=0)))
     plan, lines, _ = lib.plan_and_lines(reg, sol["cfg"], sol["family"], dem_base, dem_y)
-    cat = lib.catalog()
-    t_teu = g("net.unit.t_per_teu")
-    num = lambda v: float(v) if str(v) not in ("", "nan", "None") else float("nan")
-    specs = [fo.VesselSpec(r.id, r.label, r.type, num(r.capacity_t) if str(r.capacity_t) not in ("", "nan") else num(r.capacity_teu) * t_teu,
-                           num(r.speed_kn), num(r.capacity_teu), num(r.draft_m), num(r.loa_m)) for r in cat.itertuples()]
-    u, z = g("ops.design.max_load_factor"), g("ops.design.peak_z")
-    ov, rows, designs, ok_lines = {}, [], {}, []
-    for ln in lines:
-        role = ln.role
-        base_id = f"{role}.{ln.origin}.{ln.origin_option}"
-        lp = ln.load_t_per_day if not _m.isnan(ln.load_t_per_day) else g(f"ops.loadprod.{base_id}.t_per_day")
-        peak = 1 + z * g(CV_ID.get(role, "ops.sptmf.r12.payload_cv"))
-        max_h = g("ops.contour.ruta3.max_headway_days", 18.0) if role == "ruta3" else g("ops.contour.max_headway_days")
-        if isinstance(every_days, dict):
-            H = float(every_days.get(role, every_days_r3 if role == "ruta3" else every_days.get("principal", 7.0)))
-        else:
-            H = every_days_r3 if role == "ruta3" else every_days
-        H = H if criterio == "escalas" else max_h
-        n_calls = 365 / H if criterio == "escalas" else _m.ceil(365 / max_h - 1e-9)
-        nodes = [ln.origin] + [st_.node for p_ in ln.patterns for st_ in p_.stops]
-        limits = {n: (g(f"net.node.{n}.draft_m"), g(f"net.node.{n}.max_loa_m")) for n in nodes}
-        note = ""
-        current = [v for v in specs if v.id in CURRENT_FLEET.get(role, [])]
-        use_current = (buques == "actuales" and current and ln.vessel_type == CURRENT_TYPE.get(role)
-                       and ln.origin_option == "G0" or (buques == "actuales" and role == "ruta3" and current and ln.vessel_type == "ruta3"))
-        if buques == "actuales" and not use_current:
-            note = "los buques de hoy no sirven para esta solución (otro tipo de buque o de terminal): se dimensiona uno nuevo"
-        if use_current:
-            caps = [v.capacity_t for v in current if not _m.isnan(v.capacity_t)]
-            unknown = [v.label.split(" (")[0] for v in current if _m.isnan(v.capacity_t)]
-            vessel = fo.VesselSpec(current[0].id, " + ".join(v.label.split(" (")[0] for v in current), current[0].type,
-                                   min(caps) if caps and not unknown else float("nan"), current[0].speed_kn)
-            d = fo.evaluate_fleet(ln, dem_y, vessel, n_calls, float(len(current)), lp, u, peak, max_h)
-            if unknown:
-                note = "capacidad pendiente de " + ", ".join(unknown) + ": no se comprueba si la carga cabe"
-        else:
-            pool = [v for v in specs if v.type == ln.vessel_type and not fo.port_fit(v, nodes, limits)
-                    and not _m.isnan(v.capacity_t) and not _m.isnan(v.speed_kn)]
-            need, d2 = fo.solve_for_calls(ln, dem_y, n_calls, pool, lp, u, peak, max_h)
-            if d2 is not None:
-                d = d2
-                vessel = next(v for v in pool if v.label == d2.vessel)
-            else:
-                v_reg = g(f"net.vessel.{ln.vessel_type}.speed_kn", float("nan"))   # velocidad del tipo en el registro (Javi 16/12/2026)
-                vessel = fo.VesselSpec("a_medida", f"Buque a medida de {lib.fmt(need)} t", ln.vessel_type, need,
-                                       v_reg if v_reg == v_reg else speed_new)
-                d = fo.evaluate(ln, dem_y, vessel, n_calls, lp, u, peak, max_h)
-                note = (note + "; " if note else "") + "sin buque candidato de su tipo en el catálogo: buque a medida (teórico)"
-        ok = d.feasible_capacity and d.feasible_service and not _m.isnan(d.fleet)
-        rows.append({"Línea": line_label(role, sol["cfg"]), "Frecuencia (días)": d.headway_days, "Carga por escala (t)": d.cargo_per_call_t,
-                     "Capacidad necesaria (t)": d.design_cargo_t / u if u else float("nan"), "Buque": d.vessel,
-                     "Rotación (d)": d.rotation_days, "Buques": d.fleet, "Espera por viaje (d)": d.wait_origin_days,
-                     "Estado": "cumple" if ok else ("no cumple: " + (d.binding or "faltan datos")), "Nota": note})
-        if not ok:
-            continue
-        ok_lines.append(role)
-        designs[line_label(role, sol["cfg"])] = {"modo": f"{buques} · {criterio}", **d.as_dict()}
-        vt = ln.vessel_type
-        for st_ in ln.patterns[0].stops:
-            # ritmo del medio de descarga (el tope de los camiones se vuelve a aplicar al construir las líneas)
-            prod = st_.landside.equip_t_per_day if st_.landside is not None else st_.prod_t_per_day
-            if st_.islands and not _m.isnan(prod):
-                ov[f"ops.prod.{role}.{st_.node}.{st_.option}.t_per_day"] = prod
-        ov.update({f"ops.sched.{base_id}.headway_days": d.headway_days, f"ops.sched.{base_id}.fleet": d.fleet,
-                   f"ops.load.{base_id}.days": d.load_days, f"ops.loadprod.{base_id}.t_per_day": lp,
-                   f"net.vessel.{vt}.capacity_t": d.capacity_t, f"net.vessel.{vt}.payload_t": d.cargo_per_call_t,
-                   f"net.vessel.{vt}.speed_kn": vessel.speed_kn})
+    from gls.operations.fleet_auto import size_lines
+
+    ov, rows, designs, ok_lines = size_lines(reg, lines, dem_y, lib.catalog(), buques, criterio, every_days, every_days_r3,
+                                             speed_new, label=lambda role: line_label(role, sol["cfg"]))
+    for d_ in designs.values():
+        d_["modo"] = f"{buques} · {criterio}"
     ov = {k: float(v) for k, v in {**sol.get("tests", {}), **ov}.items() if not (isinstance(v, float) and _m.isnan(v))}
     flota = {"key": tuple(sorted(sol["cfg"].items())), "sc": sc, "year": year, "q": q, "overrides": ov, "lines": ok_lines,
              "designs": designs, "origen": "modo estándar"}
@@ -523,7 +478,7 @@ def line_label(role: str, cfg: dict | None = None) -> str:
 @st.cache_data(show_spinner="Dimensionando la flota de cada línea…", max_entries=64)
 def _default_fleet(sc: str, cfg_items: tuple, family: str, tests_items: tuple, preset: str, year: int, freq: float):
     sol = {"preset": preset, "cfg": dict(cfg_items), "family": family, "tests": dict(tests_items), "sc": sc, "name": preset}
-    flota, rows = auto_fleet(sol, year, 50, "nuevos", "escalas", freq, freq)
+    flota, rows = auto_fleet(sol, fleet_year(sol), 50, "nuevos", "escalas", freq, freq)   # tamaño fijo: año de diseño
     return flota, rows
 
 
@@ -564,8 +519,7 @@ def service(sol: dict, flota: dict | None, year: int) -> dict:
     ov = {**sol.get("tests", {}), **(flota["overrides"] if fleet_ok else {})}
     sc = sol.get("sc", "base")
     reg = lib.registry_with(lib.load_scenario(sc).resolved_registry(), ov)
-    s = lib.demand_summary(sc, 1000, tuple(sorted({"dem.visitors.stay_nights": 8.0, "dem.int.sigma_level": 0.084,
-                                                    "dem.vis.noise_sd": 0.079}.items())))
+    s = lib.demand_summary(sc, 1000, demand_tests(sol))
     iy = s["years"].index(year)
     dem_base = dict(zip(s["islands"], s["island"][:, 0, :].mean(axis=0)))
     dem_y = dict(zip(s["islands"], np.percentile(s["island"][:, iy, :], 50, axis=0)))
