@@ -1,7 +1,7 @@
 # Modelo logístico — APP Galápagos (ALG–D&O)
 
 Modelo del sistema logístico de abastecimiento de Galápagos (Bloque 1, Prefactibilidad y CNI).
-Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). **Alternativas (ALG 11/12/2026):** 6 alternativas de inversión × 3 tipos de buque (multipropósito, RoRo, LoLo), 12 casos viables (`data/inputs/network/alternatives.csv`); inputs agrupados en Demanda, Operación, CapEx, OpEx y Calibración y ajustes (`data/inputs/variable_groups.csv`, columna `categoria`). Especificación: [`docs/model_spec.md`](docs/model_spec.md) v0.2 (arquitectura v5).
+Contexto y reglas: [`CLAUDE.md`](CLAUDE.md). **Cadenas logísticas (Javi 16/12/2026):** 4 cadenas × 3 tipos de buque (multipropósito, RoRo, LoLo), 8 casos viables (`data/inputs/network/alternatives.csv`); inputs agrupados en Demanda, Operación, CapEx, OpEx y Calibración y ajustes (`data/inputs/variable_groups.csv`, columna `categoria`). Estado y pendientes al 16/12/2026: [`docs/handoff_2026-12-16.md`](docs/handoff_2026-12-16.md). Especificación: [`docs/model_spec.md`](docs/model_spec.md) v0.2 (arquitectura v5).
 
 ## Estado (30/11/2026)
 

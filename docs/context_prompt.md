@@ -1,5 +1,8 @@
 # Contexto: modelo logístico de la APP del sistema de abastecimiento de Galápagos (actualizado 30/11/2026)
 
+> **Desfasado (30/11/2026).** El estado al 16/12/2026 (4 cadenas, costes con cifras, IPC, qué queda) está en
+> `docs/handoff_2026-12-16.md`: léelo primero y usa este texto solo para el encargo, las reglas y B1.
+>
 > Pega este texto al inicio de una conversación con otra IA. Resume todo lo construido hasta el 26/11/2026: encargo,
 > reglas, datos, decisiones de modelización, estado de cada bloque, herramientas y puntos abiertos. Si hay conflicto,
 > manda el repositorio: `docs/context_update_*.md` más reciente > `CLAUDE.md` > `docs/model_spec.md`.
