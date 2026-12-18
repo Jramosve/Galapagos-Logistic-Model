@@ -43,7 +43,7 @@ c = st.columns([2, 3, 1])
 scs = lib.scenarios()
 sc = lib.sticky(c[0].selectbox, "Escenario de demanda", "b3:sc", options=scs, index=scs.index(sol["sc"]) if sol["sc"] in scs else 0,
                 format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
-year = lib.sticky(c[1].slider, "Año", "b3:year", min_value=2025, max_value=2061, value=2025,
+year = lib.sticky(c[1].slider, "Año", "b3:year", min_value=2025, max_value=lib.forecast_end_year(), value=2025,
                   help="Año de demanda con el que se dimensiona la flota y se simula la operación")
 q = lib.sticky(c[2].selectbox, "Percentil", "b3:q", options=[50, 75, 90], index=0, format_func=lambda v: f"P{v}")
 

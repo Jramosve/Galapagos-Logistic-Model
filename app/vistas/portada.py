@@ -22,8 +22,6 @@ cargo = reg.get("dem.cargo.in.2025.total")
 res = reg.get("dem.pop.res.total")
 vis = reg.get("dem.visitors.total.2025")
 dist = reg.get("net.dist.caraguay.sc_fondeo.nm")
-start_year = int(reg.get("fin.horizon.start_year"))
-end_year = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
 n_alt = tb.alternatives["alternativa"].nunique()
 coast = json.loads((DIR / "costas.json").read_text())
 
@@ -132,10 +130,10 @@ photos = photo_slides()
 texts = [
     ("Cuatro islas habitadas",
      f"Santa Cruz, San Cristóbal, Isabela y Floreana: {lib.fmt(res)} residentes y {lib.fmt(vis)} visitantes en 2025"),
-    (f"{lib.fmt(dist)} millas desde Guayaquil",
-     "Toda la carga llega por mar: recepción en PuertoGal, buque, fondeo y gabarras"),
-    (f"{lib.fmt(cargo)} toneladas en 2025",
-     f"{n_alt} alternativas de inversión para abastecer las islas hasta {end_year}"),
+    (f"{lib.fmt(dist)} millas náuticas desde Guayaquil",
+     "Aproximadamente el 90 % de la carga orgánica ingresa por vía marítima: 36.325 toneladas en 2025"),
+    (f"{lib.fmt(cargo)} t · {lib.fmt(lib.teu_equivalent(cargo, reg))} TEU eq. en 2025",
+     f"{n_alt} alternativas de inversión para abastecer las islas"),
 ]
 drawn = [svg_archipelago, svg_route, svg_figures]
 slides = []
@@ -206,9 +204,9 @@ html += ('<div class="top"><div class="k">Modelo SLAG</div>'      # titular de J
          '<h1>Para que la vida en las islas<br>nunca se detenga</h1></div>'
          '<div class="go">'
          '<a href="contexto" target="_self"><b>El proyecto →</b><span>Objetivo, contexto, demanda y alternativas</span></a>'
-         '<a class="alt" href="tu_escenario" target="_self"><b>El modelo →</b><span>Monta tu escenario y mira los resultados</span></a>'
+         '<a class="alt" href="tu_escenario" target="_self"><b>El modelo →</b><span>Configura tu escenario y mira los resultados</span></a>'
          "</div>"
          '<div class="dots">' + "".join(f'<i style="animation-delay:{i * T}s"></i>' for i in range(N)) + "</div>")
 logos = lib._logo("alg", "ALG") + lib._logo("caf", "CAF", "tall") + lib._logo("galapagos", "Galápagos", "wide")
-html += (f'<div class="foot"><div>{logos}</div><span>SLAG · Sistema Logístico de Abastecimiento de Galápagos · horizonte {start_year}–{end_year} · versión preliminar</span></div></div>')
+html += (f'<div class="foot"><div>{logos}</div><span>SLAG · Sistema Logístico de Abastecimiento de Galápagos · evaluación de escenarios hasta {lib.forecast_end_year(reg)} · versión preliminar</span></div></div>')
 st.html(css + html)

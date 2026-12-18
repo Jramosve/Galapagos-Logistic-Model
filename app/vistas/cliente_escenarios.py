@@ -91,11 +91,13 @@ with r1[0].container(border=True, height=H1):
     sc_new = st.selectbox("Crecimiento turístico", scens, index=scens.index(sol.get("sc", "base")) if sol.get("sc", "base") in scens else 0,
                           format_func=lambda x: lib.SCENARIO_LABEL.get(x, x), key="cli:sc")
     s_d = lib.demand_summary(sc_new, 1000, ())
+    reg0 = lib.load_scenario(sc_new).resolved_registry()
     y_end = s_d["years"][-1]
-    st.markdown(f'<div class="gls-note">Carga 2025: <b>{lib.fmt(float(np.percentile(s_d["total"][:, 0], 50)))} t</b> · '
-                f'{y_end}: <b>{lib.fmt(float(np.percentile(s_d["total"][:, -1], 50)))} t</b> (escenario central).</div>',
+    t25 = float(np.percentile(s_d["total"][:, 0], 50))
+    t_end = float(np.percentile(s_d["total"][:, -1], 50))
+    st.markdown(f'<div class="gls-note">Carga 2025: <b>{lib.cargo_units(t25, reg0)}</b> · '
+                f'{y_end}: <b>{lib.cargo_units(t_end, reg0)}</b> (escenario central).</div>',
                 unsafe_allow_html=True)
-reg0 = lib.load_scenario(sc_new).resolved_registry()
 with r1[1].container(border=True, height=H1):
     block("Red logística", "B2 · Red", "Qué infraestructura se construye y cómo llega la carga a cada isla.")
     alt_sel = st.selectbox("Alternativa de inversión", alt_ids, index=alt_ids.index(str(alts_t.loc[cur_id, "alternativa"])),
@@ -150,7 +152,7 @@ if advanced:
 lib.step(3, "Flota y servicio", "Cómo se sirve a cada isla con la alternativa aplicada y cuántos buques hacen falta. El modelo "
          "dimensiona la flota con la carga del año; aquí puedes cambiar la frecuencia de cada línea.")
 sol = lib.solution()
-yr = int(lib.sticky(st.columns([1, 3])[0].selectbox, "Año de diseño", "fl:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
+yr = int(lib.sticky(st.columns([1, 3])[0].selectbox, "Año de diseño", "fl:year", options=lib.evaluation_years(), index=3))
 fl_cur = gestion.fleet_for(sol, yr)
 sv = gestion.service(sol, fl_cur, yr)
 by_role = {ln.role: ln for ln in sv["lines"]}
@@ -214,7 +216,7 @@ with st.expander("Detalle de la flota y opciones (buques de hoy o nuevos, demand
 
 # ---------------------------------------------------------------- explicación frente al caso base
 lib.step(4, "Qué cambia frente al caso base de ALG y por qué")
-year = int(lib.sticky(st.selectbox, "Año", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
+year = int(lib.sticky(st.selectbox, "Año", "cli:year", options=lib.evaluation_years(), index=3))
 base_sol = {"preset": "1-MP", "cfg": tb.preset("1-MP"), "family": tb.preset_family("1-MP"), "tests": {}, "sc": "base", "name": gestion.BASE_NAME}
 cur = lib.solution()
 k_cur = gestion.key_results(cur, gestion.fleet_for(cur, year), year)

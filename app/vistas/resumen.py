@@ -33,8 +33,10 @@ sc = lib.sticky(c[1].selectbox, "Escenario de demanda", "vis:sc", options=scs,
                 index=scs.index(flota["sc"] if fleet_ok else sol["sc"]) if (flota["sc"] if fleet_ok else sol["sc"]) in scs else 0,
                 format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
 reg0 = load_scenario(sc).resolved_registry()
-year = int(lib.sticky(c[2].number_input, "Año", "vis:year", min_value=2025, max_value=2061,
-                      value=int(flota["year"]) if fleet_ok else int(reg0.get("ops.sim.eval_year")), step=1))
+year_max = lib.forecast_end_year(reg0)
+year_default = min(int(flota["year"]) if fleet_ok else int(reg0.get("ops.sim.eval_year")), year_max)
+year = int(lib.sticky(c[2].number_input, "Año", "vis:year", min_value=2025, max_value=year_max,
+                      value=year_default, step=1))
 
 # Flota: la fijada en B3 o en «Configurar escenario» si es de esta solución; si no, la que el modelo dimensiona para la
 # alternativa (troncal, feeder y Ruta 3 con la frecuencia del cliente), la misma del Resumen y de Comparar. Sin ella, el

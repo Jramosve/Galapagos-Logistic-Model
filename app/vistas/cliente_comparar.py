@@ -18,7 +18,7 @@ tb = lib.tables()
 alts = tb.alternatives.set_index("config_id")
 c = st.columns([2, 1, 1, 2])
 what = c[0].radio("Comparar", ["Alternativas predefinidas", "Escenarios guardados"], horizontal=True, key="cmp:what")
-year = int(lib.sticky(c[1].selectbox, "Año", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
+year = int(lib.sticky(c[1].selectbox, "Año", "cli:year", options=lib.evaluation_years(), index=3))
 freq0 = float(lib.load_scenario("base").resolved_registry().get(gestion.FREQ_ID))
 freq = c[2].number_input("Frecuencia (días)", 3.0, 30.0, freq0, 0.5, format="%.1f", key="cmp:freq",
                          disabled=what != "Alternativas predefinidas",
@@ -85,7 +85,8 @@ if not advanced:      # de cara al cliente: sin datos que faltan ni bloques en p
 BEST = {"Buques": "min", "Días hasta el patio": "min", **{f"Días · {lib.ISLAND_LABEL[i]}": "min" for i in lib.ISLAND_LABEL}, "Carga en plazo": "max", "Intervalos > autonomía": "min",
         "Inversión (M USD)": "min", f"Operación {year} (M USD)": "min", "Operación por t (USD/t)": "min"}
 if not advanced:
-    st.markdown(f'<div class="gls-note">Carga {year} (escenario central): <b>{lib.fmt(rows[0][f"Carga {year} (t)"])} t</b>, '
+    cmp_reg = lib.load_scenario(sc_d).resolved_registry()
+    st.markdown(f'<div class="gls-note">Carga {year} (escenario central): <b>{lib.cargo_units(rows[0][f"Carga {year} (t)"], cmp_reg)}</b>, '
                 "la misma en todas las alternativas.</div>", unsafe_allow_html=True)
 lib.grid(lib.table(df, {f"Carga {year} (t)": 0, "Buques": 0, "Rotación troncal (d)": 1, "Días hasta el patio": 1,
                         **{f"Días · {lib.ISLAND_LABEL[i]}": 1 for i in lib.ISLAND_LABEL}, "Inversión (M USD)": 0, f"Operación {year} (M USD)": 1,

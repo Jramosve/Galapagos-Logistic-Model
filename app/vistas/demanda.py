@@ -17,17 +17,19 @@ c = st.columns([3, 2, 4])
 sc = c[0].selectbox("Escenario", lib.scenarios(), format_func=lambda x: lib.SCENARIO_LABEL.get(x, x))
 n = c[1].selectbox("Simulaciones", [500, 1000, 2500, 5000, 10000], index=1, format_func=lambda v: f"{v:,}".replace(",", "."),
                    help="Hasta 10.000, en tandas de 1.000 (semilla + k). 10.000 tarda alrededor de un minuto.")
-stay = float(lib.load_scenario(sc).resolved_registry().get("dem.visitors.stay_nights"))
+reg = lib.load_scenario(sc).resolved_registry()
+stay = float(reg.get("dem.visitors.stay_nights"))
+t_per_teu = reg.get("net.unit.t_per_teu")
 s = lib.demand_summary(sc, n)
 years = s["years"]
 P10, P50, P90 = (lib.pct(s["total"], q) for q in (10, 50, 90))
 
 c = st.columns(4)
 i30, i45, iL = years.index(2030), years.index(2045), len(years) - 1
-c[0].metric("2025 · calibración", f"{lib.fmt(P50[0])} t", "SPTMF 87.563 t", delta_color="off", delta_arrow="off")
-c[1].metric("2030 P50", f"{lib.fmt(P50[i30])} t", f"{(P50[i30] / P50[0]) ** (1 / 5) - 1:+.2%} anual".replace(".", ","), delta_color="off", delta_arrow="off")
-c[2].metric("2045 P50", f"{lib.fmt(P50[i45])} t", f"{(P50[i45] / P50[0]) ** (1 / 20) - 1:+.2%} anual".replace(".", ","), delta_color="off", delta_arrow="off")
-c[3].metric(f"{years[iL]} P10 / P50 / P90", f"{lib.fmt(P50[iL])} t", f"{lib.fmt(P10[iL])} – {lib.fmt(P90[iL])}", delta_color="off", delta_arrow="off")
+c[0].metric("2025 · calibración", f"{lib.fmt(P50[0])} t", f"{lib.fmt(P50[0] / t_per_teu)} TEU eq. · SPTMF 87.563 t", delta_color="off", delta_arrow="off")
+c[1].metric("2030 P50", f"{lib.fmt(P50[i30])} t", f"{lib.fmt(P50[i30] / t_per_teu)} TEU eq. · {(P50[i30] / P50[0]) ** (1 / 5) - 1:+.2%} anual".replace(".", ","), delta_color="off", delta_arrow="off")
+c[2].metric("2045 P50", f"{lib.fmt(P50[i45])} t", f"{lib.fmt(P50[i45] / t_per_teu)} TEU eq. · {(P50[i45] / P50[0]) ** (1 / 20) - 1:+.2%} anual".replace(".", ","), delta_color="off", delta_arrow="off")
+c[3].metric(f"{years[iL]} P10 / P50 / P90", f"{lib.fmt(P50[iL])} t", f"{lib.fmt(P10[iL])} – {lib.fmt(P90[iL])} t · {lib.fmt(P50[iL] / t_per_teu)} TEU eq.", delta_color="off", delta_arrow="off")
 
 P25, P75 = lib.pct(s["total"], 25), lib.pct(s["total"], 75)
 fig = go.Figure()
@@ -36,7 +38,9 @@ fig.add_trace(go.Scatter(x=years + years[::-1], y=list(P90) + list(P10[::-1]), f
 fig.add_trace(go.Scatter(x=years + years[::-1], y=list(P75) + list(P25[::-1]), fill="toself", fillcolor="rgba(47,109,181,0.22)",
                          line=dict(width=0), name="P25–P75", hoverinfo="skip"))
 fig.add_trace(go.Scatter(x=years, y=P50, name="P50", line=dict(color=lib.NAVY, width=2),
-                         customdata=np.c_[P10, P90], hovertemplate="%{x}<br>P50 %{y:,.0f} t<br>P10–P90 %{customdata[0]:,.0f} – %{customdata[1]:,.0f}<extra></extra>"))
+                         customdata=np.c_[P10, P90, P50 / t_per_teu],
+                         hovertemplate="%{x}<br>P50 %{y:,.0f} t · %{customdata[2]:,.0f} TEU eq.<br>"
+                                       "P10–P90 %{customdata[0]:,.0f} – %{customdata[1]:,.0f} t<extra></extra>"))
 h = lib.history()
 if h is not None:
     fig.add_trace(go.Scatter(x=list(h.index), y=h["t"], name="Histórico SPTMF", mode="lines+markers",
@@ -47,7 +51,7 @@ fig.add_annotation(x=2025, y=1, yref="paper", text="año base", showarrow=False,
 lib.style_fig(fig, 430)
 for y, lab, col in ((P90[-1], f"P90 {lib.fmt(P90[-1])}", "#67737A"), (P50[-1], f"P50 {lib.fmt(P50[-1])}", lib.NAVY),
                     (P10[-1], f"P10 {lib.fmt(P10[-1])}", "#67737A")):
-    lib.end_label(fig, years[-1], y, lab, col)
+    lib.end_label(fig, years[-1], y, f"{lab} t · {lib.fmt(y / t_per_teu)} TEU eq.", col)
 fig.update_layout(yaxis_title="t/año de entrada", hovermode="x")
 st.plotly_chart(fig, width="stretch")
 st.markdown(f'<div class="gls-note">{s["n"]:,} simulaciones · bandas P10–P90 y P25–P75 · histórico SPTMF 2012–2025.</div>'.replace(",", "."),
@@ -59,7 +63,8 @@ vis = s["visitors"]
 pop_stat = np.median(res, axis=0) + np.median(vis, axis=0) * stay * 1.1 / 365
 cpc = P50 / pop_stat
 df = pd.DataFrame({"Año": years, "Residentes": np.median(res, axis=0), "Turistas P50": np.median(vis, axis=0),
-                   "Población estática P50": pop_stat, "t por hab. eq. (P50 / pob.)": cpc, "Carga P50 (t)": P50})
+                   "Población estática P50": pop_stat, "t por hab. eq. (P50 / pob.)": cpc,
+                   "Carga P50 (t)": P50, "Carga P50 (TEU eq.)": P50 / t_per_teu})
 c1, c2 = st.columns([3, 2], vertical_alignment="center")
 tur_eq = pop_stat - np.median(res, axis=0)
 f2 = go.Figure()
@@ -79,7 +84,7 @@ c2.markdown(f"""
 show = df.iloc[[0, 1, 5, 10, 20, 30, len(df) - 1]].copy()
 show["Año"] = show["Año"].astype(str)
 lib.grid(lib.table(show, {"Residentes": 0, "Turistas P50": 0, "Población estática P50": 0, "t por hab. eq. (P50 / pob.)": 3,
-                              "Carga P50 (t)": 0}), hide_index=True, width="stretch")
+                              "Carga P50 (t)": 0, "Carga P50 (TEU eq.)": 0}), hide_index=True, width="stretch")
 
 st.subheader("Reparto por isla y categoría")
 c1, c2 = st.columns([3, 2])

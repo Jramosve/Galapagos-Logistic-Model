@@ -187,7 +187,7 @@ costes unitarios (`fin.cpi.base_year` = 2026). `gls.finance.prices` pasa a USD c
 1,6 % en 2028 y 1,5 % en 2029–2031, prolongado constante). El mismo índice actualizará las tarifas e ingresos de B5, que
 aún no existen: la brecha tarifaria en términos reales no cambia con el IPC, solo su expresión nominal.
 
-- Resumen: gráfica del coste de operación 2028–2062 en USD corrientes y constantes, con la suma del periodo.
+- Resumen: gráfica del coste de operación 2028–2060 en USD corrientes y constantes, con la suma del periodo.
 - Excel: hoja «B4 Senda anual (IPC)» con OpEx y CapEx por año en USD constantes y corrientes y el índice.
 - Lo que falta da NaN (sin tasa o sin año base, el índice es NaN; nunca 0 %).
 - Simplificación: tasa única. El FMI da 2,8 % en 2026 y 2,9 % en 2027; con 1,5 % desde 2026 el índice de 2028 queda

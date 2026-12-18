@@ -9,7 +9,7 @@ lib.header("Resumen", "Cuánta carga, con qué solución, con qué flota y con q
 gestion.banner()
 sol = lib.solution()
 c = st.columns([1, 3])
-year = int(lib.sticky(c[0].selectbox, "Año de análisis", "cli:year", options=[2025, 2030, 2035, 2045, 2055], index=3))
+year = int(lib.sticky(c[0].selectbox, "Año de análisis", "cli:year", options=lib.evaluation_years(), index=3))
 flota = gestion.fleet_for(sol, year)
 k = gestion.key_results(sol, flota, year)
 plan = k["plan"]
@@ -18,7 +18,9 @@ fl = k["fleet"]
 fleet_txt = " · ".join(f"{gestion.line_label(r, sol['cfg'])}: {lib.fmt(v)}" for r, v in fl.items()) or "—"
 cards = [
     lib.card("¿Cuánta carga tendremos?", lib.fmt(k["demand_p50"]), f"t en {year}",
-             [("Hoy (2025)", f"{lib.fmt(k['demand_2025'])} t"), (f"Escenario alto (P90) {year}", f"{lib.fmt(k['demand_p90'])} t"),
+             [("TEU equivalentes (P50)", f"{lib.fmt(lib.teu_equivalent(k['demand_p50'], k['reg']))} TEU"),
+              ("Hoy (2025)", lib.cargo_units(k['demand_2025'], k['reg'])),
+              (f"Escenario alto (P90) {year}", lib.cargo_units(k['demand_p90'], k['reg'])),
               ("Escenario de turistas", lib.SCENARIO_LABEL.get(k["sc"], k["sc"]))]),
     lib.card("¿Qué solución analizamos?", lib.STATUS_LABEL[plan.status], "",
              [("Alternativa", sol.get("preset", "—") + (" (modificada)" if sol.get("changed") else "")),

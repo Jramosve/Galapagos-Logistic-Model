@@ -223,6 +223,37 @@ def fmt(v, d=0) -> str:
     return f"{v:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def forecast_end_year(reg: Registry | None = None) -> int:
+    """Último año del pronóstico compartido por escenarios y selectores."""
+    reg = reg or load_scenario("base").resolved_registry()
+    end = int(reg.get("fin.horizon.start_year") + reg.get("fin.horizon.years") - 1)
+    # Migra valores persistidos de widgets si el usuario redujo el horizonte.
+    for key in ("cli:year", "fl:year", "vis:year", "b3:year", "xl:year"):
+        for state_key in (key, f"_keep:{key}"):
+            value = st.session_state.get(state_key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and value > end:
+                st.session_state[state_key] = end
+    return end
+
+
+def evaluation_years(reg: Registry | None = None) -> list[int]:
+    """Años comunes para seleccionar escenarios, comparaciones y dimensionamiento."""
+    end = forecast_end_year(reg)
+    return [y for y in (2025, 2030, 2035, 2045, 2055, 2060) if y <= end]
+
+
+def teu_equivalent(tonnes: float, reg: Registry | None = None) -> float:
+    """Convierte carga en toneladas a TEU equivalentes con el promedio histórico registrado."""
+    reg = reg or load_scenario("base").resolved_registry()
+    return float(tonnes) / reg.get("net.unit.t_per_teu") if tonnes is not None and np.isfinite(tonnes) else float("nan")
+
+
+def cargo_units(tonnes: float, reg: Registry | None = None) -> str:
+    """Carga formateada en toneladas y TEU equivalentes."""
+    reg = reg or load_scenario("base").resolved_registry()
+    return f"{fmt(tonnes)} t · {fmt(teu_equivalent(tonnes, reg))} TEU eq."
+
+
 # ------------------------------------------------------------------------ B1
 CHUNK = 1000            # simulaciones por tanda (el cubo mensual de 1.000 simulaciones ocupa ~115 MB)
 ISLAND_COLOR = {"santa_cruz": "#1F5C6B", "san_cristobal": "#C9765F", "isabela": "#A9BE92", "floreana": "#D9B65E"}  # validada (CVD)

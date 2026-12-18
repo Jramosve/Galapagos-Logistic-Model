@@ -26,7 +26,9 @@ gestion.banner()
 flota = st.session_state.get("flota")
 f_ok = bool(flota) and flota.get("key") == tuple(sorted(sol["cfg"].items()))
 c = st.columns([1, 1, 1, 2], vertical_alignment="bottom")
-x_year = int(c[0].number_input("Año", 2025, 2061, int(flota["year"]) if f_ok else 2025, 1, key="xl:year"))
+x_year = int(c[0].number_input("Año", 2025, lib.forecast_end_year(),
+                               min(max(int(flota["year"]), 2025), lib.forecast_end_year()) if f_ok else 2025,
+                               1, key="xl:year"))
 x_q = c[1].selectbox("Percentil", [50, 75, 90], index=[50, 75, 90].index(flota.get("q", 50)) if f_ok else 0,
                      format_func=lambda v: f"P{v}", key="xl:q")
 if c[2].button("Preparar el Excel", type="primary"):

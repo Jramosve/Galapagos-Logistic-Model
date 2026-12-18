@@ -69,7 +69,7 @@ div[class*="st-key-ini-col-"] {{background:rgba(255,255,255,.74); backdrop-filte
 .ini-sum {{color:#fff; font-size:1.05rem; text-align:center; margin:22px 0 10px 0; text-shadow:0 1px 8px rgba(0,0,0,.4);}}
 .ini-foot {{color:#E6EEF7; font-size:.85rem; text-align:center; margin-top:8px; text-shadow:0 1px 6px rgba(0,0,0,.4);}}
 </style>
-<div class="ini-title"><h1>Monta tu escenario</h1>
+<div class="ini-title"><h1>Configura tu escenario</h1>
 <p>Elige la carga, el buque y la red logística. El modelo dimensiona la flota y calcula los plazos hasta cada isla.</p></div>""",
             unsafe_allow_html=True)
 
@@ -214,6 +214,7 @@ def p50(sc: str) -> tuple[np.ndarray, list]:
 
 def demand_svg(sc: str, ymin: float, ymax: float) -> str:
     y, years = p50(sc)
+    reg = lib.load_scenario(sc).resolved_registry()
     n = len(y)
     pts = [(20 + 280 * i / (n - 1), 150 - 120 * (v - ymin) / (ymax - ymin)) for i, v in enumerate(y)]
     poly = " ".join(f"{x:.1f},{yy:.1f}" for x, yy in pts)
@@ -226,8 +227,9 @@ def demand_svg(sc: str, ymin: float, ymax: float) -> str:
             f'<text x="300" y="168" font-size="11" fill="#56646A" text-anchor="end">{years[-1]}</text>'
             f'<circle cx="{pts[-1][0]:.1f}" cy="{pts[-1][1]:.1f}" r="5" fill="{color}"/>'
             f'<text x="{pts[-1][0] - 8:.1f}" y="{pts[-1][1] - 10:.1f}" font-size="13" font-weight="700" fill="{N}" text-anchor="end">'
-            f'{lib.fmt(y[-1] / 1000)} mil t</text>'
-            f'<text x="26" y="{pts[0][1] - 10:.1f}" font-size="12" fill="#1D2A2E">{lib.fmt(y[0] / 1000)} mil t</text></svg>')
+            f'{lib.fmt(y[-1] / 1000)} mil t · {lib.fmt(lib.teu_equivalent(y[-1], reg) / 1000)} mil TEU eq.</text>'
+            f'<text x="26" y="{pts[0][1] - 10:.1f}" font-size="12" fill="#1D2A2E">'
+            f'{lib.fmt(y[0] / 1000)} mil t · {lib.fmt(lib.teu_equivalent(y[0], reg) / 1000)} mil TEU eq.</text></svg>')
 
 
 

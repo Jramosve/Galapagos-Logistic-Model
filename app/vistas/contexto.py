@@ -74,21 +74,25 @@ scs = lib.scenarios()
 COL = {"high_case": lib.TEAL, "base": lib.NAVY, "restringido": lib.AMBER}
 fig = go.Figure()
 ends = {}
+t_per_teu = reg.get("net.unit.t_per_teu")
 for sc in scs:
     s = lib.demand_summary(sc, 1000)
     yrs = s["years"]
     p50 = lib.pct(s["total"], 50)
     ends[sc] = (yrs, p50)
     fig.add_trace(go.Scatter(x=yrs, y=p50, name=lib.SCENARIO_LABEL.get(sc, sc), line=dict(color=COL.get(sc, lib.GREY), width=2.6),
-                             hovertemplate="%{x}: %{y:,.0f} t<extra>" + lib.SCENARIO_LABEL.get(sc, sc) + "</extra>"))
+                             customdata=p50 / t_per_teu,
+                             hovertemplate="%{x}: %{y:,.0f} t · %{customdata:,.0f} TEU eq.<extra>" +
+                                           lib.SCENARIO_LABEL.get(sc, sc) + "</extra>"))
 h = lib.history()
 if h is not None:
     fig.add_trace(go.Scatter(x=list(h.index), y=h["t"], name="Histórico SPTMF", mode="lines+markers",
                              line=dict(color="#8C918F", width=1.5), marker=dict(size=6, color="#8C918F"),
-                             hovertemplate="%{x}: %{y:,.0f} t<extra>Histórico</extra>"))
+                             customdata=h["t"] / t_per_teu,
+                             hovertemplate="%{x}: %{y:,.0f} t · %{customdata:,.0f} TEU eq.<extra>Histórico</extra>"))
 lib.style_fig(fig, 400)
 for sc, (yrs, p50) in ends.items():
-    lib.end_label(fig, yrs[-1], p50[-1], f"{lib.fmt(p50[-1])} t", COL.get(sc, lib.GREY))
+    lib.end_label(fig, yrs[-1], p50[-1], lib.cargo_units(p50[-1], reg), COL.get(sc, lib.GREY))
 fig.update_layout(yaxis_title="t/año que entran en las islas", hovermode="x unified",
                   legend=dict(orientation="h", y=-0.18, x=0))
 st.plotly_chart(fig, width="stretch")
@@ -96,10 +100,15 @@ yrs0 = ends[scs[0]][0]
 rows = []
 for sc, (yrs, p50) in ends.items():
     i35, iL = yrs.index(2035), len(yrs) - 1
-    rows.append({"Escenario": lib.SCENARIO_LABEL.get(sc, sc), "2025 (t)": p50[0], "2035 (t)": p50[i35], f"{yrs[iL]} (t)": p50[iL],
+    rows.append({"Escenario": lib.SCENARIO_LABEL.get(sc, sc),
+                 "2025 (t)": p50[0], "2025 (TEU eq.)": lib.teu_equivalent(p50[0], reg),
+                 "2035 (t)": p50[i35], "2035 (TEU eq.)": lib.teu_equivalent(p50[i35], reg),
+                 f"{yrs[iL]} (t)": p50[iL], f"{yrs[iL]} (TEU eq.)": lib.teu_equivalent(p50[iL], reg),
                  "Crecimiento anual": f"{(p50[iL] / p50[0]) ** (1 / iL) - 1:.1%}".replace(".", ",")})
-lib.grid(lib.table(pd.DataFrame(rows), {"2025 (t)": 0, "2035 (t)": 0, f"{yrs0[-1]} (t)": 0}))
+lib.grid(lib.table(pd.DataFrame(rows), {"2025 (t)": 0, "2025 (TEU eq.)": 0, "2035 (t)": 0, "2035 (TEU eq.)": 0,
+                                         f"{yrs0[-1]} (t)": 0, f"{yrs0[-1]} (TEU eq.)": 0}))
 st.markdown('<div class="gls-note">Carga = (residentes + turistas equivalentes) × consumo por habitante de 2025. '
+            f"TEU equivalentes = toneladas ÷ {lib.fmt(t_per_teu, 1)} t/TEU, ratio medio histórico de toda la cadena logística. "
             "Los escenarios se diferencian por el crecimiento del turismo; valor central (P50) de 1.000 simulaciones.</div>",
             unsafe_allow_html=True)
 
